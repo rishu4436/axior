@@ -1,0 +1,72 @@
+{
+ "capturedAt": "2026-12-04T11:24:50.681Z",
+ "trader": "6hfJes2DEhRduFYCzMwk1pakYEHoeqAT8GkP5uDYDu54",
+ "increase": {
+  "mint": "So11111111111111111111111111111111111111112",
+  "positionName": "SOL-PERP",
+  "side": "long",
+  "action": "Increase",
+  "orderType": "Market",
+  "collateralUsdDelta": "-31515.82",
+  "price": "66.88",
+  "size": "770048.68",
+  "baseFee": "462.03",
+  "borrowFee": "0.00",
+  "liquidationFee": "0.00",
+  "priceImpactFee": "231.01",
+  "fee": "693.04",
+  "pnl": null,
+  "txHash": "3BkTSiKeEAmhP1ksij6v5oyKtyncWhzee4H956tWbeFLY8eAaYZmNxqV1VxEc5rsx379G7hZd36Aqi4RsKxXFxwc",
+  "createdTime": 1796284350,
+  "updatedTime": 1796284351,
+  "positionPubkey": "GECuxrpRVBcFKb3qeinWEQTdEpz5K5aqCRsSNyNi5MGX",
+  "owner": "6hfJes2DEhRduFYCzMwk1pakYEHoeqAT8GkP5uDYDu54",
+  "transactionFeeLamports": "20290",
+  "priorityFeeLamports": "5290"
+ },
+ "decrease": {
+  "mint": "So11111111111111111111111111111111111111112",
+  "positionName": "SOL-PERP",
+  "side": "long",
+  "action": "Decrease",
+  "orderType": "Liquidation",
+  "collateralUsdDelta": "0.00",
+  "price": "64.32",
+  "size": "770048.68",
+  "baseFee": "462.03",
+  "borrowFee": "23.56",
+  "liquidationFee": "607.91",
+  "priceImpactFee": "231.01",
+  "fee": "1324.51",
+  "pnl": "-29498.26",
+  "txHash": "4nvqsrPGtodPvbpatFocNSgdR9MazYrQ8ZXgznXuzASRsoFk5GcS7EHCtrU7UqFKbQtgBHTm9cZim8Jfv73EJ9hS",
+  "createdTime": 1796291538,
+  "updatedTime": 1796291539,
+  "positionPubkey": "GECuxrpRVBcFKb3qeinWEQTdEpz5K5aqCRsSNyNi5MGX",
+  "owner": "6hfJes2DEhRduFYCzMwk1pakYEHoeqAT8GkP5uDYDu54",
+  "transactionFeeLamports": null,
+  "priorityFeeLamports": null
+ },
+ "onChain": {
+  "3BkTSiKeEAmhP1ksij6v5oyKtyncWhzee4H956tWbeFLY8eAaYZmNxqV1VxEc5rsx379G7hZd36Aqi4RsKxXFxwc": {
+   "slot": 476893889,
+   "blockTime": 1796284350,
+   "err": null,
+   "feeLamports": 20290,
+   "signers": [
+    "6hfJes2DEhRduFYCzMwk1pakYEHoeqAT8GkP5uDYDu54",
+    "Ag28fGtwtpnqassHURUBsQ1WfiyaWWzDDNs4Q28qHRjv",
+    "perpSnt3NivMdD5DRFc7VmW6x7PuvQJGNyDTL74mEYx"
+   ]
+  },
+  "4nvqsrPGtodPvbpatFocNSgdR9MazYrQ8ZXgznXuzASRsoFk5GcS7EHCtrU7UqFKbQtgBHTm9cZim8Jfv73EJ9hS": {
+   "slot": 476927380,
+   "blockTime": 1796291538,
+   "err": null,
+   "feeLamports": 347916,
+   "signers": [
+    "H3dDE6K6uqBp5kBKctH6w8hzpV5eAmxUiqvcdHxuE9i4"
+   ]
+  }
+ }
+}

@@ -6,6 +6,7 @@ import type { FundingRow } from "@/lib/types";
 import { fmtPct, fmtUsd } from "@/lib/format";
 import { ErrorNote, Panel, SourceTag } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
+import { JupiterPerpsPanel } from "@/components/perps/JupiterPerpsPanel";
 
 const DIR = { LONGS_PAY_SHORTS: "Longs pay shorts", SHORTS_PAY_LONGS: "Shorts pay longs", NEUTRAL: "Neutral" } as const;
 
@@ -16,10 +17,10 @@ export function FundingView() {
   const rates = rows.map((r) => r.periodicRate).filter((x): x is number => x != null);
   const median = rates.length ? [...rates].sort((a, b) => a - b)[Math.floor(rates.length / 2)]! : null;
   return (
-    <div className="mx-auto flex h-full max-w-6xl flex-col p-3 lg:p-6">
+    <div className="mx-auto flex max-w-6xl flex-col p-3 lg:p-6">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-[16px] font-semibold">Funding monitor</h1>
+          <h1 className="text-[16px] font-semibold">Funding &amp; perps</h1>
           <p className="text-[12px] text-fg-3">Perpetual funding across venues from CoinGecko derivatives. Rates are per funding period. CoinGecko does not report each venue&apos;s interval, so AXIOR does not annualize them.</p>
         </div>
         <div className="flex gap-1" role="group" aria-label="Underlying">
@@ -31,7 +32,7 @@ export function FundingView() {
         <div className="rounded-[var(--radius-card)] border border-line bg-surface p-3"><div className="text-[11px] text-fg-3">Median rate / period</div><div className="num text-[18px] font-semibold">{median == null ? "—" : fmtPct(median * 100, 4)}</div></div>
         <div className="rounded-[var(--radius-card)] border border-line bg-surface p-3"><div className="text-[11px] text-fg-3">Open interest (sum)</div><div className="num text-[18px] font-semibold">{fmtUsd(rows.reduce((s, r) => s + (r.openInterestUsd ?? 0), 0), { compact: true })}</div></div>
       </div>
-      <Panel className="flex min-h-0 flex-1 flex-col" title={`${asset} perpetuals`} actions={<SourceTag source={q.data?.meta.source} fetchedAt={q.data?.meta.fetchedAt} cacheStatus={q.data?.meta.cacheStatus} />}>
+      <Panel className="flex max-h-[420px] flex-col" title={`${asset} perpetuals · CoinGecko`} actions={<SourceTag source={q.data?.meta.source} fetchedAt={q.data?.meta.fetchedAt} cacheStatus={q.data?.meta.cacheStatus} />}>
         <div className="min-h-0 flex-1 overflow-auto">
           {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : (
             <table className="w-full min-w-[720px] text-[12px]">
@@ -55,6 +56,7 @@ export function FundingView() {
           {rows.length === 0 && !q.isLoading && !q.error && <p className="p-4 text-fg-3">CoinGecko lists no perpetuals for {asset} right now.</p>}
         </div>
       </Panel>
+      <div className="mt-3"><JupiterPerpsPanel /></div>
     </div>
   );
 }

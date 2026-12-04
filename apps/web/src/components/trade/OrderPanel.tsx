@@ -14,6 +14,7 @@ import { fmtUsd, shortAddr } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
 import { Badge, Segmented } from "@/components/ui";
 import { LiveExecution } from "./LiveExecution";
+import { TrueCostPanel } from "@/components/cost/TrueCostPanel";
 
 function parseDec(s: string): Dec | null {
   try {
@@ -274,6 +275,8 @@ function LiveSpot({ asset, price, solPrice }: { asset: AssetRecord; price: Price
   );
 }
 
+const COST_ASSETS: Record<string, "SOL" | "ETH" | "BTC"> = { SOL: "SOL" };
+
 export function OrderPanel({ asset, price, solPrice }: { asset: AssetRecord; price: PriceInfo; solPrice: number | null }) {
   const mode = useApp((s) => s.mode);
   const perpOk = DEMO_PERP_ASSETS.has(asset.id);
@@ -287,6 +290,12 @@ export function OrderPanel({ asset, price, solPrice }: { asset: AssetRecord; pri
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
         {mode === "live" ? <LiveSpot key={asset.id} asset={asset} price={price} solPrice={solPrice} /> : effective === "perp" ? <DemoPerp asset={asset} price={price} /> : <DemoSpot key={asset.id} asset={asset} price={price} />}
+        {COST_ASSETS[asset.symbol] && (
+          <details className="mt-3 rounded-md border border-line p-2.5" data-testid="true-cost-disclosure">
+            <summary className="cursor-pointer text-[12px] font-medium text-fg-2">Holding cost &amp; alternatives</summary>
+            <div className="mt-2"><TrueCostPanel key={asset.id} asset={COST_ASSETS[asset.symbol]!} compact /></div>
+          </details>
+        )}
       </div>
     </div>
   );

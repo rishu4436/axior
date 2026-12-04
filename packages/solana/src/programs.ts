@@ -18,6 +18,8 @@ export const PROGRAMS = {
   JUP_LEND_LIQUIDITY: "jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC",
   // Kamino Lend (docs.kamino.com)
   KAMINO_LEND: "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD",
+  // Jupiter Perpetuals (docs.jup.ag perps technical reference). Inspection/simulation only: AXIOR has no perps signing path.
+  JUPITER_PERPS: "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
 } as const;
 
 export const PROGRAM_LABELS: Record<string, string> = {
@@ -29,6 +31,7 @@ export const PROGRAM_LABELS: Record<string, string> = {
   [PROGRAMS.MEMO]: "Memo",
   [PROGRAMS.JUPITER_SWAP_V6]: "Jupiter Swap (v6 program)",
   [PROGRAMS.JUP_LEND_LENDING]: "Jupiter Lend · Earn",
+  [PROGRAMS.JUPITER_PERPS]: "Jupiter Perpetuals",
   [PROGRAMS.JUP_LEND_VAULTS]: "Jupiter Lend · Vaults",
   [PROGRAMS.JUP_LEND_LIQUIDITY]: "Jupiter Lend · Liquidity",
   [PROGRAMS.KAMINO_LEND]: "Kamino Lend",

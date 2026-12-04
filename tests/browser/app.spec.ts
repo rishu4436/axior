@@ -136,6 +136,28 @@ test("earn & borrow: live Jupiter Lend + Kamino markets, xStock collateral, capa
   expect(errors).toEqual([]);
 });
 
+test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs lend vs perps comparison", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/funding");
+  const t = page.getByTestId("perps-markets");
+  await expect(t).toBeVisible();
+  await expect(t.locator("tr[data-perp]")).toHaveCount(3);
+  await expect(t.locator("tr[data-perp='SOL']")).toContainText("%/h");
+  await expect(page.getByTestId("perps-prepare")).toContainText("Connect a Solana wallet to prepare");
+  const cost = page.getByTestId("true-cost-panel").last();
+  await cost.getByTestId("cost-compare").click();
+  const table = cost.getByTestId("cost-table");
+  await expect(table.locator("tr[data-strategy]")).toHaveCount(3, { timeout: 60_000 });
+  await expect(cost.getByTestId("cost-total-perp")).toContainText("$");
+  await expect(cost.getByTestId("cost-best")).toContainText("Lowest estimated 7-day cost");
+  await table.locator("tr[data-strategy='perp'] button").click();
+  await expect(table).toContainText("Open fee (6 bps of size)");
+  await expect(table).toContainText("known");
+  await expect(cost.getByTestId("refinancing")).toContainText(/saves|costs|Unavailable/);
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-perps-true-cost.png`, fullPage: true });
+  expect(errors).toEqual([]);
+});
+
 test("rwa: issuer, on-chain controls, collateral eligibility; premium stays blocked without a fresh reference", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/rwa");
