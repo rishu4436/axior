@@ -1,0 +1,9 @@
+# Extend the default rules. "ammKey" values in Jupiter route plans are public
+# on-chain AMM pool addresses, not credentials.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public Solana AMM pool addresses in captured Jupiter fixtures"
+regexTarget = "line"
+regexes = ['''"ammKey":\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"''']

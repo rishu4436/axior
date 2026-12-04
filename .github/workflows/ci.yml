@@ -9,12 +9,10 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 9.15.4
@@ -30,25 +28,44 @@ jobs:
       - name: Build
         run: pnpm build
       - name: Dependency audit (high+)
-        run: pnpm audit --prod --audit-level high || echo "::warning::pnpm audit reported issues"
-      - name: Browser tests (live keyless CoinGecko + Jupiter quotes)
-        # Network-dependent: upstream rate limits can cause flakes, so this job
-        # reports but does not block merges.
-        continue-on-error: true
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm test:browser
+        run: pnpm audit --prod --audit-level high
+
+  browser:
+    # Live keyless CoinGecko + Jupiter + public Solana RPC: upstream rate limits
+    # on shared CI IPs can cause flakes, so this job reports but does not gate.
+    needs: verify
+    runs-on: ubuntu-24.04 # Playwright 1.57 does not support ubuntu 26.04 yet
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results/
 
   secrets:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Gitleaks secret scan
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Gitleaks (full history)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks git --redact --verbose --exit-code 1 .
       - name: Refuse tracked .env files
         run: |
           if git ls-files | grep -E '(^|/)\.env(\.|$)' | grep -v '\.env\.example$'; then
