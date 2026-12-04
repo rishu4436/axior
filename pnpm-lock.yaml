@@ -47,6 +47,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@axior/alerts':
+        specifier: workspace:*
+        version: link:../../packages/alerts
       '@axior/asset-registry':
         specifier: workspace:*
         version: link:../../packages/asset-registry
@@ -150,6 +153,15 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  packages/alerts:
+    dependencies:
+      '@axior/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@axior/paper-trading':
+        specifier: workspace:*
+        version: link:../paper-trading
 
   packages/asset-registry:
     dependencies:

@@ -1,6 +1,8 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useAlerts } from "@/store/alerts";
 import { api } from "@/lib/api";
 import { fmtUsd, shortAddr } from "@/lib/format";
 import { Badge, StatusBadge } from "@/components/ui";
@@ -20,6 +22,8 @@ const age = (ms: number) => { const d = Date.now() - ms; return d < 3_600_000 ? 
 const pct = (f: number | null) => (f == null ? "—" : `${(f * 100).toFixed(f < 0.1 ? 2 : 0)}%`);
 
 export function RwaInstrumentIntel({ intel, loading }: { intel: RwaIntelAsset | undefined; loading: boolean }) {
+  const investigate = useAlerts((s) => s.investigate);
+  useEffect(() => { if (intel) investigate(intel.assetId); }, [intel, investigate]);
   if (loading) return <p className="text-[11px] text-fg-3">Loading on-chain controls, collateral and reference prices…</p>;
   if (!intel) return null;
   const r = intel.reference, oc = intel.onChain;

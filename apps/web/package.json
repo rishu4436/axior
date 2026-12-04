@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@axior/alerts": "workspace:*",
     "@axior/asset-registry": "workspace:*",
     "@axior/coingecko": "workspace:*",
     "@axior/config": "workspace:*",

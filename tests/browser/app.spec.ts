@@ -102,7 +102,7 @@ test("tokenized equity terminal (NVDAx)", async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-nvdax.png` });
 });
 
-for (const [path, name] of [["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/funding", "funding"], ["/status", "status"], ["/settings", "settings"], ["/earn", "earn"]] as const) {
+for (const [path, name] of [["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/funding", "funding"], ["/status", "status"], ["/settings", "settings"], ["/earn", "earn"], ["/strategies", "strategies"], ["/intelligence", "intelligence"]] as const) {
   test(`page renders: ${path}`, async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(path);
@@ -189,6 +189,29 @@ test("strategy lab: CoinGecko backtest after costs, next-bar fills, replay, repo
   expect(errors).toEqual([]);
 });
 
+test("protection: a 20× demo perp raises a deterministic liquidation alert in the bell and the protection center; held scope is personalised", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/trade/sol");
+  await page.getByRole("radio", { name: "Perp (sim)" }).click();
+  await page.locator('input[type="range"]').first().fill("20");
+  await page.getByLabel("Collateral (USDC)").fill("200");
+  await expect(page.getByText("Est. liquidation").locator("..").getByText(/\$\d/)).toBeVisible();
+  await page.getByRole("button", { name: /Long SOL-PERP · Demo/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demo long opened" })).toBeVisible();
+  await page.getByTestId("alerts-bell").click();
+  const menu = page.getByTestId("alerts-menu");
+  await expect(menu.locator('[data-alert="LIQUIDATION_RISK"][data-severity="critical"]')).toContainText("from liquidation");
+  await page.keyboard.press("Escape");
+  await page.goto("/intelligence");
+  const pc = page.getByTestId("protection-center");
+  await expect(pc.getByTestId("active-alerts")).toContainText("from liquidation");
+  await expect(pc.getByTestId("monitor-scope")).toContainText("SOL");
+  await expect(pc.getByTestId("alert-history")).toContainText("raised");
+  await expect(pc.getByTestId("channels")).toContainText("Not configured");
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-protection.png`, fullPage: false });
+  expect(errors).toEqual([]);
+});
+
 test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs lend vs perps comparison", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/funding");
@@ -262,11 +285,18 @@ test.describe("1280 laptop", () => {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${SHOTS}/desktop-1280-trade.png` });
   });
+  for (const p of ["/strategies", "/intelligence", "/earn?collateral=SOL", "/funding"]) {
+    test(`no horizontal overflow at 1280: ${p}`, async ({ page }) => {
+      await page.goto(p);
+      await page.waitForTimeout(2000);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    });
+  }
 });
 
 test.describe("mobile", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/earn", "earn"]] as const) {
+  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/earn", "earn"], ["/strategies", "strategies"], ["/intelligence", "intelligence"], ["/funding", "funding"]] as const) {
     test(`mobile ${path}`, async ({ page }) => {
       await page.goto(path);
       await page.waitForTimeout(2500);

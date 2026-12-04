@@ -36,6 +36,8 @@ export const CAPABILITIES: Capability[] = [
   { area: "Strategies", name: "Run latest signal on the demo account", status: "VERIFIED_PAPER", evidence: "Planned orders shown, executed only on click via the demo engine; no schedule, no wallet" },
   { area: "Strategies", name: "Funding-rate strategy backtests", status: "BLOCKED_EXTERNAL_DEPENDENCY", evidence: "CoinGecko serves current funding only (no history/interval); Jupiter Perps exposes no borrow-rate history" },
   { area: "Strategies", name: "Autonomous strategy execution", status: "NOT_IMPLEMENTED", evidence: "Disabled by policy (AUTONOMOUS_EXECUTION_ENABLED=false)" },
+  { area: "Protection", name: "Position monitoring & in-app alerts (liquidation, borrow cost, financing changes, collateral, RWA risks, stale data)", status: "VERIFIED_PAPER", evidence: "@axior/alerts deterministic rules over demo positions + live rates/on-chain RWA state; scope = held/watched/investigated; unit + browser tests; never trades (security test) (docs/ALERTS.md)" },
+  { area: "Protection", name: "Notification channels", status: "IMPLEMENTED_UNVERIFIED", evidence: "In-app verified; browser Notification channel opt-in (needs a real browser permission prompt); email/webhook/push not configured" },
   { area: "Intelligence", name: "AI assistant", status: "NOT_IMPLEMENTED", evidence: "No model provider configured" },
   { area: "Persistence", name: "Server-side Postgres persistence", status: "IMPLEMENTED_UNVERIFIED", evidence: "Schema + migration verified on PGlite; app uses local storage for demo" },
   { area: "Deploy", name: "Public deployment (Vercel, GitHub-linked)", status: "READ_ONLY", evidence: "https://axior-app.vercel.app; deployed commit shown in rail footer + /api/v1/version" },

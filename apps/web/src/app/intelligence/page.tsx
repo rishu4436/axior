@@ -1,17 +1,24 @@
 import { RoadmapPage } from "@/components/RoadmapPage";
+import { ProtectionCenter } from "@/components/alerts/ProtectionCenter";
 export const metadata = { title: "Intelligence" };
 export default function Page() {
   return (
-    <RoadmapPage
-      title="AXIOR Intelligence"
-      summary="Deterministic engines compute every number; AI may only explain them. Contextual insights will be driven by assets you hold, watch or search — not random recommendations."
-      items={[
-        { name: "True Cost Engine (spot)", status: "IMPLEMENTED_UNVERIFIED", note: "Cost breakdown math is unit-tested and shown in the Live order panel from real Jupiter quotes; not yet reconciled against executed trades." },
-        { name: "RWA premium/discount engine", status: "IMPLEMENTED_UNVERIFIED", note: "Formula with timestamp/underlying/currency guards is tested; needs an independent reference-price feed." },
-        { name: "Position refinancing check", status: "READ_ONLY", note: "Spec §16 benefit over live spot / Jupiter Lend / Jupiter Perps costs (Funding, Portfolio, terminal). Estimate only, never auto-migrates." },
-        { name: "Execution-quality receipts", status: "NOT_IMPLEMENTED", note: "Requires real settled trades." },
-        { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Will never invent prices, levels or instructions." },
-      ]}
-    />
+    <div>
+      <div className="mx-auto max-w-6xl p-4 lg:p-6">
+        <ProtectionCenter />
+      </div>
+      <RoadmapPage
+        title="AXIOR Intelligence"
+        summary="Deterministic engines compute every number; AI may only explain them. Insights follow the assets you hold, watch or open, not random recommendations."
+        items={[
+          { name: "Position protection and alerts", status: "VERIFIED_PAPER", note: "Deterministic monitors (liquidation distance and health, borrow cost, financing changes, collateral drop, RWA controls, corporate actions, reference, market hours, stale data) over demo positions, loans and in-scope assets. Unit- and browser-tested. Never trades." },
+          { name: "True Cost Engine V2 (spot / Jupiter Lend / Jupiter Perps)", status: "READ_ONLY", note: "Live inputs; 1/7/30/90-day projections; estimates kept separate from actuals (Funding, Portfolio, terminal)." },
+          { name: "RWA premium/discount engine", status: "BLOCKED_EXTERNAL_DEPENDENCY", note: "Formula and freshness gate tested; Pyth reference prices are stale on-chain and Hermes needs a key." },
+          { name: "Position refinancing check", status: "READ_ONLY", note: "Spec §16 benefit over live spot / Jupiter Lend / Jupiter Perps costs. Estimate only, never auto-migrates." },
+          { name: "Execution-quality receipts", status: "VERIFIED_FORK", note: "Quoted vs actual vs minimum out reconciled for fork swaps; no mainnet settlement." },
+          { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Optional by design. No model provider is configured, and every number comes from deterministic code." },
+        ]}
+      />
+    </div>
   );
 }
