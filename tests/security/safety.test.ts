@@ -45,6 +45,17 @@ describe("execution safety gates", () => {
     expect(perps).toMatch(/PREPARED_NOT_SUBMITTED/);
   });
 
+  it("paper trading is isolated: the demo engine imports only the financial engine and has no network, wallet or signing path", () => {
+    const files = SOURCES.filter((f) => f.startsWith(join("packages", "paper-trading", "src")));
+    expect(files.length).toBeGreaterThan(0);
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      const imports = [...src.matchAll(/from\s+"([^"]+)"/g)].map((m) => m[1]);
+      for (const i of imports) expect(i === "@axior/financial-engine" || i.startsWith("./"), `${f} imports ${i}`).toBe(true);
+      expect(src).not.toMatch(/fetch\(|@solana\/|sendTransaction|\.sign\(|Keypair/);
+    }
+  });
+
   it("lending prepare never signs and the submit route refuses non-fork prepared transactions", () => {
     const lend = readFileSync("apps/web/src/server/lending.ts", "utf8");
     expect(lend).not.toMatch(/\.sign\(|Keypair|sendTransaction/);
