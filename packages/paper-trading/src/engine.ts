@@ -15,7 +15,8 @@ import { Dec, applyBuy, applySell, perpPnl, estimateLiquidationPrice, isLiquidat
 
 export type LedgerType =
   | "INITIAL_BALANCE" | "RESET" | "TRADE_DEBIT" | "TRADE_CREDIT" | "FEE" | "ORDER_RESERVE" | "ORDER_RELEASE"
-  | "MARGIN_LOCK" | "MARGIN_RELEASE" | "REALIZED_PNL" | "FUNDING" | "LIQUIDATION";
+  | "MARGIN_LOCK" | "MARGIN_RELEASE" | "REALIZED_PNL" | "FUNDING" | "LIQUIDATION"
+  | "BORROW_FEE" | "LOAN_BORROW" | "LOAN_REPAY" | "LOAN_INTEREST" | "COLLATERAL_LOCK" | "COLLATERAL_RELEASE" | "COLLATERAL_YIELD" | "LOAN_LIQUIDATION";
 
 export interface LedgerEntry {
   seq: number;
@@ -60,7 +61,12 @@ export interface PerpPosition {
   maintenanceMarginRate: string;
   takeProfit: string | null;
   stopLoss: string | null;
+  /** Signed financing applied to margin (funding and, for Jupiter-style markets, hourly borrow fees as negatives). */
   fundingAccrued: string;
+  /** Borrow fees accrued so far (positive USD), for display; already included in fundingAccrued. */
+  borrowFeesAccrued?: string;
+  /** Last time borrow fees were accrued (ms). */
+  borrowAccruedAt?: number;
   feesPaid: string;
   openedAt: number;
   status: "OPEN" | "CLOSED" | "LIQUIDATED";
@@ -100,6 +106,8 @@ export interface DemoAccount {
   ledger: LedgerEntry[];
   processedClientOrderIds: string[];
   seq: number;
+  /** Simulated lending positions (absent on accounts created before Milestone 2). */
+  loans?: import("./lending").DemoLoan[];
 }
 
 export class InsufficientBalanceError extends Error {}
@@ -393,6 +401,9 @@ export interface AccountValuation {
   spotUnpriced: string[];
   perpMargin: Dec;
   perpUnrealized: Dec;
+  /** Open simulated loans: collateral marked to market, and debt including accrued interest. */
+  loanCollateral: Dec;
+  loanDebt: Dec;
   equity: Dec;
   realizedPnl: Dec;
   feesPaid: Dec;
@@ -423,5 +434,37 @@ export function valueAccount(a: DemoAccount, marks: Record<string, string | unde
   const fees = a.fills.reduce((s, f) => s.add(D(f.fee)), Dec.ZERO);
   const cash = D(a.cash);
   const reserved = D(a.reservedCash);
-  return { cash, reservedCash: reserved, spotValue, spotUnpriced: unpriced, perpMargin: margin, perpUnrealized: upnl, equity: cash.add(reserved).add(spotValue).add(margin).add(upnl), realizedPnl: realized, feesPaid: fees };
+  let loanCollateral = Dec.ZERO;
+  let loanDebt = Dec.ZERO;
+  for (const l of a.loans ?? []) {
+    if (l.status !== "OPEN") continue;
+    loanDebt = loanDebt.add(D(l.debtUsd));
+    const m = marks[l.collateralAssetId];
+    if (m) loanCollateral = loanCollateral.add(D(l.collateralQty).mul(D(m)));
+    else unpriced.push(`${l.collateralSymbol} collateral`);
+  }
+  return { cash, reservedCash: reserved, spotValue, spotUnpriced: unpriced, perpMargin: margin, perpUnrealized: upnl, loanCollateral, loanDebt, equity: cash.add(reserved).add(spotValue).add(margin).add(upnl).add(loanCollateral).sub(loanDebt), realizedPnl: realized, feesPaid: fees };
+}
+
+/** @internal shared with ./lending (same ledger rules). */
+export const __internal = { addLedger, nextId, markProcessed };
+
+/**
+ * Accrue a Jupiter-Perps-style borrow fee: notional-at-entry × hourlyRate × elapsed hours, continuously
+ * (Jupiter docs: borrow accrues continuously on the full position size; rate published per hour).
+ * The fee reduces position margin (fundingAccrued) and is recorded as a BORROW_FEE ledger entry.
+ */
+export function accruePerpBorrow(acct: DemoAccount, positionId: string, hourlyRate: string, now: number, rateSource: string): DemoAccount {
+  const p = acct.perps.find((x) => x.id === positionId && x.status === "OPEN");
+  if (!p) throw new DemoValidationError("Position is not open");
+  const from = p.borrowAccruedAt ?? p.openedAt;
+  if (now <= from) return acct;
+  const hours = Dec.from(BigInt(now - from)).div("3600000");
+  const fee = D(p.size).mul(D(p.entryPrice)).mul(D(hourlyRate)).mul(hours);
+  const entry: LedgerEntry = { seq: acct.ledger.length + 1, at: now, type: "BORROW_FEE", cashDelta: "0", cashAfter: acct.cash, ref: p.id, note: `Borrow ${fee.toString(6)} USDC over ${hours.toString(4)} h at ${D(hourlyRate).mul("100").toString(6)}%/h (${rateSource}); charged to position margin` };
+  return {
+    ...acct,
+    ledger: [...acct.ledger, entry],
+    perps: acct.perps.map((x) => (x.id === p.id ? { ...x, fundingAccrued: D(x.fundingAccrued).sub(fee).toString(), borrowFeesAccrued: D(x.borrowFeesAccrued ?? "0").add(fee).toString(), borrowAccruedAt: now } : x)),
+  };
 }

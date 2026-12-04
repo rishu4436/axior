@@ -41,6 +41,11 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 | 16:18 | 80f00b0 | Preview e2e: ignore the Vercel feedback widget that our CSP blocks |
 | 16:40 | 3d83665 | §3 verified: browser fork test (Earn supply, open NVDAx-collateral borrow, close), fork-state consistency fixes, Project 0 investigation, docs |
 | 16:55 | (this commit) | §4 RWA: issuer profile (sourced), Token-2022 mint decoder (authorities, permanent delegate, pausable, ScaledUiAmount), Pyth on-chain push-account decoder, feed discovery (`scripts/discover-pyth-feeds.ts`), `assessTrackerPremium` (freshness-gated), `/api/v1/rwa/intelligence`, collateral eligibility in the RWA workspace with a deep link into Earn & Borrow. Premium remains BLOCKED (stale reference) |
+| 17:06 | 5db5189 | §5/§6 Jupiter Perps adapter (`@axior/perps`: on-chain custody decode, borrow-rate curve, fees, liquidation, fill reconciliation) + True Cost Engine V2 (spot vs lend vs perps, 1/7/30/90 d) |
+| 17:09 | 7901e70, 7095b30 | §7 refinancing: `estimateRefinancing` over live strategy specs; shown in TrueCostPanel; recommendation only, no auto-migration |
+| 17:11 | 4a16462 | §8 engine: hourly perp borrow accrual, simulated lending/borrowing/leveraged spot, liquidation, ledger types |
+| 17:30 | b33f2e7, 8a21765 | §8 UI: demo loan panel in Earn & Borrow, live borrow accrual in the price engine, portfolio KPIs, browser test. The box was replaced mid-work; the lost UI was re-applied from the pushed engine commit |
+| 17:33 | (this commit) | §8 docs (DEMO.md), matrix rows, paper-isolation security test |
 
 ### Decisions (milestone 2)
 
