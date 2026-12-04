@@ -218,7 +218,7 @@ export function StrategyLab() {
                 <div className="mt-2 flex items-center gap-3 text-[12px]" data-testid="replay">
                   <label className="text-[11px] text-fg-3" htmlFor="replay">Replay</label>
                   <input id="replay" type="range" min={0} max={ok.r.equity.length - 1} value={cur} onChange={(e) => setCursor(Number(e.target.value))} className="flex-1 accent-[var(--color-brand)]" />
-                  <span className="num w-[300px] text-right text-[11px]" data-testid="replay-state">{day(pt.t)} · equity {fmtUsd(Number(pt.equity))} · cash {fmtUsd(Number(pt.cash))}{Object.entries(pt.holdings).filter(([, q]) => Number(q) > 0).map(([a, q]) => ` · ${Number(q).toFixed(4)} ${sym(a)}`).join("")}</span>
+                  <span className="num shrink-0 whitespace-nowrap text-right text-[11px]" data-testid="replay-state">{day(pt.t)} · equity {fmtUsd(Number(pt.equity))} · cash {fmtUsd(Number(pt.cash))}{Object.entries(pt.holdings).filter(([, q]) => Number(q) > 0).map(([a, q]) => ` · ${Number(q).toFixed(4)} ${sym(a)}`).join("")}</span>
                 </div>
               </>
             )}
