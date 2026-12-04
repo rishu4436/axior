@@ -39,7 +39,8 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 | 15:58 | 6c117f9 | §2 spot execution: full lifecycle on a local Surfpool fork, semantic inspection (instruction decoding, ALT verification, signer/fee payer/transfer/authority policy), signed-bytes binding, headless Wallet Standard test wallet, fork receipts |
 | 16:17 | 7485581 | §3 lending WIP: `@axior/lending` (Jupiter Lend + Kamino normalisation, capacity math), `/api/v1/lending/{markets,prepare}`, Earn & Borrow workspace, CLI fork evidence |
 | 16:18 | 80f00b0 | Preview e2e: ignore the Vercel feedback widget that our CSP blocks |
-| 16:40 | (this commit) | §3 verified: browser fork test (Earn supply, open NVDAx-collateral borrow, close), fork-state consistency fixes, Project 0 investigation, docs |
+| 16:40 | 3d83665 | §3 verified: browser fork test (Earn supply, open NVDAx-collateral borrow, close), fork-state consistency fixes, Project 0 investigation, docs |
+| 16:55 | (this commit) | §4 RWA: issuer profile (sourced), Token-2022 mint decoder (authorities, permanent delegate, pausable, ScaledUiAmount), Pyth on-chain push-account decoder, feed discovery (`scripts/discover-pyth-feeds.ts`), `assessTrackerPremium` (freshness-gated), `/api/v1/rwa/intelligence`, collateral eligibility in the RWA workspace with a deep link into Earn & Borrow. Premium remains BLOCKED (stale reference) |
 
 ### Decisions (milestone 2)
 
@@ -48,3 +49,5 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 - **Jupiter Lend borrow via the SDK on the target cluster**: the hosted operate API reads mainnet, so it cannot build follow-ups for positions created on a fork.
 - **Kamino read-only**: its instruction API includes a user lookup-table instruction the inspection policy does not yet allow.
 - **Known flake**: a fork swap can fail simulation with Jupiter `SlippageToleranceExceeded (6001)` when the route's pools move between the mainnet quote and fork state; the inspection blocks signing, and a re-prepare succeeds.
+- **RWA reference prices**: Pyth Hermes (`/v2/updates/price/latest`) now returns 401 without a key; feed *metadata* is still public. Pyth's on-chain sponsored push accounts for US equities and xStock redemption rates exist and decode, but were last updated 83–112 days ago. The premium gate (≤ 15 min old, ≤ 5 min apart) therefore blocks, and AXIOR never falls back to a last close or to CoinGecko's tokenized aggregate.
+- **Shares per token from the mint**: xStocks reinvest dividends through the Token-2022 ScaledUiAmount multiplier; AXIOR reads it from the mint (always current) and shows Pyth's redemption-rate feed only as a cross-check.

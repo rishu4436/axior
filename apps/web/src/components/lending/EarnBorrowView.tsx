@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { BorrowMarket, EarnMarket } from "@axior/lending";
 import { apyToApr, borrowCapacity } from "@axior/lending";
@@ -32,6 +32,11 @@ export function EarnBorrowView() {
   const [xOnly, setXOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [sel, setSel] = useState<string | null>(null);
+  // Deep link from the RWA workspace: /earn?collateral=NVDAx
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("collateral");
+    if (c) { setSearch(c); setXOnly(XSTOCK.test(c)); }
+  }, []);
   const d = q.data?.data;
   const borrow = useMemo(() => (d?.borrow ?? []).filter((m) => (venue === "all" || m.venue === venue) && (!xOnly || XSTOCK.test(m.collateral.symbol)) && (!search || `${m.collateral.symbol} ${m.debt.symbol}`.toLowerCase().includes(search.toLowerCase()))).sort((a, b) => (b.totalCollateralUsd ?? 0) - (a.totalCollateralUsd ?? 0)), [d, venue, xOnly, search]);
   const earn = useMemo(() => (d?.earn ?? []).filter((m) => (venue === "all" || m.venue === venue) && (!search || m.asset.symbol.toLowerCase().includes(search.toLowerCase()))).sort((a, b) => (aprOf(b.totalRate, b.rateKind) ?? 0) - (aprOf(a.totalRate, a.rateKind) ?? 0)), [d, venue, search]);

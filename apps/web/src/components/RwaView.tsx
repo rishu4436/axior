@@ -10,6 +10,7 @@ import { tradable } from "@/lib/assets";
 import { useNow } from "@/lib/hooks";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag, Sparkline, StatusBadge } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
+import { RwaInstrumentIntel, useRwaIntel } from "@/components/RwaIntel";
 
 /** US equity regular session (09:30–16:00 America/New_York, Mon–Fri). Exchange holidays are NOT modeled. */
 function usSession(now: number) {
@@ -33,6 +34,8 @@ export function RwaView() {
   const selected = rows.find((r) => r.id === sel) ?? rows.find((r) => r.solanaInstruments.length > 0) ?? rows[0];
   const session = usSession(now);
   const onSolana = rows.filter((r) => r.solanaInstruments.length).length;
+  const intel = useRwaIntel();
+  const intelBy = new Map((intel.data?.data.assets ?? []).map((a) => [a.assetId, a]));
 
   return (
     <div className="grid h-full min-h-0 gap-3 p-3 lg:grid-cols-[1fr_360px] lg:p-4">
@@ -51,8 +54,8 @@ export function RwaView() {
           <p className="border-b border-line bg-raised px-3 py-1.5 text-[11px] text-fg-3">Prices are CoinGecko&apos;s tokenized-market aggregate across issuers and chains, not the underlying exchange price.</p>
           <div className="min-h-0 flex-1 overflow-auto">
             {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : (
-              <table className="w-full min-w-[640px] text-[12px]">
-                <thead className="sticky top-0 bg-surface text-fg-3"><tr className="border-b border-line"><th className="px-3 py-2 text-left font-medium">Asset</th><th className="px-3 py-2 text-right font-medium">Tokenized price</th><th className="px-3 py-2 text-right font-medium">24h</th><th className="hidden px-3 py-2 text-right font-medium md:table-cell">Volume 24h</th><th className="px-3 py-2 text-right font-medium">Tokenized mcap</th><th className="hidden px-3 py-2 text-right font-medium md:table-cell">7d</th><th className="px-3 py-2 text-left font-medium">Solana</th></tr></thead>
+              <table className="w-full min-w-[720px] text-[12px]" data-testid="rwa-table">
+                <thead className="sticky top-0 bg-surface text-fg-3"><tr className="border-b border-line"><th className="px-3 py-2 text-left font-medium">Asset</th><th className="px-3 py-2 text-right font-medium">Tokenized price</th><th className="px-3 py-2 text-right font-medium">24h</th><th className="hidden px-3 py-2 text-right font-medium md:table-cell">Volume 24h</th><th className="px-3 py-2 text-right font-medium">Tokenized mcap</th><th className="hidden px-3 py-2 text-right font-medium md:table-cell">7d</th><th className="px-3 py-2 text-left font-medium">Solana</th><th className="px-3 py-2 text-left font-medium">Collateral</th></tr></thead>
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.id} onClick={() => setSel(r.id)} aria-selected={selected?.id === r.id} className={`cursor-pointer border-b border-line/70 hover:bg-hover ${selected?.id === r.id ? "bg-raised" : ""}`}>
@@ -63,6 +66,7 @@ export function RwaView() {
                       <td className="num px-3 py-2 text-right">{fmtUsd(r.marketCap, { compact: true })}</td>
                       <td className="hidden px-3 py-2 text-right md:table-cell"><Sparkline data={r.sparkline} width={72} height={22} /></td>
                       <td className="px-3 py-2">{r.solanaInstruments.length ? <div className="flex gap-1">{r.solanaInstruments.map((i) => <Badge key={i.assetId} tone="brand">{i.symbol}</Badge>)}</div> : <span className="text-[11px] text-fg-3">—</span>}</td>
+                      <td className="px-3 py-2 text-[11px]">{(() => { const c = r.solanaInstruments.flatMap((i) => intelBy.get(i.assetId)?.collateral ?? []); if (!r.solanaInstruments.length) return <span className="text-fg-3">—</span>; if (!intel.data) return <span className="text-fg-3">…</span>; if (!c.length) return <span className="text-fg-3">Not accepted</span>; const best = Math.max(...c.map((x) => x.maxLtv)); return <span className="text-mint" title={[...new Set(c.map((x) => (x.venue === "kamino" ? "Kamino" : "Jupiter Lend")))].join(", ")}>Up to {Math.round(best * 100)}% LTV · {c.length} mkts</span>; })()}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -75,11 +79,12 @@ export function RwaView() {
         {selected ? (
           <div className="space-y-3 p-3 text-[12px]">
             <div className="flex items-baseline justify-between"><span className="num text-[20px] font-semibold">{fmtUsd(selected.price)}</span><span className={`num ${changeClass(selected.change24h)}`}>{fmtPct(selected.change24h)} 24h</span></div>
-            <div className="rounded-md bg-bg p-2.5">
-              <div className="flex justify-between py-0.5"><span className="text-fg-3">Underlying reference price</span><span className="text-fg-3">Unavailable</span></div>
-              <div className="flex justify-between py-0.5"><span className="text-fg-3">Premium / discount</span><StatusBadge status="BLOCKED_EXTERNAL_DEPENDENCY" /></div>
-              <p className="mt-1 text-[11px] text-fg-3">AXIOR does not show a premium without a timestamped underlying price in the same currency. No licensed equity feed is configured, and the tokenized aggregate must not be presented as the stock price.</p>
-            </div>
+            {selected.solanaInstruments.length === 0 && (
+              <div className="rounded-md bg-bg p-2.5">
+                <div className="flex justify-between py-0.5"><span className="text-fg-3">Premium / discount</span><StatusBadge status="BLOCKED_EXTERNAL_DEPENDENCY" /></div>
+                <p className="mt-1 text-[11px] text-fg-3">No verified Solana instrument, so there is no token price to compare. The tokenized aggregate is not the stock price.</p>
+              </div>
+            )}
             {selected.solanaInstruments.length === 0 ? <p className="text-fg-3">No Solana instrument for this asset is verified in the AXIOR registry, so it is discovery-only.</p> : selected.solanaInstruments.map((i) => {
               const a = tradable(i.assetId);
               return (
@@ -90,6 +95,7 @@ export function RwaView() {
                   <div className="flex justify-between"><span className="text-fg-3">Underlying</span><span>{i.underlying ?? "—"}</span></div>
                   <div className="flex justify-between"><span className="text-fg-3">Token program</span><span>{a?.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}</span></div>
                   {a?.transferRestrictions && <p className="rounded bg-warn-soft p-2 text-[11px] text-warn">{a.transferRestrictions}</p>}
+                  <RwaInstrumentIntel intel={intelBy.get(i.assetId)} loading={intel.isLoading} />
                   <p className="text-[11px] text-fg-3">On-chain trading is continuous; the tokenized price can diverge from the underlying outside {session.open ? "" : "(now) "}US market hours.</p>
                   <Link href={`/trade/${i.assetId}`} className="mt-1 block rounded-md bg-brand py-2 text-center text-[12px] font-semibold text-white hover:brightness-110">Trade {i.symbol}</Link>
                 </div>
