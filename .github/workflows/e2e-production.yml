@@ -1,0 +1,38 @@
+name: E2E production candidate
+# Vercel sends `vercel.deployment.ready` once a production build is ready but BEFORE it is
+# assigned to https://axior-app.vercel.app. Vercel Deployment Checks hold the alias until the
+# "e2e-production" commit status below succeeds.
+on:
+  repository_dispatch:
+    types: ["vercel.deployment.ready"]
+
+permissions:
+  contents: read
+  statuses: write
+
+jobs:
+  e2e-production:
+    if: github.event.client_payload.environment == 'production'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      # Sets a pending "e2e-production" status on the deployment's commit now, and the
+      # job's final result in its post step (read by Vercel Deployment Checks).
+      - name: Report to Vercel Deployment Checks
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: e2e-production
+      - uses: vercel/repository-dispatch/actions/checkout@v1
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Playwright against the candidate deployment
+        env:
+          AXIOR_BASE_URL: ${{ github.event.client_payload.url }}
+        run: pnpm test:browser
