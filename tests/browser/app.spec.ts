@@ -136,6 +136,27 @@ test("earn & borrow: live Jupiter Lend + Kamino markets, xStock collateral, capa
   expect(errors).toEqual([]);
 });
 
+test("rwa: issuer, on-chain controls, collateral eligibility; premium stays blocked without a fresh reference", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/rwa");
+  await expect(page.getByTestId("rwa-table")).toContainText("LTV");
+  await page.getByTestId("rwa-table").locator("tr", { hasText: "NVDAX" }).first().click();
+  const intel = page.getByTestId("rwa-intel-nvdax");
+  await expect(intel).toBeVisible();
+  await expect(intel.getByTestId("rwa-collateral")).toContainText("Jupiter Lend");
+  // Either a premium (fresh reference during US hours) or an explicit blocked reason, never a silent number.
+  const blocked = await intel.getByTestId("premium-reason").count();
+  if (blocked) await expect(intel.getByTestId("premium-reason")).toContainText(/STALE|MISSING/);
+  await intel.getByText("On-chain controls (Token-2022)").click();
+  await expect(intel).toContainText("Permanent delegate");
+  await intel.getByText(/Issuer: Backed Assets \(JE\) Limited/).click();
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-rwa-intel.png` });
+  await intel.getByText("Inspect borrowing capacity").click();
+  await expect(page).toHaveURL(/\/earn\?collateral=/);
+  await expect(page.getByTestId("borrow-table")).toContainText("NVDAx");
+  expect(errors).toEqual([]);
+});
+
 test("command palette opens with Ctrl+K and navigates", async ({ page }) => {
   await page.goto("/markets");
   await expect(page.locator("tbody tr").first()).toBeVisible();
