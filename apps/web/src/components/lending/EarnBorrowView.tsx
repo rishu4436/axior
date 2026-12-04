@@ -10,6 +10,7 @@ import { useApp } from "@/store/app";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import { LendingExecution, type LendingActionReq } from "./LendingExecution";
+import { DemoLoanPanel } from "./DemoLoanPanel";
 
 interface Snapshot { borrow: BorrowMarket[]; earn: EarnMarket[]; sources: { name: string; ok: boolean; error?: string; fetchedAt: number }[] }
 type Tab = "borrow" | "earn" | "positions";
@@ -66,7 +67,7 @@ export function EarnBorrowView() {
         {tab === "borrow" && <label className="flex items-center gap-1.5 text-[12px] text-fg-2"><input type="checkbox" checked={xOnly} onChange={(e) => setXOnly(e.target.checked)} data-testid="xstock-only" />xStock collateral</label>}
         {tab !== "positions" && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter by token" aria-label="Filter by token" className="h-7 w-40 rounded-md border border-line bg-surface px-2 text-[12px]" />}
       </div>
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[1fr_380px]">
+      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Panel className="flex min-h-0 flex-col" title={tab === "borrow" ? `Borrow markets (${borrow.length})` : tab === "earn" ? `Earn markets (${earn.length})` : "Lending activity on the local fork"}>
           <div className="min-h-0 flex-1 overflow-auto">
             {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : tab === "borrow" ? (
@@ -186,6 +187,7 @@ function BorrowDetail({ m }: { m: BorrowMarket }) {
           <p className="text-[10px] text-fg-3">Fixed-point math on the venue&apos;s own oracle-derived price. On-chain liquidation uses the protocol oracle at execution time.</p>
         </div>
       </Panel>
+      <DemoLoanPanel m={m} />
       {m.venue === "jupiter-lend" ? (
         <Panel title="Transaction">
           <div className="space-y-2 p-3">

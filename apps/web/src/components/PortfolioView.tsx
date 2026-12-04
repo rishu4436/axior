@@ -60,6 +60,8 @@ export function PortfolioView() {
           <Kpi k="Unrealized (perps)" v={fmtUsd(v.perpUnrealized.toNumber())} tone={changeClass(v.perpUnrealized.toNumber())} />
           <Kpi k="Available cash" v={fmtUsd(v.cash.toNumber())} sub={`Reserved ${fmtUsd(v.reservedCash.toNumber())}`} />
           <Kpi k="Max drawdown" v="Not tracked yet" sub="Needs an equity snapshot history" />
+          <Kpi k="Simulated loans (net)" v={fmtUsd(v.loanCollateral.sub(v.loanDebt).toNumber())} sub={`Collateral ${fmtUsd(v.loanCollateral.toNumber())} · debt ${fmtUsd(v.loanDebt.toNumber())}`} />
+          <Kpi k="Perp borrow fees accrued" v={fmtUsd(demo.perps.reduce((s, p) => s + Number(p.borrowFeesAccrued ?? "0"), 0), { dp: 4 })} sub="Jupiter Perps live hourly rate" />
         </div>
         {v.spotUnpriced.length > 0 && <p className="mt-2 text-[12px] text-warn">Unpriced holdings excluded from equity: {v.spotUnpriced.join(", ")}</p>}
         <Panel title="Allocation" className="mt-3">

@@ -136,6 +136,30 @@ test("earn & borrow: live Jupiter Lend + Kamino markets, xStock collateral, capa
   expect(errors).toEqual([]);
 });
 
+test("demo: simulated leveraged buy on a Jupiter Lend vault snapshot; loan shows health and liquidation; close returns collateral", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/earn?collateral=SOL");
+  await page.locator('[data-market="jupiter-lend:1"]').click();
+  const panel = page.getByTestId("demo-loan");
+  await expect(panel).toBeVisible();
+  await panel.getByLabel("Demo equity").fill("500");
+  await panel.getByLabel("Demo leverage").fill("2");
+  await panel.getByTestId("demo-lever").click();
+  await expect(panel.getByRole("status")).toContainText("Opened 2× SOL");
+  const loans = panel.getByTestId("demo-loans");
+  await expect(loans.locator("tbody tr")).toHaveCount(1);
+  await expect(loans).toContainText("$500.00");
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-demo-leveraged.png` });
+  await page.goto("/portfolio");
+  await expect(page.getByText("Simulated loans (net)")).toBeVisible();
+  await page.goto("/earn?collateral=SOL");
+  await page.locator('[data-market="jupiter-lend:1"]').click();
+  await page.getByTestId("demo-loans").getByRole("button", { name: "Close" }).click();
+  await expect(page.getByTestId("demo-loan").getByRole("status")).toContainText("collateral returned");
+  await expect(page.getByTestId("demo-loans")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs lend vs perps comparison", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/funding");
