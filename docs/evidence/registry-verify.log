@@ -1,0 +1,20 @@
+VERIFIED   sol      So11111111111111111111111111111111111111112 dec=9 coingecko:/coins/solana (native) + jupiter:/tokens/v2 Native SOL; wrapped SOL mint is the SPL protocol constant.
+VERIFIED   usdc     EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v dec=6 coingecko:/coins/usd-coin + jupiter:/tokens/v2 Freeze authority present (7dGbd2QZcCKcTndnHcTL8q7SMVXAkp688NTQYwrRCrar) | Mint authority present (BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG)
+VERIFIED   usdt     Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB dec=6 coingecko:/coins/tether + jupiter:/tokens/v2 Freeze authority present (Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi) | Mint authority present (Q6XprfkF8RQQKoQVG33xT88H7wi8Uk1B1CC7YAs69Gi)
+VERIFIED   jup      JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN dec=6 coingecko:/coins/jupiter-exchange-solana + jupiter:/tokens/v2 
+VERIFIED   bonk     DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 dec=5 coingecko:/coins/bonk + jupiter:/tokens/v2 
+VERIFIED   jto      jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL dec=9 coingecko:/coins/jito-governance-token + jupiter:/tokens/v2 
+VERIFIED   pyth     HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3 dec=6 coingecko:/coins/pyth-network + jupiter:/tokens/v2 
+VERIFIED   ray      4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R dec=6 coingecko:/coins/raydium + jupiter:/tokens/v2 
+VERIFIED   wif      EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm dec=6 coingecko:/coins/dogwifcoin + jupiter:/tokens/v2 
+VERIFIED   jitosol  J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn dec=9 coingecko:/coins/jito-staked-sol + jupiter:/tokens/v2 Mint authority present (6iQKfEyhr3bZMotVkW6beNZz5CPAkiwvgV2CTje9pVSS)
+VERIFIED   msol     mSoLzYCxHdYgdzU16g5QSh3i5K3z3KZK7ytfqcJm7So dec=9 coingecko:/coins/msol + jupiter:/tokens/v2 Mint authority present (3JLPCS1qM2zRw3Dp6V4hZnYHd4toMNPkNesXdX9tg6KM)
+VERIFIED   nvdax    Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh dec=8 coingecko:/coins/nvidia-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   tslax    XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB dec=8 coingecko:/coins/tesla-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   aaplx    XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp dec=8 coingecko:/coins/apple-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   spyx     XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W dec=8 coingecko:/coins/sp500-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   qqqx     Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ dec=8 coingecko:/coins/nasdaq-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   googlx   XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN dec=8 coingecko:/coins/alphabet-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   msftx    XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX dec=8 coingecko:/coins/microsoft-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+VERIFIED   coinx    Xs7ZdzSHLU9ftNJsii5fCeJhoRWSC32SQGzGQtePxNu dec=8 coingecko:/coins/coinbase-xstock + jupiter:/tokens/v2 Freeze authority present (JDq14BWvqCRFNu1krb12bcRpbGtJZ1FLEakMw6FdxJNs) | Mint authority present (7pt9tkctJPK7PPNQJ77GKg8ZffSF6QxoMiCFYHxrtaCj)
+wrote 19 records (19 verified) -> /workspace/axior/packages/asset-registry/src/registry.generated.json

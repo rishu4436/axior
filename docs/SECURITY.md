@@ -1,0 +1,32 @@
+# Security and threat model
+
+## Hard guarantees in this build
+
+1. **No signing, no broadcast.** There is no code path that signs or sends a transaction. `/api/v1/transactions/send` is a constant 403. `loadServerEnv` throws at boot if `MAINNET_BROADCAST_ENABLED` or `AUTONOMOUS_EXECUTION_ENABLED` is true. A security test greps all source for `sendTransaction`, `sendRawTransaction`, `signTransaction`, `signAllTransactions`, `Keypair.from` and the Jupiter `/execute` path.
+2. **Non-custodial.** AXIOR stores no keys and reads only the wallet's public key.
+3. **Secrets stay server-side.** Provider keys are server env only. The CSP `connect-src 'self'` means the browser can only call AXIOR's own API. Tests check that client bundles contain no key or env names, that client components never read non-`NEXT_PUBLIC_` env, and that no `.env` file is tracked. CI runs gitleaks.
+
+## Threats and mitigations
+
+| Threat | Mitigation |
+|---|---|
+| Malicious or spoofed token (symbol collision) | Mint-first registry, cross-verified (CoinGecko + Jupiter); quotes and simulations reject unverified mints |
+| Transaction tampering / injected bytes | The server fetches the tx from Jupiter itself; the client cannot submit tx bytes. Inspection enforces fee payer = taker, flags extra signers, and applies a program allowlist |
+| Wrong network | Genesis-hash check before simulation |
+| Excessive priority fees | CU limit × price decoded; max priority fee shown |
+| Stale or expired quotes | 30s expiry with countdown; simulate is disabled once expired |
+| Upstream outage / rate limits | Cache, limiter, backoff, stale-while-error with a visible flag |
+| Look-ahead in demo fills | Ticks carry the source timestamp; limit orders only fill on later, strictly crossing prices |
+| Double processing | `clientOrderId` idempotency in the engine; unique index in the DB schema |
+| Unknown execution outcome retried | Lifecycle forbids `UNKNOWN → SUBMITTED` |
+| XSS / clickjacking | Strict CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` |
+| EVM address confusion | Wallet endpoint accepts base58 Solana addresses only |
+
+## Before enabling live execution (release gate)
+
+External security review, server persistence of the execution audit log, per-user limits, simulation-diff checks (balance deltas match the quote), an explicit owner authorization flow, and a staged rollout. None of this is enabled here.
+
+## Findings this milestone
+
+- `pnpm audit --prod`: 4 moderate advisories in transitive dependencies, no high or critical.
+- No secrets in the repo (see TESTING.md for the checks).
