@@ -90,7 +90,7 @@ Do not put secrets in `NEXT_PUBLIC_*` variables. Do not enable broadcast flags. 
 - Required status checks: `verify` (typecheck, unit/security/integration tests, build, `pnpm audit --prod --audit-level high`), `secrets` (secret scan) and `e2e-preview` (Playwright against the PR's own Vercel preview deployment).
 - Force-pushes and deletions of `main` are blocked. Admin enforcement and required reviews are off, because this is a single-owner repository; strict "up to date" is off.
 - Every merge to `main` deploys production through the GitHub–Vercel link (project `axior`). After the deploy, the `e2e-production` workflow runs on `vercel.deployment.ready`.
-- Preview deployments serve every branch and PR. The CoinGecko key is only set on Production and Development, so previews run keyless-compatible paths. The key was **not** added to Preview or to GitHub secrets without owner approval.
+- Preview deployments serve every branch and PR. The CoinGecko key (and every other variable) is set on Production only, so previews run on the keyless CoinGecko tier; this is why a cold preview can be slower on the long-tail and RWA pages. The key was **not** added to Preview or to GitHub secrets without owner approval.
 
 Gap, reported rather than worked around: production deploys when `main` updates, not "after the tests pass" at the Vercel level. The GitHub gate enforces passing tests before code reaches `main`, but Vercel itself doesn't wait for them. To make production promotion wait on tests inside Vercel, the owner would need to either:
 1. enable **Deployment Checks** (Project → Settings → Git → Deployment Checks; **Vercel Checks** require the checks API or an integration) and require the `verify` and `e2e-preview` GitHub checks, or
