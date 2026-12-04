@@ -1,6 +1,6 @@
 import { VersionedTransaction } from "@solana/web3.js";
 import { ed25519 } from "@noble/curves/ed25519";
-import { rpc, RpcError } from "./rpc";
+import { rpc, RpcError, getMultipleAccounts, tokenAccountAmount } from "./rpc";
 import { messageHashOf } from "./semantics";
 
 /**
@@ -107,3 +107,27 @@ const SKIP_REFRESH = new Set([
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL", "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
   "SysvarRent111111111111111111111111111111111", "SysvarC1ock11111111111111111111111111111111", "So11111111111111111111111111111111111111112",
 ]);
+
+/**
+ * Like forkRefreshAccounts, but never resets the wallet or any token account the wallet owns
+ * on the fork (those hold the locally funded test balances and positions created on the fork).
+ */
+export async function forkRefreshRouteAccounts(url: string, pubkeys: string[], wallet: string, fetchImpl: typeof fetch = fetch, forkDirty: Set<string> = new Set()): Promise<number> {
+  // forkDirty: accounts already written by earlier fork transactions in the same flow. Resetting them would
+  // mix fork-local and mainnet state (e.g. a position created on the fork vs. a vault counter from mainnet).
+  const uniq = [...new Set(pubkeys)].filter((k) => k !== wallet && !SKIP_REFRESH.has(k) && !forkDirty.has(k));
+  const keep = new Set<string>([wallet, ...forkDirty]);
+  for (let i = 0; i < uniq.length; i += 100) {
+    const batch = uniq.slice(i, i + 100);
+    const accs = await getMultipleAccounts(url, batch, fetchImpl);
+    accs.forEach((a, j) => {
+      if (!a) return;
+      const isToken = a.owner === "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" || a.owner === "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+      if (isToken && a.data.length >= 165) {
+        const t = tokenAccountAmount(a.data);
+        if (t?.owner === wallet) keep.add(batch[j]!);
+      }
+    });
+  }
+  return forkRefreshAccounts(url, uniq, keep, fetchImpl);
+}

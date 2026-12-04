@@ -27,6 +27,22 @@ export interface StoredReceipt {
   messageHash: string;
   reconciledAt: number;
 }
+/** A settled lending operation on the local fork (classification FORK); wallet deltas come from the confirmed tx. */
+export interface LendingReceipt {
+  classification: "FORK" | "MAINNET_SETTLED";
+  cluster: string;
+  signature: string;
+  slot: number;
+  description: string;
+  vaultId: number | null;
+  nftId: number | null;
+  feeLamports: string;
+  lamportsDelta: string;
+  tokenDeltas: { mint: string; delta: string }[];
+  wallet: string;
+  messageHash: string;
+  settledAt: number;
+}
 export type Theme = "dark" | "light";
 export type Density = "comfortable" | "compact";
 
@@ -59,6 +75,8 @@ interface AppState {
   paletteOpen: boolean;
   receipts: StoredReceipt[];
   addReceipt: (r: StoredReceipt) => void;
+  lendingReceipts: LendingReceipt[];
+  addLendingReceipt: (r: LendingReceipt) => void;
   setMode: (m: Mode) => void;
   setTheme: (t: Theme) => void;
   setDensity: (d: Density) => void;
@@ -84,6 +102,8 @@ export const useApp = create<AppState>()(
       demo: null,
       paletteOpen: false,
       receipts: [],
+      lendingReceipts: [],
+      addLendingReceipt: (r) => set({ lendingReceipts: [r, ...get().lendingReceipts.filter((x) => x.signature !== r.signature)].slice(0, 200) }),
       addReceipt: (r) => set({ receipts: [r, ...get().receipts.filter((x) => x.signature !== r.signature)].slice(0, 200) }),
       setMode: (mode) => set({ mode }),
       setTheme: (theme) => set({ theme }),
@@ -112,7 +132,7 @@ export const useApp = create<AppState>()(
     {
       name: "axior:v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ mode: s.mode, theme: s.theme, density: s.density, railCollapsed: s.railCollapsed, watchlist: s.watchlist, workspace: s.workspace, demo: s.demo, receipts: s.receipts }),
+      partialize: (s) => ({ mode: s.mode, theme: s.theme, density: s.density, railCollapsed: s.railCollapsed, watchlist: s.watchlist, workspace: s.workspace, demo: s.demo, receipts: s.receipts, lendingReceipts: s.lendingReceipts }),
     },
   ),
 );

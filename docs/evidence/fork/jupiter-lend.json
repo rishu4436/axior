@@ -1,0 +1,206 @@
+{
+  "note": "LOCAL Surfpool fork of mainnet-beta; locally generated test keypair funded by cheatcodes. Not mainnet.",
+  "wallet": "62xTqvQR821FxCn1aSZKgFGbFnHkSxjbG7S92GaBDoAj",
+  "ranAt": "2026-12-04T10:36:59.642Z",
+  "results": [
+    {
+      "label": "earn-deposit-50-usdc",
+      "classification": "FORK",
+      "signature": "2VGNxZd2z43bJH1HCaAzJXYKPk512qm8q1vkvCgqgYsakxEjm5sTzLhkNLU618Jf54EtJjAKesH6DDBL2mZUzK7E",
+      "confirmation": "finalized",
+      "slot": 477341601,
+      "err": null,
+      "computeUnits": 65514,
+      "inspection": {
+        "ok": true,
+        "messageHash": "dcf90b992167b663840b9177f5de4f12925add41c49ddd013bcbcaa2504c48e2",
+        "instructions": [
+          "Associated Token Account:CreateATAIdempotent",
+          "Jupiter Lend · Earn:LendingOperation"
+        ],
+        "findings": [],
+        "lookupTables": []
+      },
+      "simulatedUnits": 65514,
+      "walletDeltas": {
+        "lamports": "-1493440",
+        "feeLamports": "5000",
+        "tokens": [
+          {
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "delta": "-50000000"
+          },
+          {
+            "mint": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
+            "delta": "46637973"
+          }
+        ]
+      },
+      "nftId": null
+    },
+    {
+      "label": "earn-withdraw-25-usdc",
+      "classification": "FORK",
+      "signature": "4p2wVXA6sYLEHWq3FcB85fXcFXBSME2wW8Rv5NdMmsWY8wt8pzVbDJ7NuGKcb1pwWHXHKzp5BHj54k1FuRymRPiZ",
+      "confirmation": "finalized",
+      "slot": 477341620,
+      "err": null,
+      "computeUnits": 55759,
+      "inspection": {
+        "ok": true,
+        "messageHash": "a6b120416a5889ca8845d0ca197a02c33fe123769b5c2bad8637bec72f84bbec",
+        "instructions": [
+          "Jupiter Lend · Earn:LendingOperation"
+        ],
+        "findings": [],
+        "lookupTables": []
+      },
+      "simulatedUnits": 55759,
+      "walletDeltas": {
+        "lamports": "-5000",
+        "feeLamports": "5000",
+        "tokens": [
+          {
+            "mint": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
+            "delta": "-23318987"
+          },
+          {
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "delta": "25000000"
+          }
+        ]
+      },
+      "nftId": null
+    },
+    {
+      "label": "borrow-open-position-1-nvdax-borrow-20-usdc",
+      "classification": "FORK",
+      "signature": "38bHq6fWogd76Ph5HJ1ihYSZtE7fwYeuKDLZyspesXnbRD3FBTBn5QxutZ87Fm5YKEvt3zWCmpgwr2Ep2iMTjrjh",
+      "confirmation": "finalized",
+      "slot": 477341640,
+      "err": null,
+      "computeUnits": 269411,
+      "inspection": {
+        "ok": true,
+        "messageHash": "4225745bfedce6eccb870eb1e6a455fdfc7f67b98b54771ebc936e745f9cfb3f",
+        "instructions": [
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation"
+        ],
+        "findings": [],
+        "lookupTables": [
+          {
+            "address": "GyGUcnpBFb5PUVnyDeYjqcjrBrkn3N95guy9QiFhHtEB",
+            "verified": true,
+            "frozen": false,
+            "entriesUsed": 27
+          }
+        ]
+      },
+      "simulatedUnits": 269411,
+      "walletDeltas": {
+        "lamports": "-19098200",
+        "feeLamports": "5000",
+        "tokens": [
+          {
+            "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+            "delta": "-100000001"
+          },
+          {
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "delta": "20000000"
+          },
+          {
+            "mint": "APPu7oQaxPzfwMLtDn8GAt91cJWMzkBEuGDifrvNmrxX",
+            "delta": "1"
+          }
+        ]
+      },
+      "nftId": 1146
+    },
+    {
+      "label": "borrow-repay-partial-5-usdc",
+      "classification": "FORK",
+      "signature": "3g1GVnyM5kKTR61Y9kdxEgCQq6fSvckiV59SvnwGHbGhJHHTZ2LkTTbVMi8UYuovXQ3vY1vafrmxVx2t8MPLrtWo",
+      "confirmation": "finalized",
+      "slot": 477341659,
+      "err": null,
+      "computeUnits": 144137,
+      "inspection": {
+        "ok": true,
+        "messageHash": "5967bd3bca2b90cc1d8318b42b4c7f239c654dcc40382c05c181c3e0fc7af235",
+        "instructions": [
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation"
+        ],
+        "findings": [],
+        "lookupTables": [
+          {
+            "address": "GyGUcnpBFb5PUVnyDeYjqcjrBrkn3N95guy9QiFhHtEB",
+            "verified": true,
+            "frozen": false,
+            "entriesUsed": 23
+          }
+        ]
+      },
+      "simulatedUnits": 144137,
+      "walletDeltas": {
+        "lamports": "-2738040",
+        "feeLamports": "5000",
+        "tokens": [
+          {
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "delta": "-5000001"
+          }
+        ]
+      },
+      "nftId": 1146
+    },
+    {
+      "label": "borrow-repay-all-and-withdraw-all",
+      "classification": "FORK",
+      "signature": "2omhARrn6ym3QW9VCbPQ1K3qETJM6gFKZCezh23VWT6gJp3X2kAqPct2N1832kVrri1dzpQnaH9mw1pDB1J6it7j",
+      "confirmation": "finalized",
+      "slot": 477341674,
+      "err": null,
+      "computeUnits": 120635,
+      "inspection": {
+        "ok": true,
+        "messageHash": "5495a688f67eb7284ba16a3aef3a6534e475c3e4e465247dc6453725a7862c1e",
+        "instructions": [
+          "Jupiter Lend · Vaults:LendingOperation",
+          "Jupiter Lend · Vaults:LendingOperation"
+        ],
+        "findings": [],
+        "lookupTables": [
+          {
+            "address": "GyGUcnpBFb5PUVnyDeYjqcjrBrkn3N95guy9QiFhHtEB",
+            "verified": true,
+            "frozen": false,
+            "entriesUsed": 25
+          }
+        ]
+      },
+      "simulatedUnits": 120635,
+      "walletDeltas": {
+        "lamports": "-944800",
+        "feeLamports": "5000",
+        "tokens": [
+          {
+            "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+            "delta": "99999999"
+          },
+          {
+            "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+            "delta": "-15000001"
+          }
+        ]
+      },
+      "nftId": 1146
+    }
+  ]
+}

@@ -32,9 +32,17 @@ describe("execution safety gates", () => {
     // The sendTransaction RPC method may appear ONLY in the fork module.
     const send = SOURCES.filter((f) => /["']sendTransaction["']|\bsendTransaction\s*\(/.test(readFileSync(f, "utf8")));
     expect(send).toEqual(["packages/solana/src/fork.ts"]);
-    // Wallet signature requests may appear ONLY in the live execution panel (fork submit is server-gated).
-    const sign = SOURCES.filter((f) => /\bsignTransaction\s*\(/.test(readFileSync(f, "utf8")));
-    expect(sign).toEqual(["apps/web/src/components/trade/LiveExecution.tsx"]);
+    // Wallet signature requests may appear ONLY in the two execution panels (submit is server-gated to the fork).
+    const sign = SOURCES.filter((f) => /\bsignTransaction\s*\(/.test(readFileSync(f, "utf8"))).sort();
+    expect(sign).toEqual(["apps/web/src/components/lending/LendingExecution.tsx", "apps/web/src/components/trade/LiveExecution.tsx"]);
+  });
+
+  it("lending prepare never signs and the submit route refuses non-fork prepared transactions", () => {
+    const lend = readFileSync("apps/web/src/server/lending.ts", "utf8");
+    expect(lend).not.toMatch(/\.sign\(|Keypair|sendTransaction/);
+    expect(lend).toMatch(/Mainnet signing and broadcast are disabled/);
+    const submit = readFileSync("apps/web/src/app/api/v1/execution/submit/route.ts", "utf8");
+    expect(submit).toMatch(/p\.target !== "fork"/);
   });
 
   it("fork send asserts a loopback Surfpool before any RPC call", async () => {

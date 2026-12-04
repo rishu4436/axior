@@ -104,3 +104,15 @@ export function reconcile(t: TxMeta, p: { classification: ExecutionClassificatio
     reconciledAt: p.now,
   };
 }
+
+/** Generic wallet balance changes by mint from a confirmed transaction (lending, perps, swaps). */
+export function walletDeltas(t: TxMeta, wallet: string): { lamports: string; feeLamports: string; tokens: { mint: string; delta: string }[] } {
+  const m = t.meta;
+  const keys = [...t.transaction.message.accountKeys, ...(m.loadedAddresses?.writable ?? []), ...(m.loadedAddresses?.readonly ?? [])];
+  const i = keys.indexOf(wallet);
+  const mints = new Map<string, bigint>();
+  for (const b of m.preTokenBalances) if (b.owner === wallet) mints.set(b.mint, (mints.get(b.mint) ?? 0n) - BigInt(b.uiTokenAmount.amount));
+  for (const b of m.postTokenBalances) if (b.owner === wallet) mints.set(b.mint, (mints.get(b.mint) ?? 0n) + BigInt(b.uiTokenAmount.amount));
+  return { lamports: (BigInt(m.postBalances[i] ?? 0) - BigInt(m.preBalances[i] ?? 0)).toString(), feeLamports: String(m.fee), tokens: [...mints].filter(([, d]) => d !== 0n).map(([mint, d]) => ({ mint, delta: d.toString() })) };
+}
+export type { TxMeta };

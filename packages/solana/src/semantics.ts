@@ -171,6 +171,7 @@ function decodeIx(index: number, programId: string, data: Uint8Array, accts: str
     const kind = data.length === 0 || data[0] === 0 ? "CreateATA" : data[0] === 1 ? "CreateATAIdempotent" : `ATA#${data[0]}`;
     return { ...base, kind, fields: { payer: accts[0]!, ata: accts[1]!, owner: accts[2]!, mint: accts[3]! } };
   }
+  if (programId === PROGRAMS.JUP_LEND_VAULTS || programId === PROGRAMS.JUP_LEND_LENDING || programId === PROGRAMS.JUP_LEND_LIQUIDITY || programId === PROGRAMS.KAMINO_LEND) return { ...base, kind: "LendingOperation", fields: { accounts: String(accts.length), dataBytes: String(data.length) } };
   if (programId === PROGRAMS.JUPITER_SWAP_V6) return { ...base, kind: "JupiterRoute", fields: { accounts: String(accts.length), dataBytes: String(data.length) } };
   if (programId === PROGRAMS.MEMO) return { ...base, kind: "Memo", fields: { text: Buffer.from(data).toString("utf8").slice(0, 120) } };
   return { ...base, kind: "Unknown", fields: { dataBytes: String(data.length) } };

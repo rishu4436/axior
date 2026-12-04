@@ -82,3 +82,15 @@ export function assembleSwapTransaction(b: JupiterBuild, payer: string, recentBl
 }
 
 export { decodeLookupTable };
+
+/** Generic: assemble venue-provided raw instructions into an unsigned v0 tx using on-chain-verified tables. */
+export interface RawIx { programId: string; accounts: { pubkey: string; isSigner: boolean; isWritable: boolean }[]; data: string }
+export function assembleFromInstructions(ixs: RawIx[], payer: string, recentBlockhash: string, tables: Map<string, LookupTableState>, tableAddrs: string[]): VersionedTransaction {
+  const altAccounts = tableAddrs.map((addr) => {
+    const t = tables.get(addr);
+    if (!t) throw new Error(`Lookup table ${addr} was not loaded from the cluster`);
+    return new AddressLookupTableAccount({ key: new PublicKey(addr), state: { deactivationSlot: BigInt(t.deactivationSlot), lastExtendedSlot: 0, lastExtendedSlotStartIndex: 0, authority: t.authority ? new PublicKey(t.authority) : undefined, addresses: t.addresses.map((a) => new PublicKey(a)) } });
+  });
+  const msg = new TransactionMessage({ payerKey: new PublicKey(payer), recentBlockhash, instructions: ixs.map(toIx) }).compileToV0Message(altAccounts);
+  return new VersionedTransaction(msg);
+}

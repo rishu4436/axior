@@ -1,6 +1,6 @@
 import { Keypair, VersionedTransaction } from "@solana/web3.js";
 import {
-  assembleSwapTransaction, assertForkTarget, forkRefreshAccounts, associatedTokenAddress, decodeLookupTable, fetchTransactionMeta, forkSendTransaction,
+  assembleSwapTransaction, assertForkTarget, forkRefreshRouteAccounts, associatedTokenAddress, decodeLookupTable, fetchTransactionMeta, forkSendTransaction,
   getJupiterBuild, getLatestBlockhash, getMultipleAccounts, inspectSemantics, reconcile, simulateWithBalanceDiff, validateSignedAgainstPrepared,
   waitForConfirmation, type LookupTableState,
 } from "../../packages/solana/src/index";
@@ -37,7 +37,7 @@ export async function forkSwap(kp: Keypair, inputMint: string, outputMint: strin
   const ataOut = associatedTokenAddress(wallet, outputMint, outA.tokenProgram);
   const ataIn = associatedTokenAddress(wallet, inputMint, inA.tokenProgram);
   const serialized = Buffer.from(tx.serialize()).toString("base64");
-  steps.forkRefresh = { accountsResynced: await forkRefreshAccounts(FORK_RPC, inspection.accounts.map((a) => a.pubkey), new Set([wallet, ataIn, ataOut])) };
+  steps.forkRefresh = { accountsResynced: await forkRefreshRouteAccounts(FORK_RPC, inspection.accounts.map((a) => a.pubkey), wallet) };
   const sim = await simulateWithBalanceDiff(FORK_RPC, serialized, [{ account: wallet, kind: "lamports" }, { account: ataIn, kind: "token" }, { account: ataOut, kind: "token" }]);
   steps.simulation = { ok: sim.ok, err: sim.err, unitsConsumed: sim.unitsConsumed, slot: sim.slot, diffs: sim.diffs };
   if (!sim.ok) throw Object.assign(new Error("simulation failed"), { steps, logs: sim.logs });

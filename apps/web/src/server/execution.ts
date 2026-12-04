@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { VersionedTransaction } from "@solana/web3.js";
 import {
-  assembleSwapTransaction, assertForkTarget, forkRefreshAccounts, assertMainnet, associatedTokenAddress, decodeLookupTable, getLatestBlockhash, getMultipleAccounts,
+  assembleSwapTransaction, assertForkTarget, forkRefreshRouteAccounts, assertMainnet, associatedTokenAddress, decodeLookupTable, getLatestBlockhash, getMultipleAccounts,
   inspectSemantics, simulateWithBalanceDiff, type LookupTableState, type SemanticInspection, type BalanceDiff,
 } from "@axior/solana";
 import { requireVerifiedMint } from "@axior/asset-registry";
@@ -13,6 +13,7 @@ export type ExecTarget = "mainnet" | "fork";
 
 export interface PreparedExecution {
   id: string;
+  kind?: "swap";
   target: ExecTarget;
   wallet: string;
   inputMint: string;
@@ -30,11 +31,17 @@ export interface PreparedExecution {
 }
 
 /** In-memory store (process-local). Prepared transactions expire after 60 s (blockhash lifetime is ~60-90 s). */
-const g = globalThis as unknown as { __axiorPrepared?: Map<string, PreparedExecution> };
+type AnyPrepared = PreparedExecution | import("./lending").PreparedLending;
+const g = globalThis as unknown as { __axiorPrepared?: Map<string, AnyPrepared> };
 const store = (g.__axiorPrepared ??= new Map());
 export const PREPARED_TTL_MS = 60_000;
 
-export function getPrepared(id: string): PreparedExecution | undefined {
+export function putPrepared(p: AnyPrepared) {
+  store.set(p.id, p);
+  if (store.size > 500) for (const k of [...store.keys()].slice(0, 250)) store.delete(k);
+}
+
+export function getPrepared(id: string): AnyPrepared | undefined {
   const p = store.get(id);
   if (p && Date.now() > p.expiresAt) {
     store.delete(id);
@@ -73,7 +80,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
   const ataIn = associatedTokenAddress(req.wallet, req.inputMint, inA.tokenProgram);
   const ataOut = associatedTokenAddress(req.wallet, req.outputMint, outA.tokenProgram);
   const unsignedTx = Buffer.from(tx.serialize()).toString("base64");
-  if (req.target === "fork") await forkRefreshAccounts(url, inspection.accounts.map((a) => a.pubkey), new Set([req.wallet, ataIn, ataOut]));
+  if (req.target === "fork") await forkRefreshRouteAccounts(url, inspection.accounts.map((a) => a.pubkey), req.wallet);
   const sim = await simulateWithBalanceDiff(url, unsignedTx, [{ account: req.wallet, kind: "lamports" }, { account: ataIn, kind: "token" }, { account: ataOut, kind: "token" }]);
   const outDiff = req.outputMint === "So11111111111111111111111111111111111111112" ? null : sim.diffs[2]?.delta ?? null;
 
@@ -85,6 +92,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
   const now = Date.now();
   const p: PreparedExecution = {
     id: randomUUID(),
+    kind: "swap",
     target: req.target,
     wallet: req.wallet,
     inputMint: req.inputMint,
@@ -99,8 +107,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
     preparedAt: now,
     expiresAt: now + PREPARED_TTL_MS,
   };
-  store.set(p.id, p);
-  if (store.size > 500) for (const k of [...store.keys()].slice(0, 250)) store.delete(k);
+  putPrepared(p);
   return p;
 }
 
