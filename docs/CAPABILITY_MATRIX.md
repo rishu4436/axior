@@ -38,6 +38,8 @@ Last updated: 2026-12-04, 16:40 IST (Asia/Calcutta). The in-app copy lives at `/
 | Strategies | Run latest signal on the demo account | VERIFIED_PAPER | Planned orders are shown and execute only on click through the demo engine; no schedule, no wallet |
 | Strategies | Funding-rate strategy backtests | BLOCKED_EXTERNAL_DEPENDENCY | CoinGecko serves current funding only (no history or interval); Jupiter Perps exposes no borrow-rate history |
 | Strategies | Autonomous strategy execution | NOT_IMPLEMENTED | Disabled by policy (`AUTONOMOUS_EXECUTION_ENABLED=false`) |
+| Protection | Position monitoring and in-app alerts (liquidation, borrow cost, financing changes, collateral, RWA risks, stale data) | VERIFIED_PAPER | `@axior/alerts` deterministic rules over demo positions plus live rates and on-chain RWA state; scope is held/watched/investigated; 8 unit tests plus browser test; a security test checks it never trades (docs/ALERTS.md) |
+| Protection | Notification channels | IMPLEMENTED_UNVERIFIED | In-app is verified. The browser Notification channel is opt-in and needs a real permission prompt. Email, webhook and push are not configured |
 | Intelligence | AI assistant | NOT_IMPLEMENTED | No model provider configured |
 | Persistence | Server-side Postgres persistence | IMPLEMENTED_UNVERIFIED | Schema and migration verified on PGlite (real Postgres in WASM). The app keeps the demo account in browser local storage |
 | Ops | CI (typecheck, tests, build, audit, gitleaks) | READ_ONLY | `.github/workflows/ci.yml` runs on every push/PR on GitHub (verify + secrets jobs green) |
