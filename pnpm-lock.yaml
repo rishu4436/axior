@@ -71,6 +71,9 @@ importers:
       '@axior/solana':
         specifier: workspace:*
         version: link:../../packages/solana
+      '@axior/strategy':
+        specifier: workspace:*
+        version: link:../../packages/strategy
       '@jup-ag/lend':
         specifier: 1.0.0
         version: 1.0.0(bufferutil@4.2.0)(fastestsmallesttextencoderdecoder@1.0.22)(typescript@5.9.3)(utf-8-validate@6.1.0)
