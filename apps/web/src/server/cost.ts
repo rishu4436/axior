@@ -4,6 +4,7 @@ import {
   DEFAULT_HORIZONS_DAYS,
   Dec,
   breakEvenHours,
+  estimateRefinancing,
   projectStrategy,
   rankAlternatives,
   type CostItem,
@@ -26,6 +27,8 @@ export interface CostRequest {
   side: "long" | "short";
   notionalUsd: Dec;
   leverage: Dec;
+  /** Uncertainty buffer for refinancing estimates, bps of notional (user parameter, default 10). */
+  bufferBps?: Dec;
 }
 
 function networkFee(label: string, phase: CostItem["phase"], txCount: number, solUsd: Dec | null): CostItem {
@@ -241,8 +244,33 @@ export async function buildCostComparison(req: CostRequest) {
   const perpSpec = specs.find((s) => s.id === "perp" && s.feasible);
   const lendSpec = specs.find((s) => s.id === "lend" && s.feasible);
   const be = (a?: StrategySpec, b?: StrategySpec) => (a && b ? breakEvenHours(a, b)?.toString(1) ?? null : null);
+  const buffer = N.mul(req.bufferBps ?? Dec.from("10")).div("10000");
+  const feasible = specs.filter((s) => s.feasible);
+  const refinancing = feasible.flatMap((from) =>
+    feasible
+      .filter((to) => to.id !== from.id)
+      .flatMap((to) =>
+        horizons.map((d) => {
+          const r = estimateRefinancing(from, to, d, buffer);
+          return {
+            fromId: r.fromId,
+            toId: r.toId,
+            days: d,
+            remainingCurrentFinancingUsd: serDec(r.remainingCurrentFinancingUsd),
+            alternativeFinancingUsd: serDec(r.alternativeFinancingUsd),
+            closeCostsUsd: serDec(r.closeCostsUsd),
+            openCostsUsd: serDec(r.openCostsUsd),
+            uncertaintyBufferUsd: serDec(r.uncertaintyBufferUsd),
+            benefitUsd: serDec(r.benefitUsd),
+            missing: r.missing,
+          };
+        }),
+      ),
+  );
   return {
     classification: "LIVE_DATA" as const,
+    refinancing,
+    refinancingPolicy: "Estimate only. AXIOR never migrates a position; the user decides and executes each leg.",
     estimate: true,
     request: { asset: req.asset, side: req.side, notionalUsd: N.toString(2), leverage: L.toString(2) },
     markPrice: m.markPrice,

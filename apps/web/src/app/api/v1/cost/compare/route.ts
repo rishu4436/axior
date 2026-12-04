@@ -11,6 +11,7 @@ const q = z.object({
   side: z.enum(["long", "short"]).default("long"),
   notionalUsd: z.string().regex(/^\d+(\.\d{1,2})?$/),
   leverage: z.string().regex(/^\d+(\.\d{1,2})?$/).default("2"),
+  bufferBps: z.string().regex(/^\d{1,4}$/).default("10"),
 });
 
 /** ESTIMATE over LIVE_DATA: spot vs Jupiter Lend leveraged spot vs Jupiter Perps, 1/7/30/90-day projections. */
@@ -22,7 +23,7 @@ export async function GET(req: Request) {
   if (!N.isPositive() || N.gt("10000000")) return badRequest("notionalUsd must be > 0 and ≤ 10,000,000");
   if (L.lt("1")) return badRequest("leverage must be ≥ 1");
   try {
-    const d = await buildCostComparison({ asset: p.data.asset, side: p.data.side, notionalUsd: N, leverage: L });
+    const d = await buildCostComparison({ asset: p.data.asset, side: p.data.side, notionalUsd: N, leverage: L, bufferBps: Dec.from(p.data.bufferBps) });
     return NextResponse.json(
       {
         ok: true,

@@ -153,6 +153,7 @@ test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs l
   await table.locator("tr[data-strategy='perp'] button").click();
   await expect(table).toContainText("Open fee (6 bps of size)");
   await expect(table).toContainText("known");
+  await expect(cost.getByTestId("refinancing")).toContainText(/saves|costs|Unavailable/);
   await page.screenshot({ path: `${SHOTS}/desktop-1440-perps-true-cost.png`, fullPage: true });
   expect(errors).toEqual([]);
 });

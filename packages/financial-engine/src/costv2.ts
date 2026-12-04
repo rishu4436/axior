@@ -1,4 +1,5 @@
 import { Dec } from "./decimal";
+import { refinancingBenefit } from "./financing";
 
 /**
  * True Cost Engine V2 (Milestone 2 §5).
@@ -261,7 +262,7 @@ export function estimateRefinancing(from: StrategySpec, to: StrategySpec, days: 
   const alt = netCarry(to);
   const close = sumKnown(from.exit, missing);
   const open = sumKnown(to.entry, missing);
-  const benefit = cur.sub(alt).sub(close).sub(open).sub(migrationCostsUsd).sub(uncertaintyBufferUsd);
+  const benefit = refinancingBenefit({ remainingCurrentFinancing: cur, alternativeFinancing: alt, closeCosts: close, openCosts: open, migrationCosts: migrationCostsUsd, uncertaintyBuffer: uncertaintyBufferUsd });
   return {
     fromId: from.id,
     toId: to.id,
