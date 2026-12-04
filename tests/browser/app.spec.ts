@@ -160,6 +160,35 @@ test("demo: simulated leveraged buy on a Jupiter Lend vault snapshot; loan shows
   expect(errors).toEqual([]);
 });
 
+test("strategy lab: CoinGecko backtest after costs, next-bar fills, replay, report, rebalance, confirm-to-run demo execution", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/strategies");
+  const report = page.getByTestId("report-table");
+  await expect(report).toContainText("Out-of-sample", { timeout: 30_000 });
+  await expect(page.getByTestId("equity-chart")).toBeVisible();
+  // trend preset on SOL: every fill row says when it was decided (the bar before)
+  await expect(page.getByTestId("rules-summary")).toContainText("SMA(20) crosses above SMA(50)");
+  const fills = page.getByTestId("fills-table");
+  if (await fills.count()) await expect(fills).toContainText("decided");
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-strategy-lab.png` });
+  // replay moves the state back in time
+  const before = await page.getByTestId("replay-state").textContent();
+  await page.locator("#replay").fill("60");
+  await expect(page.getByTestId("replay-state")).not.toHaveText(before ?? "");
+  // rebalance across SOL + JUP
+  await page.getByRole("radio", { name: "Rebalance" }).click();
+  await expect(page.getByTestId("rebalance-weights")).toContainText("JUP");
+  await expect(page.getByTestId("fills-table")).toContainText("initial allocation", { timeout: 30_000 });
+  expect(Number((await page.getByTestId("report-fees").textContent())!.replace(/[$,]/g, ""))).toBeGreaterThan(0);
+  // DCA every day always has a pending scheduled buy → plan → confirm → demo order
+  await page.getByRole("radio", { name: "DCA" }).click();
+  await page.getByLabel("DCA every").fill("1");
+  await expect(page.getByTestId("pending-signal")).toContainText("Scheduled buy");
+  await page.getByTestId("strategy-demo-run").click();
+  await expect(page.getByTestId("strategy-demo").getByRole("status")).toContainText("Executed 1 demo order");
+  expect(errors).toEqual([]);
+});
+
 test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs lend vs perps comparison", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/funding");

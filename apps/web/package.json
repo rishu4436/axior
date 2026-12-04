@@ -16,6 +16,7 @@
     "@axior/financial-engine": "workspace:*",
     "@axior/lending": "workspace:^",
     "@axior/paper-trading": "workspace:*",
+    "@axior/strategy": "workspace:*",
     "@axior/perps": "workspace:^",
     "@axior/solana": "workspace:*",
     "@jup-ag/lend": "1.0.0",

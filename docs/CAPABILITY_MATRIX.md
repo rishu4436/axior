@@ -34,7 +34,10 @@ Last updated: 2026-12-04, 16:40 IST (Asia/Calcutta). The in-app copy lives at `/
 | Earn & borrow | Jupiter Lend + Kamino markets | READ_ONLY | `/api/v1/lending/markets`: Jupiter Lend vaults/Earn and Kamino main + xStocks reserves; unit conversions tested on captured responses (`packages/lending/src/lending.test.ts`); browser test `earn & borrow` |
 | Earn & borrow | Jupiter Lend Earn + Borrow transactions | VERIFIED_FORK | Earn supply/withdraw and vault 80 (NVDAx→USDC) open/borrow/repay/close executed on Surfpool (CLI + browser). See `docs/LENDING.md`. Mainnet: simulate-only |
 | Earn & borrow | Kamino transactions; Project 0 | NOT_IMPLEMENTED | Kamino read-only (KTX API verified, needs an ALT-program policy); Project 0 SDK investigated only |
-| Strategies | Backtesting and automation | NOT_IMPLEMENTED | Performance-metrics library only |
+| Strategies | Strategy builder and backtests (rules, trend, mean reversion, DCA, rebalancing) on CoinGecko daily history | VERIFIED_PAPER | `@axior/strategy`: next-bar fills on prefix-only data (a look-ahead test perturbs future prices), exact fee/slippage ledger, in/out-of-sample report plus buy-and-hold benchmark; 10 unit tests plus browser test (docs/STRATEGY_LAB.md) |
+| Strategies | Run latest signal on the demo account | VERIFIED_PAPER | Planned orders are shown and execute only on click through the demo engine; no schedule, no wallet |
+| Strategies | Funding-rate strategy backtests | BLOCKED_EXTERNAL_DEPENDENCY | CoinGecko serves current funding only (no history or interval); Jupiter Perps exposes no borrow-rate history |
+| Strategies | Autonomous strategy execution | NOT_IMPLEMENTED | Disabled by policy (`AUTONOMOUS_EXECUTION_ENABLED=false`) |
 | Intelligence | AI assistant | NOT_IMPLEMENTED | No model provider configured |
 | Persistence | Server-side Postgres persistence | IMPLEMENTED_UNVERIFIED | Schema and migration verified on PGlite (real Postgres in WASM). The app keeps the demo account in browser local storage |
 | Ops | CI (typecheck, tests, build, audit, gitleaks) | READ_ONLY | `.github/workflows/ci.yml` runs on every push/PR on GitHub (verify + secrets jobs green) |
