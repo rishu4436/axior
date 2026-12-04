@@ -8,6 +8,7 @@ import { PRIMARY_NAV, UTILITY_NAV, MOBILE_PRIMARY } from "./nav";
 import { TopBar } from "./TopBar";
 import { CommandPalette } from "./CommandPalette";
 import { DemoPriceEngine } from "./DemoPriceEngine";
+import { BuildBadge } from "./BuildBadge";
 import { useApp } from "@/store/app";
 
 function RailLink({ item, collapsed, active }: { item: (typeof PRIMARY_NAV)[number]; collapsed: boolean; active: boolean }) {
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             {isCollapsed ? <ChevronsRight size={16} /> : <ChevronsLeft size={16} />}
             {!isCollapsed && <span>Collapse</span>}
           </button>
+          <BuildBadge collapsed={isCollapsed} />
         </div>
       </nav>
 
@@ -93,6 +95,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <RailLink key={n.href} item={n} collapsed={false} active={n.match.test(pathname)} />
               ))}
             </div>
+            <div className="mt-2"><BuildBadge /></div>
           </div>
         </div>
       )}

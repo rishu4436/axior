@@ -11,7 +11,7 @@ export const CAPABILITIES: Capability[] = [
   { area: "Market data", name: "Derivatives tickers & funding", status: "READ_ONLY", evidence: "CoinGecko /derivatives; funding interval not reported, so not annualized" },
   { area: "RWA", name: "Tokenized RWA screener", status: "READ_ONLY", evidence: "CoinGecko /rwas/markets (tokenized aggregate)" },
   { area: "RWA", name: "Premium/discount vs underlying", status: "BLOCKED_EXTERNAL_DEPENDENCY", evidence: "No licensed underlying equity price feed configured; formula implemented + tested" },
-  { area: "Registry", name: "Verified Solana mint registry (19 assets)", status: "READ_ONLY", evidence: "Cross-checked CoinGecko platforms vs Jupiter Tokens API" },
+  { area: "Registry", name: "Verified Solana mint registry (19 entries: 17 tradable + USDC/USDT quote)", status: "READ_ONLY", evidence: "Cross-checked CoinGecko platforms vs Jupiter Tokens API" },
   { area: "Wallet", name: "Solana wallet connect (Wallet Standard)", status: "IMPLEMENTED_UNVERIFIED", evidence: "Needs a browser extension; not exercised in headless tests" },
   { area: "Wallet", name: "Wallet balances (SOL, SPL, Token-2022)", status: "READ_ONLY", evidence: "Mainnet RPC getTokenAccountsByOwner; unknown mints flagged" },
   { area: "Live spot", name: "Jupiter Swap V2 executable quotes", status: "READ_ONLY", evidence: "Live /swap/v2/order; mint/amount echo-checked" },
@@ -25,4 +25,5 @@ export const CAPABILITIES: Capability[] = [
   { area: "Strategies", name: "Backtesting & automation", status: "NOT_IMPLEMENTED", evidence: "Performance metrics library only" },
   { area: "Intelligence", name: "AI assistant", status: "NOT_IMPLEMENTED", evidence: "No model provider configured" },
   { area: "Persistence", name: "Server-side Postgres persistence", status: "IMPLEMENTED_UNVERIFIED", evidence: "Schema + migration verified on PGlite; app uses local storage for demo" },
+  { area: "Deploy", name: "Public deployment (Vercel, GitHub-linked)", status: "READ_ONLY", evidence: "https://axior-app.vercel.app; deployed commit shown in rail footer + /api/v1/version" },
 ];

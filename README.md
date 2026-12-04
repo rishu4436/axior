@@ -12,7 +12,7 @@
 ## What works (milestone 1)
 
 - **Markets**: crypto, Solana ecosystem, perpetuals, tokenized equities/ETFs/commodities, long-tail Solana pools with risk flags, watchlist (CoinGecko).
-- **Trading terminal** for 17 verified Solana assets, including 8 xStocks: candles/line, SMA/EMA/Bollinger/RSI, fill markers, TP/SL/entry lines.
+- **Trading terminal** for 17 tradable verified Solana assets, including 8 xStocks (the registry holds 19 verified entries; USDC and USDT are the quote assets, so they have no terminal of their own): candles/line, SMA/EMA/Bollinger/RSI, fill markers, TP/SL/entry lines.
 - **Demo account**: virtual USDC, spot market and limit orders, SOL perp simulation with TP/SL and liquidation, positions, fills, an append-only ledger, reset.
 - **Live mode**: Jupiter Swap V2 executable quote → minimum received, route, price impact, **true-cost breakdown** vs CoinGecko → server-side prepare, allowlist inspection and **mainnet simulation**. Signing is disabled.
 - **RWA screener**, **funding monitor**, **portfolio**, and a **system status** page with a capability matrix.

@@ -38,3 +38,14 @@ test("client bundles contain no server secrets or provider auth headers", async 
     expect(all, needle).not.toContain(needle);
   }
 });
+
+test("build-version indicator: API and rail footer expose the deployed commit", async ({ request, page }) => {
+  const r = await request.get("/api/v1/version");
+  expect(r.status()).toBe(200);
+  const v = (await r.json()).data;
+  expect(v.commit).toMatch(/^[0-9a-f]{40}$/);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/status");
+  await expect(page.getByTestId("build-version")).toContainText(v.shortCommit);
+  await expect(page.getByTestId("status-build-sha")).toHaveText(v.shortCommit);
+});

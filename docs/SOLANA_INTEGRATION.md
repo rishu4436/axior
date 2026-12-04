@@ -7,7 +7,7 @@
 
 ## Asset registry (`packages/asset-registry`)
 
-Settlement identity is the **mint address, never the symbol**. `scripts/verify-registry.ts` cross-checks each candidate's mint between CoinGecko `/coins/{id}` `detail_platforms.solana` and the Jupiter Tokens API v2, and records decimals, token program (SPL vs Token-2022) and mint/freeze authorities. Result: 19/19 VERIFIED (SOL, USDC, USDT, JUP, BONK, JTO, PYTH, RAY, WIF, JitoSOL, mSOL, and the xStocks NVDAx, TSLAx, AAPLx, SPYx, QQQx, GOOGLx, MSFTx, COINx). Quotes and simulations refuse any mint not VERIFIED in the registry.
+Settlement identity is the **mint address, never the symbol**. `scripts/verify-registry.ts` cross-checks each candidate's mint between CoinGecko `/coins/{id}` `detail_platforms.solana` and the Jupiter Tokens API v2, and records decimals, token program (SPL vs Token-2022) and mint/freeze authorities. Result: 19/19 VERIFIED (17 tradable base assets plus the quote assets USDC and USDT: SOL, USDC, USDT, JUP, BONK, JTO, PYTH, RAY, WIF, JitoSOL, mSOL, and the xStocks NVDAx, TSLAx, AAPLx, SPYx, QQQx, GOOGLx, MSFTx, COINx). Quotes and simulations refuse any mint not VERIFIED in the registry.
 
 ## Jupiter Swap API V2 (verified from developers.jup.ag, 2026-12-04)
 

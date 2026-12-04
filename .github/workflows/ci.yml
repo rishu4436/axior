@@ -30,13 +30,12 @@ jobs:
       - name: Dependency audit (high+)
         run: pnpm audit --prod --audit-level high
 
-  browser:
-    # Live keyless CoinGecko + Jupiter + public Solana RPC: upstream rate limits
-    # on shared CI IPs can cause flakes, so this job reports but does not gate.
-    needs: verify
+  e2e-preview:
+    # Full Playwright suite against this PR's real Vercel preview deployment
+    # (server-side provider calls run from Vercel, not shared CI IPs). Gating.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04 # Playwright 1.57 does not support ubuntu 26.04 yet
-    continue-on-error: true
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -47,9 +46,26 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser
+      - name: Wait for the preview of this exact commit
+        id: preview
+        env:
+          BRANCH: ${{ github.head_ref }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          slug=$(echo "$BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
+          url="https://axior-git-${slug}-rishu4436s-projects.vercel.app"
+          echo "Preview alias: $url (expecting commit $SHA)"
+          for i in $(seq 1 60); do
+            got=$(curl -fsS "$url/api/v1/version" 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(JSON.parse(s).data.commit)}catch{console.log("")}})') || true
+            if [ "$got" = "$SHA" ]; then echo "url=$url" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "attempt $i: preview serves '${got:-none}'"; sleep 20
+          done
+          echo "Preview for $SHA never became available"; exit 1
+      - name: Playwright against preview
+        env:
+          AXIOR_BASE_URL: ${{ steps.preview.outputs.url }}
+        run: pnpm test:browser
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

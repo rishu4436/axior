@@ -1,4 +1,21 @@
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
+
+/** Public build identity (not secret): lets anyone verify which commit is deployed. */
+function gitSha(): string {
+  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA;
+  try {
+    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "unknown";
+  }
+}
+const BUILD = {
+  sha: gitSha(),
+  ref: process.env.VERCEL_GIT_COMMIT_REF ?? "local",
+  env: process.env.VERCEL_ENV ?? "local",
+  builtAt: new Date().toISOString(),
+};
 
 const csp = [
   "default-src 'self'",
@@ -16,6 +33,12 @@ const csp = [
 
 const config: NextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_BUILD_SHA: BUILD.sha,
+    NEXT_PUBLIC_BUILD_REF: BUILD.ref,
+    NEXT_PUBLIC_BUILD_ENV: BUILD.env,
+    NEXT_PUBLIC_BUILT_AT: BUILD.builtAt,
+  },
   transpilePackages: ["@axior/asset-registry", "@axior/coingecko", "@axior/config", "@axior/financial-engine", "@axior/paper-trading", "@axior/solana"],
   poweredByHeader: false,
   images: { remotePatterns: [{ protocol: "https", hostname: "coin-images.coingecko.com" }, { protocol: "https", hostname: "assets.coingecko.com" }] },
