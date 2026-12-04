@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
-  "description": "AXIOR — One Terminal. Every Market. Non-custodial multi-asset trading terminal on Solana, powered by CoinGecko data.",
+  "description": "AXIOR \u2014 One Terminal. Every Market. Non-custodial multi-asset trading terminal on Solana, powered by CoinGecko data.",
   "packageManager": "pnpm@9.15.4",
   "engines": {
     "node": ">=20"
@@ -33,6 +33,16 @@
     "sharp": "^0.35.6",
     "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.12"
+  },
+  "pnpm": {
+    "overrides": {
+      "toml": "^5.0.1"
+    },
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-3gc7-fjrx-p6mg"
+      ]
+    }
   }
 }

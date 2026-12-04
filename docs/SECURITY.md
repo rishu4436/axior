@@ -28,5 +28,8 @@ External security review, server persistence of the execution audit log, per-use
 
 ## Findings this milestone
 
-- `pnpm audit --prod`: 4 moderate advisories in transitive dependencies, no high or critical.
+- `pnpm audit --prod --audit-level high` (CI gate): passes. Remaining: moderate advisories in transitive dependencies, plus one high that is explicitly ignored with a recorded rationale (below).
+  - `toml` (via `@jup-ag/lend` → `@anchor-lang/core`, GHSA-9qmh/-h895 and others): fixed by a pnpm override to `toml@^5.0.1` (CJS `parse` API unchanged; the SDK loads and the lending tests pass).
+  - `vitest`/`tinypool` (dev only, critical prototype-pollution → RCE gadgets): fixed by upgrading to `vitest@^4.1.12`.
+  - `bigint-buffer@1.1.5` (GHSA-3gc7-fjrx-p6mg, buffer overflow in the native `toBigIntLE`): no patched version exists. Reached only through `@solana/spl-token` → `@solana/buffer-layout-utils` inside the server-side `@jup-ag/lend` SDK, which decodes fixed-size account layouts returned by RPC. The native binding is not built in this install (the package logs "Failed to load bindings, pure JS will be used"), so the vulnerable native path is not executed. Ignored via `pnpm.auditConfig.ignoreGhsas` in `package.json`; revisit when `@solana/spl-token` drops the dependency.
 - No secrets in the repo (see TESTING.md for the checks).
