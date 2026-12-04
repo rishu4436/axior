@@ -122,7 +122,8 @@ describe("authorization binding: signed bytes must equal inspected bytes", () =>
     await expect(validateSignedAgainstPrepared(Buffer.from(tx2.serialize()).toString("base64"), insp.messageHash)).rejects.toThrow(/message hash mismatch/);
     // Corrupted signature: refused.
     const bad = VersionedTransaction.deserialize(Buffer.from(signed, "base64"));
-    bad.signatures[0]![0] ^= 0xff;
+    const sig0 = bad.signatures[0]!;
+    sig0[0] = (sig0[0] ?? 0) ^ 0xff;
     await expect(validateSignedAgainstPrepared(Buffer.from(bad.serialize()).toString("base64"), insp.messageHash)).rejects.toThrow(/Signature verification failed/);
   });
 });
