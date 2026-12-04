@@ -6,7 +6,13 @@ export default defineConfig({
   expect: { timeout: 30_000 },
   workers: 1,
   reporter: [["list"]],
-  use: { baseURL: process.env.AXIOR_BASE_URL ?? "http://localhost:3100", colorScheme: "dark" },
+  use: {
+    baseURL: process.env.AXIOR_BASE_URL ?? "http://localhost:3100",
+    colorScheme: "dark",
+    // Vercel injects its Toolbar into preview deployments; AXIOR's CSP blocks it (console error).
+    // Vercel documents this header for automated tests to skip the toolbar.
+    extraHTTPHeaders: process.env.AXIOR_BASE_URL ? { "x-vercel-skip-toolbar": "1" } : undefined,
+  },
   webServer: process.env.AXIOR_BASE_URL
     ? undefined
     : { command: "pnpm --filter @axior/web start", url: "http://localhost:3100/api/v1/registry", reuseExistingServer: true, timeout: 60_000 },
