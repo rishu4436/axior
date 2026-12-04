@@ -1,0 +1,29 @@
+{
+  "name": "axior",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AXIOR — One Terminal. Every Market. Non-custodial multi-asset trading terminal on Solana, powered by CoinGecko data.",
+  "packageManager": "pnpm@9.15.4",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "pnpm --filter @axior/web dev",
+    "build": "pnpm --filter @axior/web build",
+    "start": "pnpm --filter @axior/web start",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:browser": "playwright test",
+    "lint": "pnpm --filter @axior/web lint",
+    "registry:verify": "tsx scripts/verify-registry.ts",
+    "brand:build": "node scripts/brand/build-brand.mjs",
+    "db:generate": "pnpm --filter @axior/database generate",
+    "db:migrate": "pnpm --filter @axior/database migrate"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.57.0",
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.2.4"
+  }
+}

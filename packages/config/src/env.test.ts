@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { loadServerEnv, publicFlags, resolveCoinGecko } from "./env";
+
+describe("env validation", () => {
+  it("defaults to demo mode, keyless CoinGecko and disabled broadcasting", () => {
+    const env = loadServerEnv({});
+    expect(env.DEFAULT_TRADING_MODE).toBe("demo");
+    expect(env.MAINNET_BROADCAST_ENABLED).toBe(false);
+    expect(resolveCoinGecko(env)).toMatchObject({ plan: "keyless", baseUrl: "https://api.coingecko.com/api/v3" });
+  });
+  it("refuses to boot with broadcasting or autonomous execution enabled", () => {
+    expect(() => loadServerEnv({ MAINNET_BROADCAST_ENABLED: "true" })).toThrow(/not permitted/);
+    expect(() => loadServerEnv({ AUTONOMOUS_EXECUTION_ENABLED: "true" })).toThrow(/not permitted/);
+  });
+  it("demo key uses api.coingecko.com with the demo header", () => {
+    const cg = resolveCoinGecko(loadServerEnv({ COINGECKO_API_KEY: "CG-x" }));
+    expect(cg).toMatchObject({ plan: "demo", authHeader: "x-cg-demo-api-key", baseUrl: "https://api.coingecko.com/api/v3" });
+  });
+  it("pro key requires pro base URL", () => {
+    const cg = resolveCoinGecko(loadServerEnv({ COINGECKO_API_KEY: "k", COINGECKO_API_BASE_URL: "https://pro-api.coingecko.com/api/v3" }));
+    expect(cg).toMatchObject({ plan: "pro", authHeader: "x-cg-pro-api-key" });
+    expect(() => resolveCoinGecko(loadServerEnv({ COINGECKO_API_KEY: "k", COINGECKO_API_PLAN: "pro", COINGECKO_API_BASE_URL: "https://example.com" }))).toThrow(/10010/);
+  });
+  it("rejects malformed values", () => {
+    expect(() => loadServerEnv({ SOLANA_MAINNET_RPC_URL: "not a url" })).toThrow();
+    expect(() => loadServerEnv({ DEFAULT_DEMO_BALANCE: "-5" })).toThrow();
+    expect(() => loadServerEnv({ DEFAULT_TRADING_MODE: "yolo" })).toThrow();
+  });
+  it("public flags never contain secrets", () => {
+    const flags = publicFlags(loadServerEnv({ COINGECKO_API_KEY: "SECRET123", JUPITER_API_KEY: "SECRET456" }));
+    expect(JSON.stringify(flags)).not.toMatch(/SECRET/);
+  });
+});
