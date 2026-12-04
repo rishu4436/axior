@@ -36,10 +36,10 @@ CoinGecko is AXIOR's market-intelligence backbone. All calls are **server-side**
 | `/derivatives/exchanges` | 200 | (client wrapper, not yet surfaced) | 10m |
 | `/rwas/markets` (`asset_type=stock\|etf\|commodity`) | 200 | RWA screener, Markets RWA tabs | 2m |
 | `/rwas/{id}` | 200 (metadata only) | wrapper ready | 10m |
-| `/onchain/networks/solana/trending_pools` | **200 without `include`; 401 with `include=...`** | Long-tail tab | 60s |
-| `/onchain/networks/solana/new_pools` | same as above | Long-tail tab | 60s |
-| `/onchain/pools/megafilter` | **401** | Blocked; documented and labelled in the UI | n/a |
-| `/onchain/networks/solana/tokens/{addr}/info` | **401** | not used keyless | n/a |
+| `/onchain/networks/solana/trending_pools` | Keyless: **200 without `include`; 401 with `include`**. Pro: **200 with `include`** (20 pools, 28 included) | Long-tail tab | 60s |
+| `/onchain/networks/solana/new_pools` | same as trending (Pro **200** with `include`, 20 pools, 28 included) | Long-tail tab | 60s |
+| `/onchain/pools/megafilter` | Keyless: **401**. Pro: **200** (20 pools; 28 included with `include=`) | Long-tail Megafilter source (default when a key is configured) | 2m |
+| `/onchain/networks/solana/tokens/{addr}/info` | Keyless: **401**. Pro: **200** (verified on WSOL) | Unlocked; not yet a product surface | n/a |
 
 ## Data semantics AXIOR respects
 
@@ -49,4 +49,36 @@ CoinGecko is AXIOR's market-intelligence backbone. All calls are **server-side**
 
 ## Upgrading to a key
 
-Set `COINGECKO_API_KEY` (and `COINGECKO_API_PLAN=demo|pro`) in the server environment. This unlocks the megafilter, token info, and `include=` on pool endpoints. No code change is needed.
+Set `COINGECKO_API_KEY` and `COINGECKO_API_PLAN=demo|pro` in the **server** environment (`apps/web/.env.local`, gitignored). This unlocks Megafilter, token info, and `include=` on pool endpoints.
+
+## Pro key verification (2026-12-04, 14:35 IST)
+
+The owner provided a CoinGecko key. It was never printed, logged, or committed. Plan was identified only by `/ping` status codes:
+
+| Call | Status |
+|---|---|
+| `GET https://api.coingecko.com/api/v3/ping` + `x-cg-demo-api-key` | 400 |
+| `GET https://pro-api.coingecko.com/api/v3/ping` + `x-cg-pro-api-key` | **200** |
+| `GET https://api.coingecko.com/api/v3/ping` + `x-cg-pro-api-key` | 400 (wrong base for a pro key; matches docs error 10010) |
+| `GET https://pro-api.coingecko.com/api/v3/ping` + `x-cg-demo-api-key` | 401 |
+
+Conclusion: **Pro** plan. `apps/web/.env.local` sets `COINGECKO_API_PLAN=pro` (file is gitignored). After restart, `/api/v1/health` reported `coingeckoPlan: "pro"` and CoinGecko ping 200 in 110 ms, with no restricted endpoints.
+
+Live Pro-base results (same session, status only plus row counts; no secrets):
+
+| Endpoint | Status | Shape |
+|---|---|---|
+| `/coins/markets` | 200 | 2-row probe; AXIOR `/api/v1/markets` returned 100 |
+| `/simple/price` | 200 | solana + nvidia-xstock |
+| `/coins/solana/ohlc?days=1` | 200 | 48 candles (30m) |
+| `/search?query=sol` / `nvidia` | 200 | search hits |
+| `/derivatives` | 200 | 100 tickers |
+| `/rwas/markets?asset_type=stock` | 200 | 100 rows via the app |
+| `/onchain/networks/solana/trending_pools` (bare) | 200 | 20 pools |
+| same with `include=base_token,quote_token,dex` | **200** | 20 pools, 28 included; `/api/v1/markets/longtail?source=trending` had `baseSymbol` on all 20 |
+| `/onchain/networks/solana/new_pools` with `include` | **200** | 20 pools, 28 included |
+| `/onchain/pools/megafilter?networks=solana` | **200** | 20 pools (first: QI / SOL) |
+| same with `include` | **200** | 20 pools, 28 included; app route `source=megafilter` 200, plan=pro |
+| `/onchain/networks/solana/tokens/{WSOL}/info` | **200** | metadata object |
+
+All of the app's `/api/v1/*` market routes also returned `meta.plan=pro` and `ok=true`.

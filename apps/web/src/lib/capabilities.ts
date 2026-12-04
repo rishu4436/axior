@@ -6,8 +6,8 @@ export interface Capability { area: string; name: string; status: CapStatus; evi
 export const CAPABILITIES: Capability[] = [
   { area: "Market data", name: "Crypto markets (CoinGecko coins/markets)", status: "READ_ONLY", evidence: "Live keyless calls via server proxy; cached + rate-limited" },
   { area: "Market data", name: "OHLC charts with SMA/EMA/BB/RSI", status: "READ_ONLY", evidence: "CoinGecko /coins/{id}/ohlc; indicators unit-tested" },
-  { area: "Market data", name: "Solana long-tail pools (trending/new)", status: "READ_ONLY", evidence: "GeckoTerminal-backed onchain endpoints; heuristic quality flags" },
-  { area: "Market data", name: "Megafilter pool screener", status: "BLOCKED_EXTERNAL_DEPENDENCY", evidence: "Returns 401 without a CoinGecko paid key" },
+  { area: "Market data", name: "Solana long-tail pools (trending/new)", status: "READ_ONLY", evidence: "Pro key: /onchain/networks/solana/{trending,new}_pools with include= returns 200 and included token metadata" },
+  { area: "Market data", name: "Megafilter pool screener", status: "READ_ONLY", evidence: "Pro key: GET /onchain/pools/megafilter?networks=solana 200, 20 pools + included; Solana honeypot checks unsupported" },
   { area: "Market data", name: "Derivatives tickers & funding", status: "READ_ONLY", evidence: "CoinGecko /derivatives; funding interval not reported, so not annualized" },
   { area: "RWA", name: "Tokenized RWA screener", status: "READ_ONLY", evidence: "CoinGecko /rwas/markets (tokenized aggregate)" },
   { area: "RWA", name: "Premium/discount vs underlying", status: "BLOCKED_EXTERNAL_DEPENDENCY", evidence: "No licensed underlying equity price feed configured; formula implemented + tested" },

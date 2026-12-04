@@ -138,9 +138,15 @@ export function createEndpoints(client: CoinGeckoClient) {
       client.get<{ data: OnchainPool[]; included?: unknown[] }>(`/onchain/networks/${network}/trending_pools`, { page, include: include ? "base_token,quote_token,dex" : undefined }, TTL.onchainPools, "/onchain/networks/{network}/trending_pools"),
     onchainNewPools: (network = "solana", page = 1, include = false) =>
       client.get<{ data: OnchainPool[]; included?: unknown[] }>(`/onchain/networks/${network}/new_pools`, { page, include: include ? "base_token,quote_token,dex" : undefined }, TTL.onchainPools, "/onchain/networks/{network}/new_pools"),
-    /** Paid/key required (keyless returns 401 — observed 2026-12-04). */
-    onchainMegafilter: (p: Record<string, string | number | boolean>) =>
-      client.get<{ data: OnchainPool[] }>("/onchain/pools/megafilter", { networks: "solana", ...p }, TTL.megafilter),
+    /** Paid/Analyst+ (keyless 401 on 2026-12-04; Pro key 200 the same day). */
+    onchainMegafilter: (p: Record<string, string | number | boolean> = {}) =>
+      client.get<{ data: OnchainPool[]; included?: unknown[] }>("/onchain/pools/megafilter", {
+        networks: "solana",
+        include: "base_token,quote_token,dex",
+        sort: "h6_trending",
+        page: 1,
+        ...p,
+      }, TTL.megafilter),
     onchainPoolOhlcv: (network: string, pool: string, timeframe: "minute" | "hour" | "day", aggregate = 1, limit = 300) =>
       client.get<{ data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } }>(
         `/onchain/networks/${network}/pools/${pool}/ohlcv/${timeframe}`, { aggregate, limit, currency: "usd" }, TTL.onchainOhlcv, "/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}"),

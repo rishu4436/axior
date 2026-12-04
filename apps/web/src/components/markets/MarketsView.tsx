@@ -169,7 +169,7 @@ export function MarketsView() {
   const watch = useMarkets("crypto", tab === "watchlist" && watchlist.length > 0, watchlist.join(","));
   const rwaType = tab === "equities" ? "stock" : tab === "etfs" ? "etf" : tab === "commodities" ? "commodity" : null;
   const rwa = useQuery({ queryKey: ["rwa", rwaType], queryFn: () => api<RwaRow[]>(`/api/v1/rwa?asset_type=${rwaType}`), enabled: !!rwaType, refetchInterval: 120_000 });
-  const [ltSource, setLtSource] = useState<"trending" | "new">("trending");
+  const [ltSource, setLtSource] = useState<"megafilter" | "trending" | "new">("megafilter");
   const lt = useQuery({ queryKey: ["longtail", ltSource], queryFn: () => api<LongTailRow[]>(`/api/v1/markets/longtail?source=${ltSource}`), enabled: tab === "longtail", refetchInterval: 60_000 });
   const perps = useQuery({ queryKey: ["funding"], queryFn: () => api<FundingRow[]>(`/api/v1/funding`), enabled: tab === "perps", refetchInterval: 120_000 });
 
@@ -195,7 +195,7 @@ export function MarketsView() {
       <Panel className="flex min-h-0 flex-1 flex-col" title={TABS.find((t) => t.id === tab)?.label} actions={<>
         {tab === "longtail" && (
           <div className="inline-flex rounded-md border border-line p-0.5 text-[11px]">
-            {(["trending", "new"] as const).map((s) => <button key={s} onClick={() => setLtSource(s)} aria-pressed={ltSource === s} className={`rounded px-2 py-0.5 capitalize ${ltSource === s ? "bg-raised text-fg" : "text-fg-3"}`}>{s} pools</button>)}
+            {([{ id: "megafilter", label: "Megafilter" }, { id: "trending", label: "Trending" }, { id: "new", label: "New pools" }] as const).map((s) => <button key={s.id} onClick={() => setLtSource(s.id)} aria-pressed={ltSource === s.id} className={`rounded px-2 py-0.5 ${ltSource === s.id ? "bg-raised text-fg" : "text-fg-3"}`}>{s.label}</button>)}
           </div>
         )}
         <SourceTag source={meta?.source} fetchedAt={meta?.fetchedAt} cacheStatus={meta?.cacheStatus} />

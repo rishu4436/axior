@@ -2,14 +2,14 @@
 
 Status labels follow spec §32. `VERIFIED_LIVE` is reserved for confirmed, authorized production execution, so **nothing in this build uses it**: AXIOR has not executed a real trade. Live *data* access is labelled `READ_ONLY`.
 
-Last updated: 2026-12-04 (IST). The in-app copy lives at `/status` and is generated from `apps/web/src/lib/capabilities.ts`.
+Last updated: 2026-12-04, 14:40 IST (Asia/Calcutta). The in-app copy lives at `/status` and is generated from `apps/web/src/lib/capabilities.ts`.
 
 | Area | Capability | Status | Evidence |
 |---|---|---|---|
 | Market data | Crypto markets (CoinGecko `/coins/markets`) | READ_ONLY | Live keyless calls through the server proxy, cached and rate-limited. Browser test `markets: crypto table loads` |
 | Market data | OHLC charts with SMA/EMA/Bollinger/RSI | READ_ONLY | `/coins/{id}/ohlc`; indicator math unit-tested (`indicators.test.ts`) |
-| Market data | Solana long-tail pools (trending / new) | READ_ONLY | GeckoTerminal-backed onchain endpoints (keyless works only *without* `include`); heuristic quality flags; browser test |
-| Market data | Pool Megafilter screener | BLOCKED_EXTERNAL_DEPENDENCY | Returns 401 keyless (observed 2026-12-04). Needs a CoinGecko API key |
+| Market data | Solana long-tail pools (trending / new) | READ_ONLY | Pro key (2026-12-04): `/onchain/networks/solana/{trending,new}_pools` with `include=base_token,quote_token,dex` returns 200 and `included` token metadata (28 related records for 20 pools). Keyless still works only without `include`. |
+| Market data | Pool Megafilter screener | READ_ONLY | Pro key (2026-12-04): `GET /onchain/pools/megafilter?networks=solana` returns 200, 20 pools; with `include=` also returns 28 included records. Surfaced as the default Long-tail source. CoinGecko honeypot / GT-score checks are **not supported for Solana**; AXIOR still shows heuristic flags only. |
 | Market data | Derivatives tickers and funding | READ_ONLY | `/derivatives`. The funding interval is not reported, so rates are **not annualized** |
 | RWA | Tokenized RWA screener | READ_ONLY | `/rwas/markets` (tokenized aggregate, labelled as such) |
 | RWA | Premium/discount vs underlying | BLOCKED_EXTERNAL_DEPENDENCY | No licensed underlying equity price feed. The formula with all guards is implemented and tested (`rwaPremium`) |
