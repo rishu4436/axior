@@ -1,0 +1,22 @@
+import { BarChart3, CandlestickChart, Landmark, Wallet, Percent, PiggyBank, FlaskConical, Sparkles, Activity, Settings, type LucideIcon } from "lucide-react";
+
+export interface NavItem { href: string; label: string; icon: LucideIcon; short: string; match: RegExp }
+
+export const PRIMARY_NAV: NavItem[] = [
+  { href: "/markets", label: "Markets", short: "Markets", icon: BarChart3, match: /^\/markets/ },
+  { href: "/trade/sol", label: "Trade", short: "Trade", icon: CandlestickChart, match: /^\/trade/ },
+  { href: "/rwa", label: "RWA", short: "RWA", icon: Landmark, match: /^\/rwa/ },
+  { href: "/portfolio", label: "Portfolio", short: "Portfolio", icon: Wallet, match: /^\/portfolio/ },
+  { href: "/funding", label: "Funding", short: "Funding", icon: Percent, match: /^\/funding/ },
+  { href: "/earn", label: "Earn & Borrow", short: "Earn", icon: PiggyBank, match: /^\/earn/ },
+  { href: "/strategies", label: "Strategies", short: "Strategies", icon: FlaskConical, match: /^\/strategies/ },
+  { href: "/intelligence", label: "Intelligence", short: "Intel", icon: Sparkles, match: /^\/intelligence/ },
+];
+
+export const UTILITY_NAV: NavItem[] = [
+  { href: "/status", label: "System status", short: "Status", icon: Activity, match: /^\/status/ },
+  { href: "/settings", label: "Settings", short: "Settings", icon: Settings, match: /^\/settings/ },
+];
+
+/** Mobile bottom bar shows the five most-used destinations; the rest live in the "More" sheet. */
+export const MOBILE_PRIMARY = ["/markets", "/trade/sol", "/rwa", "/portfolio"];

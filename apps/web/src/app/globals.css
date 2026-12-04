@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* AXIOR design tokens — derived from the brand palette:
+   Electric Blue #2563FF (primary), Charcoal #0B0F1A (base), Aqua Mint #14D4A4 (secondary).
+   Values tuned for WCAG AA text contrast on their surfaces (see docs/DESIGN_SYSTEM.md). */
+:root,
+[data-theme="dark"] {
+  --bg: #0b0f1a;
+  --surface: #10151f;
+  --surface-raised: #161c28;
+  --surface-hover: #1c2331;
+  --border: #232b38;
+  --border-strong: #303a4a;
+  --text: #f4f6fa;
+  --text-2: #a0a9b8;
+  --text-3: #76819a;
+  --brand: #2563ff;
+  --brand-hover: #3a73ff;
+  --brand-fg: #6f98ff;
+  --brand-soft: rgba(37, 99, 255, 0.14);
+  --mint: #14d4a4;
+  --mint-soft: rgba(20, 212, 164, 0.12);
+  --pos: #20c997;
+  --pos-soft: rgba(32, 201, 151, 0.12);
+  --neg: #f05268;
+  --neg-soft: rgba(240, 82, 104, 0.12);
+  --warn: #e9b44c;
+  --warn-soft: rgba(233, 180, 76, 0.12);
+  --chart-grid: #1a2130;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: #f5f6f9;
+  --surface: #ffffff;
+  --surface-raised: #f0f2f6;
+  --surface-hover: #e9ecf2;
+  --border: #e0e4eb;
+  --border-strong: #cdd3dd;
+  --text: #0b0f1a;
+  --text-2: #4a5363;
+  --text-3: #636c7e;
+  --brand: #2563ff;
+  --brand-hover: #1d54e0;
+  --brand-fg: #1f56e8;
+  --brand-soft: rgba(37, 99, 255, 0.1);
+  --mint: #0b9e79;
+  --mint-soft: rgba(11, 158, 121, 0.1);
+  --pos: #0b8f63;
+  --pos-soft: rgba(11, 143, 99, 0.1);
+  --neg: #d23650;
+  --neg-soft: rgba(210, 54, 80, 0.1);
+  --warn: #a26b00;
+  --warn-soft: rgba(162, 107, 0, 0.1);
+  --chart-grid: #edf0f4;
+  --shadow: 0 8px 30px rgba(15, 23, 42, 0.12);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-raised: var(--surface-raised);
+  --color-hover: var(--surface-hover);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-fg: var(--text);
+  --color-fg-2: var(--text-2);
+  --color-fg-3: var(--text-3);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-pos: var(--pos);
+  --color-pos-soft: var(--pos-soft);
+  --color-neg: var(--neg);
+  --color-neg-soft: var(--neg-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --radius-card: 10px;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--text);
+  height: 100%;
+}
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+::selection {
+  background: var(--brand-soft);
+}
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+[data-density="compact"] body,
+body[data-density="compact"] {
+  font-size: 12px;
+}
+
+@keyframes axior-draw {
+  0% { stroke-dashoffset: 260; opacity: 0.4; }
+  60% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 1; }
+}
+@keyframes axior-pulse {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+.axior-loader path { stroke-dasharray: 260; animation: axior-draw 1.4s ease-in-out infinite alternate; }
+.live-dot { animation: axior-pulse 2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+}
