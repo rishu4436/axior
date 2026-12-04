@@ -1,0 +1,31 @@
+/**
+ * Program allowlist for transaction inspection. Only programs listed here may
+ * appear in a transaction presented for signature. Sources: Solana SPL docs
+ * (system/token/ATA/compute budget/memo) and Jupiter developer docs (Swap
+ * program). Anything else is rejected and surfaced to the user.
+ */
+export const PROGRAMS = {
+  SYSTEM: "11111111111111111111111111111111",
+  COMPUTE_BUDGET: "ComputeBudget111111111111111111111111111111",
+  TOKEN: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  TOKEN_2022: "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  ASSOCIATED_TOKEN: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+  MEMO: "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
+  JUPITER_SWAP_V6: "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+} as const;
+
+export const PROGRAM_LABELS: Record<string, string> = {
+  [PROGRAMS.SYSTEM]: "System Program",
+  [PROGRAMS.COMPUTE_BUDGET]: "Compute Budget",
+  [PROGRAMS.TOKEN]: "SPL Token",
+  [PROGRAMS.TOKEN_2022]: "Token-2022",
+  [PROGRAMS.ASSOCIATED_TOKEN]: "Associated Token Account",
+  [PROGRAMS.MEMO]: "Memo",
+  [PROGRAMS.JUPITER_SWAP_V6]: "Jupiter Swap (v6 program)",
+};
+
+export const DEFAULT_ALLOWLIST: ReadonlySet<string> = new Set(Object.values(PROGRAMS));
+
+/** Solana mainnet-beta genesis hash — used for network identity validation. */
+export const MAINNET_GENESIS_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+export const DEVNET_GENESIS_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";

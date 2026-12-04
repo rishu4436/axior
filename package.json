@@ -1,6 +1,7 @@
 {
   "name": "axior",
   "private": true,
+  "type": "module",
   "version": "0.1.0",
   "description": "AXIOR — One Terminal. Every Market. Non-custodial multi-asset trading terminal on Solana, powered by CoinGecko data.",
   "packageManager": "pnpm@9.15.4",
