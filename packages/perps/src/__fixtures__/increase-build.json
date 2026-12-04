@@ -1,0 +1,55 @@
+{
+ "capturedAt": "2026-12-04T11:24:50.681Z",
+ "request": {
+  "asset": "SOL",
+  "inputToken": "USDC",
+  "inputTokenAmount": "10000000",
+  "side": "long",
+  "leverage": "3",
+  "maxSlippageBps": "100",
+  "walletAddress": "6hfJes2DEhRduFYCzMwk1pakYEHoeqAT8GkP5uDYDu54"
+ },
+ "positionPubkey": "GECuxrpRVBcFKb3qeinWEQTdEpz5K5aqCRsSNyNi5MGX",
+ "quote": {
+  "averagePriceUsd": "67069322",
+  "collateralUsdDelta": "9985531",
+  "leverage": "2.99",
+  "liquidationPriceUsd": "44893868",
+  "openFeeUsd": "17936",
+  "outstandingBorrowFeeUsd": "0",
+  "positionCollateralUsd": "9964605",
+  "positionSizeUsd": "29893683",
+  "priceImpactFeeBps": "1",
+  "priceImpactFeeUsd": "2990",
+  "side": "long",
+  "sizeUsdDelta": "29893683",
+  "sizeTokenDelta": "445713211"
+ },
+ "txMetadata": {
+  "blockhash": "E9xy5bU3JWCcJnmXFjoB4oXRN3ZjJUXw7cN56G1bvQUe",
+  "lastValidBlockHeight": "455367117",
+  "transactionFeeLamports": "18021",
+  "accountRentLamports": "1488440"
+ },
+ "requireKeeperSignature": null,
+ "txSummary": {
+  "version": 0,
+  "requiredSigners": [
+   "6hfJes2DEhRduFYCzMwk1pakYEHoeqAT8GkP5uDYDu54",
+   "Ag28fGtwtpnqassHURUBsQ1WfiyaWWzDDNs4Q28qHRjv",
+   "perpSnt3NivMdD5DRFc7VmW6x7PuvQJGNyDTL74mEYx"
+  ],
+  "presignedBy": [
+   "perpSnt3NivMdD5DRFc7VmW6x7PuvQJGNyDTL74mEYx"
+  ],
+  "programs": [
+   "ComputeBudget111111111111111111111111111111",
+   "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
+   "PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu",
+   "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+  ],
+  "addressLookupTables": [
+   "9xwuyEDMEV6Nyya9o3VQNkFusR1V56ntk3LcPAkPXbAt"
+  ]
+ }
+}

@@ -8,6 +8,7 @@ import { marksFrom, useHydrated, useTradablePrices } from "@/lib/hooks";
 import { changeClass, fmtPct, fmtUsd } from "@/lib/format";
 import { Panel, EmptyState, Badge } from "@/components/ui";
 import { LiveWalletTable } from "@/components/trade/BottomDrawer";
+import { TrueCostPanel } from "@/components/cost/TrueCostPanel";
 
 function Kpi({ k, v, sub, tone }: { k: string; v: string; sub?: string; tone?: string }) {
   return (
@@ -38,6 +39,8 @@ export function PortfolioView() {
     ...(v.perpMargin.isPositive() ? [{ label: "Perp margin + uPnL", usd: v.perpMargin.add(v.perpUnrealized).toNumber() }] : []),
   ].filter((a) => a.usd > 0);
   const total = alloc.reduce((s, a) => s + a.usd, 0) || 1;
+  const costHolding = holdings.find((h) => h.symbol === "SOL" && marks[h.assetId]);
+  const costNotional = costHolding ? Dec.from(costHolding.quantity).mul(marks[costHolding.assetId]!).toString(2) : "1000";
   const colors = ["var(--brand)", "var(--mint)", "#E9B44C", "#A78BFA", "#F472B6", "#60A5FA", "#F97316"];
 
   return (
@@ -67,6 +70,12 @@ export function PortfolioView() {
             <ul className="mt-3 grid grid-cols-2 gap-2 text-[12px] md:grid-cols-4">
               {alloc.map((a, i) => <li key={a.label} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: colors[i % colors.length] }} />{a.label}<span className="num ml-auto text-fg-3">{((a.usd / total) * 100).toFixed(1)}%</span></li>)}
             </ul>
+          </div>
+        </Panel>
+        <Panel title="Holding cost projections" className="mt-3">
+          <div className="p-3">
+            <p className="mb-2 text-[11px] text-fg-3">{costHolding ? `Your demo SOL position (${fmtUsd(Number(costNotional))}) priced as spot, a Jupiter Lend vault and Jupiter Perps over 1–90 days.` : "No SOL holding yet: shown for a $1,000 SOL exposure."} Estimates from live data, separate from the demo ledger.</p>
+            <TrueCostPanel asset="SOL" defaultNotional={costNotional} />
           </div>
         </Panel>
       </section>

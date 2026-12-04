@@ -37,6 +37,14 @@ describe("execution safety gates", () => {
     expect(sign).toEqual(["apps/web/src/components/lending/LendingExecution.tsx", "apps/web/src/components/trade/LiveExecution.tsx"]);
   });
 
+  it("perps: requests are prepared only — no Jupiter /transaction/execute call, no perps signing path", () => {
+    const hits = SOURCES.filter((f) => /transaction\/execute/.test(readFileSync(f, "utf8").replace(/^\s*(\*|\/\/).*$/gm, "")));
+    expect(hits).toEqual([]);
+    const perps = readFileSync("apps/web/src/server/perps.ts", "utf8");
+    expect(perps).not.toMatch(/\.sign\(|Keypair|sendTransaction|forkSend/);
+    expect(perps).toMatch(/PREPARED_NOT_SUBMITTED/);
+  });
+
   it("lending prepare never signs and the submit route refuses non-fork prepared transactions", () => {
     const lend = readFileSync("apps/web/src/server/lending.ts", "utf8");
     expect(lend).not.toMatch(/\.sign\(|Keypair|sendTransaction/);

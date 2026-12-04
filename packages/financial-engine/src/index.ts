@@ -8,3 +8,4 @@ export * from "./cost";
 export * from "./performance";
 export * as indicators from "./indicators";
 export type { Candle } from "./indicators";
+export * from "./costv2";
