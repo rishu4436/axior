@@ -3,7 +3,9 @@
  * borrow lifecycle (create position + deposit NVDAx + borrow USDC, then repay-all + withdraw-all),
  * built from the real Jupiter Lend API, executed on a LOCAL Surfpool fork with a LOCAL TEST keypair.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Connection, type Keypair, type TransactionInstruction } from "@solana/web3.js";
 import BN from "bn.js";
 import { getOperateIx } from "@jup-ag/lend/borrow";
@@ -25,7 +27,8 @@ const post = async (path: string, body: unknown) => {
   return j as { instructions: RawIx[]; addressLookupTableAddresses?: string[]; nftId?: number };
 };
 
-const dirty = new Set<string>();
+const DIRTY_FILE = process.env.FORK_STATE_FILE ?? join(tmpdir(), "axior-fork-dirty.json");
+const dirty = new Set<string>((() => { try { return JSON.parse(readFileSync(DIRTY_FILE, "utf8")) as string[]; } catch { return []; } })());
 async function run(kp: Keypair, label: string, built: { instructions: RawIx[]; addressLookupTableAddresses?: string[] }, mints: string[]) {
   const wallet = kp.publicKey.toBase58();
   const alts = built.addressLookupTableAddresses ?? [];
@@ -42,6 +45,7 @@ async function run(kp: Keypair, label: string, built: { instructions: RawIx[]; a
   await validateSignedAgainstPrepared(signed, inspection.messageHash);
   const signature = await forkSendTransaction(FORK_RPC, signed);
   for (const a of inspection.accounts) if (a.writable) dirty.add(a.pubkey);
+  writeFileSync(DIRTY_FILE, JSON.stringify([...dirty]));
   const conf = await waitForConfirmation(FORK_RPC, signature);
   const meta = await fetchTransactionMeta(FORK_RPC, signature);
   return {

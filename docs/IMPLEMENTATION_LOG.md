@@ -26,3 +26,25 @@ All times are IST (UTC+5:30). All work was done during the Long Tail competition
 - **The simulation taker for evidence** was a public mainnet fee payer taken from a recent successful Jupiter transaction (read-only; no keys involved). Nothing was signed.
 
 
+
+## 2026-12-04, milestone 2
+
+Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.vercel.app` (`dpl_49FJ7Z3aqtPURpesUyR3quNiz9zf`, commit 57be7b3). See DEPLOYMENT.md.
+
+| Time (IST) | Commit | Work |
+|---|---|---|
+| 15:39 | 25cef26 | §1 baseline: build-version indicator (rail footer, /status, `/api/v1/version`), 17/19 asset reconciliation, matrix deploy/CI rows, rollback point |
+| 15:42 | 09331d7 | §11 CI: PR gate runs Playwright against the branch's Vercel preview once it serves the PR head commit; production e2e workflow on `vercel.deployment.ready` |
+| 15:58 | 2ab45e3 | Preview e2e: skip the Vercel toolbar |
+| 15:58 | 6c117f9 | §2 spot execution: full lifecycle on a local Surfpool fork, semantic inspection (instruction decoding, ALT verification, signer/fee payer/transfer/authority policy), signed-bytes binding, headless Wallet Standard test wallet, fork receipts |
+| 16:17 | 7485581 | §3 lending WIP: `@axior/lending` (Jupiter Lend + Kamino normalisation, capacity math), `/api/v1/lending/{markets,prepare}`, Earn & Borrow workspace, CLI fork evidence |
+| 16:18 | 80f00b0 | Preview e2e: ignore the Vercel feedback widget that our CSP blocks |
+| 16:40 | (this commit) | §3 verified: browser fork test (Earn supply, open NVDAx-collateral borrow, close), fork-state consistency fixes, Project 0 investigation, docs |
+
+### Decisions (milestone 2)
+
+- **`/build`, not `/order`, for fork execution**: Jupiter `/order` refuses unfunded takers; `/build` returns instructions + ALTs that AXIOR assembles itself with on-chain-verified tables and the target cluster's blockhash.
+- **Fork identity**: Surfpool reports the mainnet genesis hash, so a fork target must be loopback **and** answer `surfnet_getSurfnetInfo`.
+- **Jupiter Lend borrow via the SDK on the target cluster**: the hosted operate API reads mainnet, so it cannot build follow-ups for positions created on a fork.
+- **Kamino read-only**: its instruction API includes a user lookup-table instruction the inspection policy does not yet allow.
+- **Known flake**: a fork swap can fail simulation with Jupiter `SlippageToleranceExceeded (6001)` when the route's pools move between the mainnet quote and fork state; the inspection blocks signing, and a re-prepare succeeds.

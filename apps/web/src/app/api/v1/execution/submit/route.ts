@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { fetchTransactionMeta, forkSendTransaction, reconcile, validateSignedAgainstPrepared, waitForConfirmation, walletDeltas } from "@axior/solana";
-import { forkDirty } from "@/server/lending";
+import { markForkDirty } from "@/server/lending";
 import { getPrepared, targetRpc } from "@/server/execution";
 import { badRequest } from "@/server/respond";
 
@@ -36,8 +36,7 @@ export async function POST(req: NextRequest) {
     if (conf.status !== "confirmed" && conf.status !== "finalized") return NextResponse.json({ ok: true, data: { signature, confirmation: conf, timeline, receipt: null } });
     if (p.kind === "lending") {
       // Accounts written on the fork must not be re-synced from mainnet in follow-up operations.
-      const dirty = forkDirty();
-      for (const a of p.inspection.accounts) if (a.writable) dirty.add(a.pubkey);
+      markForkDirty(p.inspection.accounts.filter((a) => a.writable).map((a) => a.pubkey));
     }
     const meta = await fetchTransactionMeta(url, signature);
     if (!meta) {

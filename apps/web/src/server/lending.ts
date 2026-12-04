@@ -1,5 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { Connection, PublicKey, type TransactionInstruction } from "@solana/web3.js";
 import {
   assembleFromInstructions, assertForkTarget, assertMainnet, associatedTokenAddress, decodeLookupTable, forkRefreshRouteAccounts, getLatestBlockhash, getMultipleAccounts,
@@ -120,9 +123,30 @@ async function buildBorrow(a: Extract<LendingAction, { kind: "borrow-operate" }>
   return { instructions: r.ixs.map(toRaw), alts: r.addressLookupTableAddresses.map((x) => x.toBase58()), nftId: r.nftId, mints: [vault.collateral.mint, vault.debt.mint], description: `Jupiter Lend vault ${a.vaultId} (${vault.collateral.symbol}→${vault.debt.symbol}) position ${a.positionId === 0 ? "new" : `#${a.positionId}`}: ${parts.join(", ")}` };
 }
 
-/** Accounts written by fork transactions submitted through this server (fork-wide, all wallets). */
+/**
+ * Accounts written by fork transactions (fork-wide, all wallets). Persisted to a local file next to the fork
+ * (FORK_STATE_FILE, default <os tmp>/axior-fork-dirty.json) so a server restart or the CLI evidence scripts
+ * share the same view. A stale entry after a Surfpool restart only skips a re-sync, which is harmless.
+ */
+const forkStateFile = () => process.env.FORK_STATE_FILE ?? join(tmpdir(), "axior-fork-dirty.json");
 export function forkDirty(): Set<string> {
-  return (g.__axiorForkDirty ??= new Set());
+  if (!g.__axiorForkDirty) {
+    g.__axiorForkDirty = new Set();
+    try { for (const k of JSON.parse(readFileSync(forkStateFile(), "utf8")) as string[]) g.__axiorForkDirty.add(k); } catch { /* none yet */ }
+  }
+  return g.__axiorForkDirty;
+}
+export function markForkDirty(keys: string[]) {
+  const d = forkDirty();
+  for (const k of keys) d.add(k);
+  try { writeFileSync(forkStateFile(), JSON.stringify([...d])); } catch { /* best effort */ }
+}
+
+async function warmAccounts(url: string, keys: string[]) {
+  const uniq = [...new Set(keys)];
+  for (let i = 0; i < uniq.length; i += 16) {
+    await Promise.all(uniq.slice(i, i + 16).map((k) => fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getAccountInfo", params: [k, { encoding: "base64", dataSlice: { offset: 0, length: 0 } }] }) }).catch(() => undefined)));
+  }
 }
 
 /** prepare → inspect → simulate. The server never signs. Mainnet results are simulation-only. */
@@ -133,17 +157,17 @@ export async function prepareLending(req: { target: ExecTarget; wallet: string; 
   const build = () => (req.action.kind === "borrow-operate" ? buildBorrow(req.action, req.wallet, url) : buildEarn(req.action, req.wallet));
   let built = await build();
   if (req.target === "fork") {
-    // Re-sync the protocol accounts this operation touches from mainnet (except accounts this fork session wrote),
-    // then rebuild so the SDK derives ids (e.g. the next position id) from the same state the program will see.
-    // Two passes: a rebuild can reference new accounts (a different position PDA) that also need re-syncing.
-    const done = new Set<string>();
-    for (let pass = 0; pass < 2; pass++) {
-      const touched = built.instructions.flatMap((i) => i.accounts.map((a) => a.pubkey));
-      for (const t of (await loadTables(url, built.alts)).values()) touched.push(...t.addresses);
-      const fresh = touched.filter((k) => !done.has(k));
-      fresh.forEach((k) => done.add(k));
-      const n = fresh.length ? await forkRefreshRouteAccounts(url, fresh, req.wallet, fetch, forkDirty()) : 0;
-      if (n === 0 || req.action.kind !== "borrow-operate") break;
+    // Re-sync protocol accounts this operation touches from mainnet, except accounts already written on this fork
+    // session (forkDirty), so fork-created positions stay consistent with the vault state that created them.
+    // Surfpool re-fetches reset/cold accounts lazily and a cold batch read can report an existing account as missing,
+    // which makes the SDK add an InitTick for a tick that exists. So: reset, warm every account individually, then rebuild.
+    const touched = built.instructions.flatMap((i) => i.accounts.map((a) => a.pubkey));
+    for (const t of (await loadTables(url, built.alts)).values()) touched.push(...t.addresses);
+    await forkRefreshRouteAccounts(url, touched, req.wallet, fetch, forkDirty());
+    if (req.action.kind === "borrow-operate") {
+      await warmAccounts(url, touched);
+      built = await build();
+      await warmAccounts(url, built.instructions.flatMap((i) => i.accounts.map((a) => a.pubkey)));
       built = await build();
     }
   }

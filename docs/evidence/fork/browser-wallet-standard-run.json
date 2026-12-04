@@ -2,11 +2,11 @@
   "classification": "FORK",
   "note": "Browser run: headless Wallet Standard test wallet (local test keypair) signed in Playwright; submitted to a LOCAL Surfpool fork. Not mainnet.",
   "wallet": "38Ee8ooJjTF4HTkoKDkQZWmJrGG4reVgq9cei8YaUuhZ",
-  "signature": "2mCLkwfe1N4pcsLbNmWXkVdMzWb7Y2S4P164Y1bxvKSh1xQCeJsZe5TTEmuDp2FPfEay5Tjs2HVqHuupcZJbKufF",
-  "slot": 477338935,
+  "signature": "3JeX2q3iq7UBabPNEyVsBUVHSnfiux2uBu8XJsfjTTtSD6EQDYnLioH11xmpUnZNVpKL9KoVYV8PEXSZF199vQm5",
+  "slot": 477347666,
   "err": null,
-  "feeLamports": 10783,
-  "computeUnits": 99140,
+  "feeLamports": 5308,
+  "computeUnits": 261300,
   "signRequests": 1,
-  "ranAt": "2026-12-04T10:25:32.753Z"
+  "ranAt": "2026-12-04T10:56:13.680Z"
 }

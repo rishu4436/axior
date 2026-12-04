@@ -86,7 +86,9 @@ test("trade terminal: live mode fetches a real Jupiter quote with true-cost brea
   await page.getByPlaceholder("0.0").fill("25");
   await expect(page.getByText("Minimum received")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText("True cost")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Sign & send disabled/ })).toBeDisabled();
+  // Without a wallet, the execution panel offers no signing at all (prepare/simulate needs a connected wallet).
+  await expect(page.getByText(/Connect a Solana wallet to prepare/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Sign with/ })).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-live-quote.png` });
   // Return to demo for later tests.
   await page.getByRole("radiogroup", { name: "Trading mode" }).getByRole("radio", { name: "Demo" }).click();
@@ -111,6 +113,28 @@ for (const [path, name] of [["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/fun
     expect(errors).toEqual([]);
   });
 }
+
+test("earn & borrow: live Jupiter Lend + Kamino markets, xStock collateral, capacity math", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/earn");
+  await expect(page.getByTestId("borrow-table").locator("tbody tr").first()).toBeVisible();
+  await page.getByTestId("xstock-only").check();
+  const rows = page.getByTestId("borrow-table").locator("tbody tr");
+  await expect(rows.first()).toContainText(/[A-Z]+x/);
+  // Kamino xStocks market and Jupiter Lend xStock vaults both appear, from their own APIs
+  await expect(page.getByTestId("borrow-table")).toContainText("Kamino");
+  await expect(page.getByTestId("borrow-table")).toContainText("Jupiter Lend");
+  await page.locator('[data-market="jupiter-lend:80"]').click();
+  await page.getByTestId("col-qty").fill("2");
+  await page.getByTestId("debt-qty").fill("50");
+  const cap = page.getByTestId("capacity");
+  await expect(cap).toContainText("Liquidation price");
+  await expect(cap).toContainText("Health");
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-earn-borrow-detail.png` });
+  await page.getByRole("radiogroup", { name: "View" }).getByRole("radio", { name: "Earn" }).click();
+  await expect(page.getByTestId("earn-table")).toContainText("jlUSDC");
+  expect(errors).toEqual([]);
+});
 
 test("command palette opens with Ctrl+K and navigates", async ({ page }) => {
   await page.goto("/markets");
@@ -146,7 +170,7 @@ test.describe("1280 laptop", () => {
 
 test.describe("mobile", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"]] as const) {
+  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/earn", "earn"]] as const) {
     test(`mobile ${path}`, async ({ page }) => {
       await page.goto(path);
       await page.waitForTimeout(2500);
