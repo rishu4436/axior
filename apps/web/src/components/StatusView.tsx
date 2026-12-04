@@ -49,6 +49,7 @@ export function StatusView() {
             <div className="flex justify-between"><span className="text-fg-3">Mainnet broadcast</span><span className="text-warn">Disabled</span></div>
             <div className="flex justify-between"><span className="text-fg-3">Jupiter API key</span><span>{d ? (d.flags.jupiterKeyConfigured ? "Configured" : "Keyless (0.5 RPS)") : "—"}</span></div>
             <div className="flex justify-between"><span className="text-fg-3">Environment</span><span>{d?.flags.appEnv ?? "—"}</span></div>
+            <div className="flex justify-between"><span className="text-fg-3">Deployed commit</span><a className="num text-brand-fg" data-testid="status-build-sha" href={`https://github.com/rishu4436/axior/commit/${process.env.NEXT_PUBLIC_BUILD_SHA}`} target="_blank" rel="noreferrer">{(process.env.NEXT_PUBLIC_BUILD_SHA ?? "unknown").slice(0, 7)}</a></div>
             <p className="pt-1 text-[11px] text-fg-3">{d?.broadcast.reason}</p>
           </div>
         </Panel>

@@ -13,7 +13,7 @@ Last updated: 2026-12-04, 14:40 IST (Asia/Calcutta). The in-app copy lives at `/
 | Market data | Derivatives tickers and funding | READ_ONLY | `/derivatives`. The funding interval is not reported, so rates are **not annualized** |
 | RWA | Tokenized RWA screener | READ_ONLY | `/rwas/markets` (tokenized aggregate, labelled as such) |
 | RWA | Premium/discount vs underlying | BLOCKED_EXTERNAL_DEPENDENCY | No licensed underlying equity price feed. The formula with all guards is implemented and tested (`rwaPremium`) |
-| Registry | Verified Solana mint registry (19 assets) | READ_ONLY | Every mint cross-checked between CoinGecko `detail_platforms.solana` and the Jupiter Tokens API (`scripts/verify-registry.ts`) |
+| Registry | Verified Solana mint registry (19 entries: 17 tradable base assets + USDC/USDT quote assets) | READ_ONLY | Every mint cross-checked between CoinGecko `detail_platforms.solana` and the Jupiter Tokens API (`scripts/verify-registry.ts`) |
 | Wallet | Solana wallet connect (Wallet Standard) | IMPLEMENTED_UNVERIFIED | Needs a browser extension wallet; not exercised in headless tests |
 | Wallet | Wallet balances (SOL, SPL, Token-2022) | READ_ONLY | Mainnet RPC; unknown mints are flagged, never hidden |
 | Live spot | Jupiter Swap V2 executable quotes | READ_ONLY | Live `/swap/v2/order`; mint and amount echo-checked; browser test `live mode fetches a real Jupiter quote` |
@@ -27,5 +27,5 @@ Last updated: 2026-12-04, 14:40 IST (Asia/Calcutta). The in-app copy lives at `/
 | Strategies | Backtesting and automation | NOT_IMPLEMENTED | Performance-metrics library only |
 | Intelligence | AI assistant | NOT_IMPLEMENTED | No model provider configured |
 | Persistence | Server-side Postgres persistence | IMPLEMENTED_UNVERIFIED | Schema and migration verified on PGlite (real Postgres in WASM). The app keeps the demo account in browser local storage |
-| Ops | CI (typecheck, tests, build, audit, gitleaks) | IMPLEMENTED_UNVERIFIED | `.github/workflows/ci.yml`; runs once the repo is on GitHub |
-| Deploy | Public deployment | NOT_IMPLEMENTED | No Vercel deploy yet, by owner instruction |
+| Ops | CI (typecheck, tests, build, audit, gitleaks) | READ_ONLY | `.github/workflows/ci.yml` runs on every push/PR on GitHub (verify + secrets jobs green) |
+| Deploy | Public deployment | READ_ONLY | Vercel project `axior`, production https://axior-app.vercel.app, GitHub-linked (push to main deploys production). Deployed commit visible in the rail footer and `/api/v1/version` |
