@@ -4,6 +4,29 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { createDemoAccount, resetDemoAccount, type DemoAccount } from "@axior/paper-trading";
 
 export type Mode = "demo" | "live";
+
+/** A settled execution receipt. classification separates FORK (local Surfpool) from MAINNET_SETTLED. */
+export interface StoredReceipt {
+  classification: "FORK" | "MAINNET_SETTLED";
+  cluster: string;
+  signature: string;
+  slot: number;
+  inputSymbol: string;
+  outputSymbol: string;
+  inputDecimals: number;
+  outputDecimals: number;
+  quotedOutAtomic: string;
+  minimumOutAtomic: string;
+  actualInAtomic: string;
+  actualOutAtomic: string;
+  shortfallBps: string;
+  minimumRespected: boolean;
+  feeLamports: string;
+  computeUnitsConsumed: number | null;
+  wallet: string;
+  messageHash: string;
+  reconciledAt: number;
+}
 export type Theme = "dark" | "light";
 export type Density = "comfortable" | "compact";
 
@@ -34,6 +57,8 @@ interface AppState {
   workspace: Workspace;
   demo: DemoAccount | null;
   paletteOpen: boolean;
+  receipts: StoredReceipt[];
+  addReceipt: (r: StoredReceipt) => void;
   setMode: (m: Mode) => void;
   setTheme: (t: Theme) => void;
   setDensity: (d: Density) => void;
@@ -58,6 +83,8 @@ export const useApp = create<AppState>()(
       workspace: DEFAULT_WORKSPACE,
       demo: null,
       paletteOpen: false,
+      receipts: [],
+      addReceipt: (r) => set({ receipts: [r, ...get().receipts.filter((x) => x.signature !== r.signature)].slice(0, 200) }),
       setMode: (mode) => set({ mode }),
       setTheme: (theme) => set({ theme }),
       setDensity: (density) => set({ density }),
@@ -85,7 +112,7 @@ export const useApp = create<AppState>()(
     {
       name: "axior:v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ mode: s.mode, theme: s.theme, density: s.density, railCollapsed: s.railCollapsed, watchlist: s.watchlist, workspace: s.workspace, demo: s.demo }),
+      partialize: (s) => ({ mode: s.mode, theme: s.theme, density: s.density, railCollapsed: s.railCollapsed, watchlist: s.watchlist, workspace: s.workspace, demo: s.demo, receipts: s.receipts }),
     },
   ),
 );

@@ -3,3 +3,7 @@ export * from "./inspect";
 export * from "./rpc";
 export * from "./jupiter";
 export * from "./lifecycle";
+export * from "./semantics";
+export * from "./assemble";
+export * from "./fork";
+export * from "./receipt";

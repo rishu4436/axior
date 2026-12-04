@@ -14,6 +14,9 @@ importers:
       '@playwright/test':
         specifier: 1.57.0
         version: 1.57.0
+      '@solana/web3.js':
+        specifier: ^1.98.4
+        version: 1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.7
@@ -165,6 +168,9 @@ importers:
       '@axior/financial-engine':
         specifier: workspace:*
         version: link:../financial-engine
+      '@noble/curves':
+        specifier: ^1.9.0
+        version: 1.9.7
       '@solana/web3.js':
         specifier: ^1.98.4
         version: 1.99.0(bufferutil@4.2.0)(typescript@5.9.3)(utf-8-validate@6.1.0)

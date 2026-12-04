@@ -1,0 +1,118 @@
+{
+  "classification": "FORK",
+  "note": "Executed on a LOCAL Surfpool fork of mainnet-beta with a locally generated test keypair funded by Surfpool cheatcodes. Not a mainnet transaction.",
+  "wallet": "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d",
+  "ranAt": "2026-12-04T10:25:03.500Z",
+  "target": {
+    "rpc": "http://127.0.0.1:8899",
+    "slot": 477338810
+  },
+  "quote": {
+    "inAmount": "25000000",
+    "outAmount": "108748310",
+    "otherAmountThreshold": "108204569",
+    "slippageBps": 50,
+    "priceImpactPct": "0.0000247140518240328451404195",
+    "route": [
+      "Scorch:100%"
+    ]
+  },
+  "inspection": {
+    "ok": true,
+    "messageHash": "0634a3c1a84d82d39b3bc019f3c0a8ef0aea51bddbad2351f100eec28dc3deab",
+    "signers": [
+      "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d"
+    ],
+    "instructions": [
+      "Compute Budget:SetComputeUnitPrice",
+      "Associated Token Account:CreateATAIdempotent",
+      "Jupiter Swap (v6 program):JupiterRoute"
+    ],
+    "transfers": [],
+    "authorityChanges": [],
+    "lookupTables": [
+      {
+        "address": "AFrP66wCAAAgQFiFRnzL5Ns5Yo3cWV6hkFBeSMZ5TphV",
+        "verified": true,
+        "frozen": false,
+        "entriesUsed": 14
+      }
+    ],
+    "findings": [
+      {
+        "severity": "info",
+        "code": "ALT_MUTABLE",
+        "message": "Lookup table AFrP66wCAAAgQFiFRnzL5Ns5Yo3cWV6hkFBeSMZ5TphV still has an authority (it can be extended, existing entries cannot change)"
+      }
+    ]
+  },
+  "forkRefresh": {
+    "accountsResynced": 15
+  },
+  "simulation": {
+    "ok": true,
+    "err": null,
+    "unitsConsumed": 101478,
+    "slot": 477338822,
+    "diffs": [
+      {
+        "account": "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d",
+        "kind": "lamports",
+        "before": "4899979643",
+        "after": "4899973362",
+        "delta": "-6281"
+      },
+      {
+        "account": "F21hjxdw5revJ7s9C6GfVSUpxSE9EEyBY1E1GT2voC2p",
+        "kind": "token",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "before": "506787502",
+        "after": "481787502",
+        "delta": "-25000000"
+      },
+      {
+        "account": "DEFGckq5dHyyYNd9sPJaXa2w9gq5PPSW1ij8rZSCavXt",
+        "kind": "token",
+        "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+        "before": "220066671",
+        "after": "328715004",
+        "delta": "108648333"
+      }
+    ]
+  },
+  "authorization": {
+    "authorizedMessageHash": "0634a3c1a84d82d39b3bc019f3c0a8ef0aea51bddbad2351f100eec28dc3deab",
+    "by": "test harness (local test keypair)"
+  },
+  "confirmation": {
+    "signature": "51ixqew1VbjXKFVvmLfwuwopAudfxNvNsBsKLrfb7bui7ztfAkxz9vqZoWbWDLQnyELkP1UuAn83NDAAPTprzDC9",
+    "status": "finalized",
+    "slot": 477338822,
+    "err": null
+  },
+  "receipt": {
+    "classification": "FORK",
+    "cluster": "surfpool-fork-of-mainnet-beta (local)",
+    "signature": "51ixqew1VbjXKFVvmLfwuwopAudfxNvNsBsKLrfb7bui7ztfAkxz9vqZoWbWDLQnyELkP1UuAn83NDAAPTprzDC9",
+    "slot": 477338822,
+    "blockTime": 1796379901,
+    "err": null,
+    "feeLamports": "6281",
+    "computeUnitsConsumed": 101478,
+    "wallet": "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d",
+    "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "outputMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+    "quotedInAtomic": "25000000",
+    "quotedOutAtomic": "108748310",
+    "minimumOutAtomic": "108204569",
+    "actualInAtomic": "25000000",
+    "actualOutAtomic": "108648333",
+    "shortfallBps": "9.19",
+    "minimumRespected": true,
+    "walletLamportDelta": "-6281",
+    "rentLockedLamports": "0",
+    "messageHash": "0634a3c1a84d82d39b3bc019f3c0a8ef0aea51bddbad2351f100eec28dc3deab",
+    "reconciledAt": 1796379903500
+  },
+  "elapsedMs": 3393
+}

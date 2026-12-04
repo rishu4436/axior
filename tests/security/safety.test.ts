@@ -4,6 +4,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadServerEnv } from "../../packages/config/src/env";
 import { canTransition } from "../../packages/solana/src/lifecycle";
+import { forkSendTransaction, NotAForkError } from "../../packages/solana/src/fork";
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const f of readdirSync(dir)) {
@@ -23,13 +24,44 @@ describe("execution safety gates", () => {
     expect(() => loadServerEnv({})).not.toThrow();
   });
 
-  it("contains no transaction send / sign code paths", () => {
-    const forbidden = [/\bsendTransaction\s*\(/, /\bsendRawTransaction\b/, /\bsignTransaction\s*\(/, /\bsignAllTransactions\s*\(/, /swap\/v2\/execute['"`]/, /\bKeypair\.from/];
-    const hits = SOURCES.flatMap((f) => {
-      const src = readFileSync(f, "utf8");
-      return forbidden.filter((re) => re.test(src)).map((re) => `${f}: ${re}`);
-    });
+  it("has no mainnet send path; signing and sending are confined to the fork-gated files", () => {
+    // Forbidden everywhere in app + packages.
+    const forbidden = [/\bsendRawTransaction\b/, /\bsignAllTransactions\s*\(/, /swap\/v2\/execute['"`]/, /\bKeypair\.from/, /\bKeypair\.generate/];
+    const hits = SOURCES.flatMap((f) => forbidden.filter((re) => re.test(readFileSync(f, "utf8"))).map((re) => `${f}: ${re}`));
     expect(hits).toEqual([]);
+    // The sendTransaction RPC method may appear ONLY in the fork module.
+    const send = SOURCES.filter((f) => /["']sendTransaction["']|\bsendTransaction\s*\(/.test(readFileSync(f, "utf8")));
+    expect(send).toEqual(["packages/solana/src/fork.ts"]);
+    // Wallet signature requests may appear ONLY in the live execution panel (fork submit is server-gated).
+    const sign = SOURCES.filter((f) => /\bsignTransaction\s*\(/.test(readFileSync(f, "utf8")));
+    expect(sign).toEqual(["apps/web/src/components/trade/LiveExecution.tsx"]);
+  });
+
+  it("fork send asserts a loopback Surfpool before any RPC call", async () => {
+    const src = readFileSync("packages/solana/src/fork.ts", "utf8");
+    const fn = src.slice(src.indexOf("export async function forkSendTransaction"));
+    expect(fn.indexOf("assertForkTarget")).toBeGreaterThan(-1);
+    expect(fn.indexOf("assertForkTarget")).toBeLessThan(fn.indexOf('"sendTransaction"'));
+    let called = 0;
+    const f = (async () => { called++; return { ok: true, json: async () => ({ result: "x" }) }; }) as unknown as typeof fetch;
+    await expect(forkSendTransaction("https://api.mainnet-beta.solana.com", "AA==", f)).rejects.toBeInstanceOf(NotAForkError);
+    await expect(forkSendTransaction("https://rpc.example.com:8899", "AA==", f)).rejects.toBeInstanceOf(NotAForkError);
+    expect(called).toBe(0);
+    // A loopback endpoint that is not a Surfnet (cheatcode errors) is refused too.
+    const notSurfnet = (async () => ({ ok: true, json: async () => ({ error: { code: -32601, message: "Method not found" } }) })) as unknown as typeof fetch;
+    await expect(forkSendTransaction("http://127.0.0.1:8899", "AA==", notSurfnet)).rejects.toBeInstanceOf(NotAForkError);
+  });
+
+  it("refuses a non-loopback FORK_RPC_URL", () => {
+    expect(() => loadServerEnv({ FORK_RPC_URL: "https://api.mainnet-beta.solana.com" })).toThrow(/loopback/);
+    expect(() => loadServerEnv({ FORK_RPC_URL: "http://127.0.0.1:8899" })).not.toThrow();
+  });
+
+  it("the execution submit route refuses mainnet and policy-blocked transactions", () => {
+    const src = readFileSync("apps/web/src/app/api/v1/execution/submit/route.ts", "utf8");
+    expect(src).toMatch(/p\.target !== "fork"[\s\S]*BROADCAST_DISABLED[\s\S]*status: 403/);
+    expect(src).toMatch(/!p\.policy\.canSign[\s\S]*POLICY_BLOCKED/);
+    expect(src).toContain("validateSignedAgainstPrepared");
   });
 
   it("the send route only ever returns 403", () => {
