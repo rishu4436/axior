@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dec } from "@axior/financial-engine";
 import { spotMarketOrder } from "@axior/paper-trading";
@@ -121,6 +121,8 @@ export function StrategyLab() {
   const prices = useTradablePrices();
   const demo = useApp((s) => s.demo);
   const updateDemo = useApp((s) => s.updateDemo);
+  const ensureDemo = useApp((s) => s.ensureDemo);
+  useEffect(() => { ensureDemo(); }, [ensureDemo]);
   const marks = Object.fromEntries(keys.map((k) => [k, prices.data?.data[ASSETS.find((a) => a.id === k)!.coingeckoId!]?.usd ?? undefined]));
   let plan: ReturnType<typeof planDemoOrders> = [];
   let planErr: string | null = null;
@@ -276,7 +278,7 @@ export function StrategyLab() {
                 <thead className="sticky top-0 bg-surface text-fg-3"><tr><th className="px-3 py-1 text-left font-medium">Filled</th><th className="text-left font-medium">Side</th><th className="text-left font-medium">Asset</th><th className="text-right font-medium">Qty</th><th className="text-right font-medium">Close</th><th className="text-right font-medium">Fill</th><th className="text-right font-medium">Fee</th><th className="px-3 text-left font-medium">Why</th></tr></thead>
                 <tbody className="num">
                   {ok.r.fills.map((f, k) => (
-                    <tr key={k} className="cursor-pointer border-t border-line/70 hover:bg-surface-2" onClick={() => setCursor(f.bar)}>
+                    <tr key={k} className="cursor-pointer border-t border-line/70 hover:bg-hover" onClick={() => setCursor(f.bar)}>
                       <td className="px-3 py-1">{day(f.t)}</td><td className={f.side === "BUY" ? "text-pos" : "text-neg"}>{f.side}</td><td>{sym(f.asset)}</td>
                       <td className="text-right">{Number(f.quantity).toFixed(4)}</td><td className="text-right">{fmtUsd(Number(f.referencePrice))}</td><td className="text-right">{fmtUsd(Number(f.fillPrice))}</td><td className="text-right">{fmtUsd(Number(f.fee), { dp: 2 })}</td>
                       <td className="px-3 font-sans text-fg-3">{f.reason}{strategy.kind === "rules" ? ` (decided ${day(ok.r.bars[f.decidedAt]!.t)})` : ""}</td>
