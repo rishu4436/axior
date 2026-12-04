@@ -1,5 +1,5 @@
 import "server-only";
-import { getJupiterOrder, type QuoteRequest, type NormalizedQuote } from "@axior/solana";
+import { getJupiterOrder, getJupiterBuild, type QuoteRequest, type NormalizedQuote, type JupiterBuild } from "@axior/solana";
 import { ctx } from "./context";
 
 /**
@@ -25,5 +25,18 @@ export function jupiterOrder(req: QuoteRequest): Promise<NormalizedQuote> {
   state.chain = run.catch(() => undefined);
   if (!req.taker) state.cache.set(key, { at: now, p: run });
   if (state.cache.size > 200) state.cache.clear();
+  return run;
+}
+
+/** Serialized through the same keyless-rate queue as /order. */
+export function jupiterBuild(req: QuoteRequest & { taker: string }): Promise<JupiterBuild> {
+  const minGap = ctx().env.JUPITER_API_KEY ? 1050 : 2100;
+  const run = state.chain.then(async () => {
+    const wait = state.last + minGap - Date.now();
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    state.last = Date.now();
+    return getJupiterBuild(req, { apiKey: ctx().env.JUPITER_API_KEY });
+  });
+  state.chain = run.catch(() => undefined);
   return run;
 }

@@ -70,7 +70,7 @@ export function WalletButton() {
               </DropdownMenu.Item>
             ))
           )}
-          <p className="mt-2 px-1 text-[11px] leading-snug text-fg-3">AXIOR is non-custodial. Connecting shares only your public address. AXIOR never asks for a seed phrase and does not request signatures in this release.</p>
+          <p className="mt-2 px-1 text-[11px] leading-snug text-fg-3">AXIOR is non-custodial. Connecting shares only your public address. AXIOR never asks for a seed phrase. It requests a signature only for a local-fork execution you explicitly authorize; mainnet signing is disabled in this release.</p>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

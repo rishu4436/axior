@@ -14,3 +14,6 @@ playwright-report/
 .DS_Store
 .pgdata/
 .vercel
+
+# Surfpool fork state and LOCAL TEST keypairs (never commit)
+.fork/

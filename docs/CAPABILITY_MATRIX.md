@@ -2,7 +2,7 @@
 
 Status labels follow spec §32. `VERIFIED_LIVE` is reserved for confirmed, authorized production execution, so **nothing in this build uses it**: AXIOR has not executed a real trade. Live *data* access is labelled `READ_ONLY`.
 
-Last updated: 2026-12-04, 14:40 IST (Asia/Calcutta). The in-app copy lives at `/status` and is generated from `apps/web/src/lib/capabilities.ts`.
+Last updated: 2026-12-04, 16:40 IST (Asia/Calcutta). The in-app copy lives at `/status` and is generated from `apps/web/src/lib/capabilities.ts`.
 
 | Area | Capability | Status | Evidence |
 |---|---|---|---|
@@ -14,16 +14,19 @@ Last updated: 2026-12-04, 14:40 IST (Asia/Calcutta). The in-app copy lives at `/
 | RWA | Tokenized RWA screener | READ_ONLY | `/rwas/markets` (tokenized aggregate, labelled as such) |
 | RWA | Premium/discount vs underlying | BLOCKED_EXTERNAL_DEPENDENCY | No licensed underlying equity price feed. The formula with all guards is implemented and tested (`rwaPremium`) |
 | Registry | Verified Solana mint registry (19 entries: 17 tradable base assets + USDC/USDT quote assets) | READ_ONLY | Every mint cross-checked between CoinGecko `detail_platforms.solana` and the Jupiter Tokens API (`scripts/verify-registry.ts`) |
-| Wallet | Solana wallet connect (Wallet Standard) | IMPLEMENTED_UNVERIFIED | Needs a browser extension wallet; not exercised in headless tests |
+| Wallet | Solana wallet connect (Wallet Standard) | VERIFIED_FORK | A headless Wallet Standard test wallet (`tests/fork/test-wallet.ts`, key held in Node, local test keypair) connects through the real wallet-adapter UI and signs; transactions settle on a local Surfpool fork. A real browser extension (Phantom, Solflare) needs a desktop browser and has **not** been tested |
 | Wallet | Wallet balances (SOL, SPL, Token-2022) | READ_ONLY | Mainnet RPC; unknown mints are flagged, never hidden |
 | Live spot | Jupiter Swap V2 executable quotes | READ_ONLY | Live `/swap/v2/order`; mint and amount echo-checked; browser test `live mode fetches a real Jupiter quote` |
 | Live spot | Transaction prepare, inspect and mainnet simulate | READ_ONLY | `POST /api/v1/transactions/simulate` simulated a real Jupiter tx on mainnet: err null, 186,962 CU, slot 477308443 (preview, not execution) |
-| Live spot | Signing and broadcast | NOT_IMPLEMENTED | Deliberately absent. `/api/v1/transactions/send` always returns 403. The env loader refuses to boot with `MAINNET_BROADCAST_ENABLED=true` |
+| Live spot | Full lifecycle on a local fork | VERIFIED_FORK | Quote → prepare (`/build` + on-chain ALTs + target blockhash) → semantic inspection → balance-diff simulation → authorize → wallet sign → fork submit → confirm → reconcile → receipt. Evidence: `docs/evidence/fork/swap-{sol-usdc,usdc-jup,usdc-nvdax}.json`, browser run `browser-wallet-standard-run.json` |
+| Live spot | Mainnet signing and broadcast | NOT_IMPLEMENTED | Disabled by policy. Mainnet prepares are simulation-only; `/api/v1/execution/submit` returns 403 for mainnet; `/api/v1/transactions/send` returns 403; broadcast flags stay false |
 | Demo | Spot market and limit orders | VERIFIED_PAPER | Engine unit tests plus browser tests (market buy creates a fill and ledger entries; limit order rests and cancels) |
 | Demo | Perpetuals (SOL) with TP/SL and liquidation | VERIFIED_PAPER | Engine unit tests plus browser test. Uses AXIOR assumptions, not Jupiter Perps parameters |
 | Demo | Ledger, positions, PnL, reset | VERIFIED_PAPER | Append-only ledger; non-negative cash and duplicate-order invariants tested |
 | Live perps | Jupiter Perps | NOT_IMPLEMENTED | Keeper-based request flow; official docs marked work-in-progress |
-| Earn & borrow | Lending / yield integrations | NOT_IMPLEMENTED | Financing math only (`financing.ts`, tested) |
+| Earn & borrow | Jupiter Lend + Kamino markets | READ_ONLY | `/api/v1/lending/markets`: Jupiter Lend vaults/Earn and Kamino main + xStocks reserves; unit conversions tested on captured responses (`packages/lending/src/lending.test.ts`); browser test `earn & borrow` |
+| Earn & borrow | Jupiter Lend Earn + Borrow transactions | VERIFIED_FORK | Earn supply/withdraw and vault 80 (NVDAx→USDC) open/borrow/repay/close executed on Surfpool (CLI + browser). See `docs/LENDING.md`. Mainnet: simulate-only |
+| Earn & borrow | Kamino transactions; Project 0 | NOT_IMPLEMENTED | Kamino read-only (KTX API verified, needs an ALT-program policy); Project 0 SDK investigated only |
 | Strategies | Backtesting and automation | NOT_IMPLEMENTED | Performance-metrics library only |
 | Intelligence | AI assistant | NOT_IMPLEMENTED | No model provider configured |
 | Persistence | Server-side Postgres persistence | IMPLEMENTED_UNVERIFIED | Schema and migration verified on PGlite (real Postgres in WASM). The app keeps the demo account in browser local storage |

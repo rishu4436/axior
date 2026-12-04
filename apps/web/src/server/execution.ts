@@ -1,0 +1,116 @@
+import "server-only";
+import { randomUUID } from "node:crypto";
+import { VersionedTransaction } from "@solana/web3.js";
+import {
+  assembleSwapTransaction, assertForkTarget, forkRefreshRouteAccounts, assertMainnet, associatedTokenAddress, decodeLookupTable, getLatestBlockhash, getMultipleAccounts,
+  inspectSemantics, simulateWithBalanceDiff, type LookupTableState, type SemanticInspection, type BalanceDiff,
+} from "@axior/solana";
+import { requireVerifiedMint } from "@axior/asset-registry";
+import { ctx } from "./context";
+import { jupiterBuild } from "./jupiter";
+
+export type ExecTarget = "mainnet" | "fork";
+
+export interface PreparedExecution {
+  id: string;
+  kind?: "swap";
+  target: ExecTarget;
+  wallet: string;
+  inputMint: string;
+  outputMint: string;
+  quote: { inAmount: string; outAmount: string; minimumOut: string; slippageBps: number; priceImpactPct: string | null; route: string[] };
+  unsignedTx: string;
+  messageHash: string;
+  inspection: SemanticInspection;
+  simulation: { ok: boolean; err: unknown; unitsConsumed: number | null; slot: number | null; diffs: BalanceDiff[]; logsTail: string[] };
+  /** Output delta the simulation predicts for the wallet's output token account. */
+  simulatedOutAtomic: string | null;
+  policy: { canSign: boolean; reasons: string[] };
+  preparedAt: number;
+  expiresAt: number;
+}
+
+/** In-memory store (process-local). Prepared transactions expire after 60 s (blockhash lifetime is ~60-90 s). */
+type AnyPrepared = PreparedExecution | import("./lending").PreparedLending;
+const g = globalThis as unknown as { __axiorPrepared?: Map<string, AnyPrepared> };
+const store = (g.__axiorPrepared ??= new Map());
+export const PREPARED_TTL_MS = 60_000;
+
+export function putPrepared(p: AnyPrepared) {
+  store.set(p.id, p);
+  if (store.size > 500) for (const k of [...store.keys()].slice(0, 250)) store.delete(k);
+}
+
+export function getPrepared(id: string): AnyPrepared | undefined {
+  const p = store.get(id);
+  if (p && Date.now() > p.expiresAt) {
+    store.delete(id);
+    return undefined;
+  }
+  return p;
+}
+
+export function targetRpc(target: ExecTarget): string {
+  const c = ctx();
+  if (target === "fork") {
+    if (!c.env.FORK_RPC_URL) throw Object.assign(new Error("Fork execution is not configured on this server (FORK_RPC_URL unset). It is available only when AXIOR runs locally next to a Surfpool node."), { status: 403 });
+    return c.env.FORK_RPC_URL;
+  }
+  return c.rpcUrl;
+}
+
+async function loadTables(url: string, addrs: string[]) {
+  const accs = await getMultipleAccounts(url, addrs);
+  const m = new Map<string, LookupTableState>();
+  accs.forEach((a, i) => { if (a) m.set(addrs[i]!, decodeLookupTable(addrs[i]!, a.owner, a.data)); });
+  return m;
+}
+
+/** Quote → prepare → inspect → simulate. No signing happens on the server, ever. */
+export async function prepareSwap(req: { target: ExecTarget; inputMint: string; outputMint: string; amount: string; slippageBps: number; wallet: string }): Promise<PreparedExecution> {
+  const url = targetRpc(req.target);
+  if (req.target === "fork") await assertForkTarget(url);
+  else await assertMainnet(url);
+  const build = await jupiterBuild({ inputMint: req.inputMint, outputMint: req.outputMint, amount: req.amount, slippageBps: req.slippageBps, taker: req.wallet });
+  const tables = await loadTables(url, Object.keys(build.addressesByLookupTableAddress ?? {}));
+  const { blockhash } = await getLatestBlockhash(url);
+  const tx = assembleSwapTransaction(build, req.wallet, blockhash, tables);
+  const inspection = await inspectSemantics(tx, { wallet: req.wallet, mints: [req.inputMint, req.outputMint], tables });
+  const inA = requireVerifiedMint(req.inputMint), outA = requireVerifiedMint(req.outputMint);
+  const ataIn = associatedTokenAddress(req.wallet, req.inputMint, inA.tokenProgram);
+  const ataOut = associatedTokenAddress(req.wallet, req.outputMint, outA.tokenProgram);
+  const unsignedTx = Buffer.from(tx.serialize()).toString("base64");
+  if (req.target === "fork") await forkRefreshRouteAccounts(url, inspection.accounts.map((a) => a.pubkey), req.wallet);
+  const sim = await simulateWithBalanceDiff(url, unsignedTx, [{ account: req.wallet, kind: "lamports" }, { account: ataIn, kind: "token" }, { account: ataOut, kind: "token" }]);
+  const outDiff = req.outputMint === "So11111111111111111111111111111111111111112" ? null : sim.diffs[2]?.delta ?? null;
+
+  const reasons: string[] = [];
+  if (!inspection.ok) reasons.push(...inspection.findings.filter((f) => f.severity === "block").map((f) => f.message));
+  if (!sim.ok) reasons.push(`Simulation failed: ${JSON.stringify(sim.err)}`);
+  if (sim.ok && outDiff !== null && BigInt(outDiff) < BigInt(build.otherAmountThreshold)) reasons.push(`Simulated output ${outDiff} is below the minimum ${build.otherAmountThreshold}`);
+  if (req.target === "mainnet") reasons.push("Mainnet signing and broadcast are disabled in this build (security release gate). Use the local fork target to execute.");
+  const now = Date.now();
+  const p: PreparedExecution = {
+    id: randomUUID(),
+    kind: "swap",
+    target: req.target,
+    wallet: req.wallet,
+    inputMint: req.inputMint,
+    outputMint: req.outputMint,
+    quote: { inAmount: build.inAmount, outAmount: build.outAmount, minimumOut: build.otherAmountThreshold, slippageBps: build.slippageBps, priceImpactPct: build.priceImpactPct ?? null, route: build.routePlan.map((r) => `${r.swapInfo.label ?? "?"} ${r.percent ?? "?"}%`) },
+    unsignedTx,
+    messageHash: inspection.messageHash,
+    inspection,
+    simulation: { ok: sim.ok, err: sim.err, unitsConsumed: sim.unitsConsumed, slot: sim.slot, diffs: sim.diffs, logsTail: sim.logs.slice(-8) },
+    simulatedOutAtomic: outDiff,
+    policy: { canSign: reasons.length === 0, reasons },
+    preparedAt: now,
+    expiresAt: now + PREPARED_TTL_MS,
+  };
+  putPrepared(p);
+  return p;
+}
+
+export function deserialize(b64: string) {
+  return VersionedTransaction.deserialize(Buffer.from(b64, "base64"));
+}

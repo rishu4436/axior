@@ -13,6 +13,7 @@ import { useApp } from "@/store/app";
 import { fmtUsd, shortAddr } from "@/lib/format";
 import { useNow } from "@/lib/hooks";
 import { Badge, Segmented } from "@/components/ui";
+import { LiveExecution } from "./LiveExecution";
 
 function parseDec(s: string): Dec | null {
   try {
@@ -267,40 +268,8 @@ function LiveSpot({ asset, price, solPrice }: { asset: AssetRecord; price: Price
         </div>
       )}
 
-      {!connected ? (
-        <p className="rounded-md bg-brand-soft p-2.5 text-[12px] text-brand-fg">Connect a Solana wallet to prepare and simulate this swap against your own account. AXIOR never takes custody.</p>
-      ) : (
-        <button disabled={!qd || expired || sim.isPending} onClick={() => sim.mutate()} className="h-10 w-full rounded-md bg-brand text-[13px] font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
-          {sim.isPending ? "Preparing & simulating…" : "Prepare & simulate on mainnet"}
-        </button>
-      )}
-      {sim.error && <p className="text-[12px] text-neg">{(sim.error as Error).message}</p>}
-      {s && !s.prepared && <p className="flex gap-1.5 rounded-md bg-warn-soft p-2.5 text-[12px] text-warn"><AlertTriangle size={14} className="mt-0.5 shrink-0" />Jupiter did not assemble a transaction for {publicKey ? shortAddr(publicKey.toBase58()) : "this wallet"}: {s.reason ?? "no reason given"}.</p>}
-      {s?.prepared && s.inspection && (
-        <div className="space-y-1 rounded-md border border-line p-2.5 text-[12px]">
-          <div className="flex items-center gap-1.5 font-medium">{s.inspection.ok ? <CheckCircle2 size={14} className="text-pos" /> : <XCircle size={14} className="text-neg" />} Transaction inspection {s.inspection.ok ? "passed" : "failed"}</div>
-          <Row k="Fee payer" v={shortAddr(s.inspection.feePayer)} />
-          <Row k="Programs" v={<span className="flex flex-wrap justify-end gap-1">{[...new Map(s.inspection.instructions.map((i) => [i.programId, i])).values()].map((i) => <Badge key={i.programId} tone={i.allowed ? "neutral" : "neg"} title={i.programId}>{i.label}</Badge>)}</span>} />
-          <Row k="Compute limit" v={s.inspection.computeUnitLimit?.toLocaleString() ?? "—"} />
-          <Row k="Max priority fee" v={s.inspection.maxPriorityFeeLamports ? `${s.inspection.maxPriorityFeeLamports} lamports` : "—"} />
-          <Row k="Size" v={`${s.inspection.sizeBytes} bytes · v${s.inspection.version}`} />
-          {s.inspection.issues.map((i) => <p key={i} className="text-neg">{i}</p>)}
-          {s.simulation && (
-            <>
-              <div className="mt-1 flex items-center gap-1.5 border-t border-line pt-1.5 font-medium">{s.simulation.ok ? <CheckCircle2 size={14} className="text-pos" /> : <XCircle size={14} className="text-neg" />} Mainnet simulation {s.simulation.ok ? "succeeded" : "failed"}</div>
-              <Row k="Compute units used" v={s.simulation.unitsConsumed?.toLocaleString() ?? "—"} />
-              <Row k="Slot" v={s.simulation.slot?.toLocaleString() ?? "—"} />
-              {!s.simulation.ok && <p className="break-all text-neg">{JSON.stringify(s.simulation.err)}</p>}
-              <details><summary className="cursor-pointer text-fg-3">Program logs ({s.simulation.logs.length})</summary><pre className="num mt-1 max-h-40 overflow-auto whitespace-pre-wrap text-[10px] text-fg-3">{s.simulation.logs.join("\n")}</pre></details>
-            </>
-          )}
-          <p className="text-[10px] text-fg-3">Preview only: simulated with signature verification off and a replaced blockhash. A real submission could still fail.</p>
-        </div>
-      )}
-      <button disabled className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3" title="Mainnet broadcast is disabled in this milestone">
-        <Lock size={13} /> Sign & send disabled in this build
-      </button>
-      <p className="flex gap-1.5 text-[11px] text-fg-3"><Info size={12} className="mt-0.5 shrink-0" />Live mode reads real quotes and simulates on Solana mainnet. AXIOR never requests a signature and has no broadcast path in this build.</p>
+      <LiveExecution input={input} output={output} atomic={atomic} slippage={slippage} quoteReady={!!qd && !expired} />
+      <p className="flex gap-1.5 text-[11px] text-fg-3"><Info size={12} className="mt-0.5 shrink-0" />Live mode reads real quotes, prepares and inspects the transaction, and simulates it. Mainnet signing and broadcast are disabled in this build; execution runs only on a local Surfpool fork.</p>
     </div>
   );
 }

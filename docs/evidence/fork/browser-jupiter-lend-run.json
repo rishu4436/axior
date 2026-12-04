@@ -1,0 +1,81 @@
+{
+  "classification": "FORK",
+  "note": "Browser run on /earn: headless Wallet Standard test wallet (local test keypair) signed in Playwright; submitted to a LOCAL Surfpool fork. Not mainnet.",
+  "wallet": "Cq1ajCtAZkxFhfhnxxohwy1Lfahr1RurLFDx4PQs7255",
+  "runs": {
+    "earnSupply10Usdc": {
+      "signature": "gxgJqVwd9aNQAqKQzGUgoPxFJQN6LtSjd7FbLUEwCdVf5wVurPHrpDpdVBGDkswKNXRN2oA5rQPfvsZhAeB4yWR",
+      "slot": 477349923,
+      "feeLamports": 5000,
+      "computeUnits": 61871,
+      "receiptText": [
+        "Receipt",
+        "FORK · local Surfpool",
+        "Signature",
+        "gxgJqVwd9aNQ…",
+        "Slot",
+        "477,349,923",
+        "jlUSDC change",
+        "9.327576 jlUSDC",
+        "USDC change",
+        "-10.000000 USDC",
+        "Network fee",
+        "5000 lamports",
+        "",
+        "From the confirmed transaction's pre/post token balances on the local fork. Not a mainnet settlement."
+      ]
+    },
+    "openNvdaxBorrow20Usdc": {
+      "signature": "2PxfFqp17WrrGtXu6YEkxNohJ6T6yGch69J3sJBgHGRQxN24xekENqkRMn2bbZAH4eLEWV2Z7Z2fukF4mamKocPC",
+      "slot": 477349976,
+      "feeLamports": 5000,
+      "computeUnits": 244351,
+      "receiptText": [
+        "Receipt",
+        "FORK · local Surfpool",
+        "Signature",
+        "2PxfFqp17Wrr…",
+        "Slot",
+        "477,349,976",
+        "Position",
+        "#1148",
+        "NVDAx change",
+        "-1.000000 NVDAx",
+        "USDC change",
+        "20.000000 USDC",
+        "JA6c…2s8N change",
+        "1 atomic",
+        "Network fee",
+        "5000 lamports",
+        "",
+        "From the confirmed transaction's pre/post token balances on the local fork. Not a mainnet settlement."
+      ]
+    },
+    "closeRepayAllWithdrawAll": {
+      "signature": "3NC5DxtNuD9oMkX9RjKsmqnhmcgnAJRJYx6fPbBkwpEQ51usotnxaG9wsNf9V1oS9neNkH7EhvYDTp59SEQVE1YT",
+      "slot": 477350016,
+      "feeLamports": 5000,
+      "computeUnits": 109004,
+      "receiptText": [
+        "Receipt",
+        "FORK · local Surfpool",
+        "Signature",
+        "3NC5DxtNuD9o…",
+        "Slot",
+        "477,350,016",
+        "Position",
+        "#1148",
+        "NVDAx change",
+        "1.000000 NVDAx",
+        "USDC change",
+        "-20.000001 USDC",
+        "Network fee",
+        "5000 lamports",
+        "",
+        "From the confirmed transaction's pre/post token balances on the local fork. Not a mainnet settlement."
+      ]
+    }
+  },
+  "signRequests": 3,
+  "ranAt": "2026-12-04T11:03:23.038Z"
+}

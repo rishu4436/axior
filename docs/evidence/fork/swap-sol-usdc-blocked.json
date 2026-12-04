@@ -1,0 +1,120 @@
+{
+  "classification": "FORK",
+  "outcome": "BLOCKED_BEFORE_SUBMIT",
+  "reason": "simulation failed",
+  "ranAt": "2026-12-04T10:19:00.494Z",
+  "target": {
+    "rpc": "http://127.0.0.1:8899",
+    "slot": 477337353
+  },
+  "quote": {
+    "inAmount": "100000000",
+    "outAmount": "6698810",
+    "otherAmountThreshold": "6665316",
+    "slippageBps": 50,
+    "priceImpactPct": "0.0000597713486420559820732104",
+    "route": [
+      "BisonFi:100%"
+    ]
+  },
+  "inspection": {
+    "ok": true,
+    "messageHash": "8bd1a7474c879c08de52c468ed288a085a3e1899eaaccf5b9ecb180c32a9acf0",
+    "signers": [
+      "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d"
+    ],
+    "instructions": [
+      "Compute Budget:SetComputeUnitPrice",
+      "Associated Token Account:CreateATAIdempotent",
+      "System Program:Transfer",
+      "SPL Token:SyncNative",
+      "Associated Token Account:CreateATAIdempotent",
+      "Jupiter Swap (v6 program):JupiterRoute",
+      "SPL Token:CloseAccount"
+    ],
+    "transfers": [
+      {
+        "instruction": 2,
+        "asset": "SOL",
+        "amountAtomic": "100000000",
+        "from": "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d",
+        "to": "BksSVtcpb1EtPzoEaVzTbRgQ7MpjhSMJ8cizzKUZ9ZzG",
+        "authority": "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d"
+      }
+    ],
+    "authorityChanges": [
+      {
+        "instruction": 6,
+        "kind": "CloseAccount",
+        "account": "BksSVtcpb1EtPzoEaVzTbRgQ7MpjhSMJ8cizzKUZ9ZzG",
+        "newAuthority": null
+      }
+    ],
+    "lookupTables": [
+      {
+        "address": "8BNMiq1CM4g3zZbhbWQHn27631FPAJLGMF2c52y3Vs5i",
+        "verified": true,
+        "frozen": false,
+        "entriesUsed": 8
+      }
+    ],
+    "findings": [
+      {
+        "severity": "info",
+        "code": "ALT_MUTABLE",
+        "message": "Lookup table 8BNMiq1CM4g3zZbhbWQHn27631FPAJLGMF2c52y3Vs5i still has an authority (it can be extended, existing entries cannot change)"
+      }
+    ]
+  },
+  "simulation": {
+    "ok": false,
+    "err": {
+      "InstructionError": [
+        5,
+        {
+          "Custom": 6001
+        }
+      ]
+    },
+    "unitsConsumed": 81386,
+    "slot": 477337375,
+    "diffs": [
+      {
+        "account": "EZScRznXujXVACcLEUrtvAu49afDAsHCzhDZwEWaBk2d",
+        "kind": "lamports",
+        "before": "5000000000",
+        "after": "0",
+        "delta": "-5000000000"
+      },
+      {
+        "account": "BksSVtcpb1EtPzoEaVzTbRgQ7MpjhSMJ8cizzKUZ9ZzG",
+        "kind": "token",
+        "before": "0",
+        "after": "0",
+        "delta": "0"
+      },
+      {
+        "account": "F21hjxdw5revJ7s9C6GfVSUpxSE9EEyBY1E1GT2voC2p",
+        "kind": "token",
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "before": "500000000",
+        "after": "0",
+        "delta": "-500000000"
+      }
+    ]
+  },
+  "logsTail": [
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 94 of 929850 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA invoke [3]",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA consumed 94 of 927440 compute units",
+    "Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA success",
+    "Program BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi consumed 47534 of 974590 compute units",
+    "Program BiSoNHVpsVZW2F7rx2eQ59yQwKxzU5NvBcmKshCSUypi success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 invoke [2]",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 90 of 925086 compute units",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 success",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 consumed 54128 of 978742 compute units",
+    "Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 failed: custom program error: 0x1771"
+  ]
+}

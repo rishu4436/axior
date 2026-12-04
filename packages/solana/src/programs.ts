@@ -12,6 +12,12 @@ export const PROGRAMS = {
   ASSOCIATED_TOKEN: "ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL",
   MEMO: "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr",
   JUPITER_SWAP_V6: "JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4",
+  // Jupiter Lend (developers.jup.ag/docs/lend/architecture: program IDs)
+  JUP_LEND_LENDING: "jup3YeL8QhtSx1e253b2FDvsMNC87fDrgQZivbrndc9",
+  JUP_LEND_VAULTS: "jupr81YtYssSyPt8jbnGuiWon5f6x9TcDEFxYe3Bdzi",
+  JUP_LEND_LIQUIDITY: "jupeiUmn818Jg1ekPURTpr4mFo29p46vygyykFJ3wZC",
+  // Kamino Lend (docs.kamino.com)
+  KAMINO_LEND: "KLend2g3cP87fffoy8q1mQqGKjrxjC8boSyAYavgmjD",
 } as const;
 
 export const PROGRAM_LABELS: Record<string, string> = {
@@ -22,6 +28,10 @@ export const PROGRAM_LABELS: Record<string, string> = {
   [PROGRAMS.ASSOCIATED_TOKEN]: "Associated Token Account",
   [PROGRAMS.MEMO]: "Memo",
   [PROGRAMS.JUPITER_SWAP_V6]: "Jupiter Swap (v6 program)",
+  [PROGRAMS.JUP_LEND_LENDING]: "Jupiter Lend · Earn",
+  [PROGRAMS.JUP_LEND_VAULTS]: "Jupiter Lend · Vaults",
+  [PROGRAMS.JUP_LEND_LIQUIDITY]: "Jupiter Lend · Liquidity",
+  [PROGRAMS.KAMINO_LEND]: "Kamino Lend",
 };
 
 export const DEFAULT_ALLOWLIST: ReadonlySet<string> = new Set(Object.values(PROGRAMS));

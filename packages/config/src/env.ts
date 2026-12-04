@@ -89,6 +89,11 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
   if (env.AUTONOMOUS_EXECUTION_ENABLED) {
     throw new Error("AUTONOMOUS_EXECUTION_ENABLED=true is not permitted until scoped permissions are security-reviewed.");
   }
+  // Fork execution exists only for a LOCAL Surfpool node; any other host is refused.
+  if (env.FORK_RPC_URL) {
+    const h = new URL(env.FORK_RPC_URL).hostname;
+    if (!["127.0.0.1", "localhost", "[::1]", "::1"].includes(h)) throw new Error("FORK_RPC_URL must point at a loopback Surfpool node (127.0.0.1/localhost)");
+  }
   return env;
 }
 
@@ -102,5 +107,6 @@ export function publicFlags(env: ServerEnv) {
     jupiterKeyConfigured: Boolean(env.JUPITER_API_KEY),
     customRpcConfigured: Boolean(env.SOLANA_MAINNET_RPC_URL),
     defaultDemoBalance: env.DEFAULT_DEMO_BALANCE,
+    forkExecutionConfigured: Boolean(env.FORK_RPC_URL),
   };
 }

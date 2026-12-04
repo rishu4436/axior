@@ -39,7 +39,8 @@ const config: NextConfig = {
     NEXT_PUBLIC_BUILD_ENV: BUILD.env,
     NEXT_PUBLIC_BUILT_AT: BUILD.builtAt,
   },
-  transpilePackages: ["@axior/asset-registry", "@axior/coingecko", "@axior/config", "@axior/financial-engine", "@axior/paper-trading", "@axior/solana"],
+  transpilePackages: ["@axior/asset-registry", "@axior/coingecko", "@axior/config", "@axior/financial-engine", "@axior/lending", "@axior/paper-trading", "@axior/solana"],
+  serverExternalPackages: ["@jup-ag/lend", "@anchor-lang/core"],
   poweredByHeader: false,
   images: { remotePatterns: [{ protocol: "https", hostname: "coin-images.coingecko.com" }, { protocol: "https", hostname: "assets.coingecko.com" }] },
   async headers() {
