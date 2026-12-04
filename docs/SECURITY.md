@@ -32,4 +32,11 @@ External security review, server persistence of the execution audit log, per-use
   - `toml` (via `@jup-ag/lend` → `@anchor-lang/core`, GHSA-9qmh/-h895 and others): fixed by a pnpm override to `toml@^5.0.1` (CJS `parse` API unchanged; the SDK loads and the lending tests pass).
   - `vitest`/`tinypool` (dev only, critical prototype-pollution → RCE gadgets): fixed by upgrading to `vitest@^4.1.12`.
   - `bigint-buffer@1.1.5` (GHSA-3gc7-fjrx-p6mg, buffer overflow in the native `toBigIntLE`): no patched version exists. Reached only through `@solana/spl-token` → `@solana/buffer-layout-utils` inside the server-side `@jup-ag/lend` SDK, which decodes fixed-size account layouts returned by RPC. The native binding is not built in this install (the package logs "Failed to load bindings, pure JS will be used"), so the vulnerable native path is not executed. Ignored via `pnpm.auditConfig.ignoreGhsas` in `package.json`; revisit when `@solana/spl-token` drops the dependency.
+- Milestone 2 additions, all checked by tests in `tests/security/safety.test.ts`:
+  - Jupiter Perps: requests are prepared, inspected and simulated only. No `/transaction/execute` call exists in source, and `server/perps.ts` has no signing path. The program is on the allowlist for inspection only.
+  - Demo isolation: `@axior/paper-trading` imports only the financial engine and has no network, wallet or signing code.
+  - Alerts: monitors import no order or position mutators and make no network or signing calls. Autonomous execution stays disabled.
+  - Broadcast flags are `false` on Production (`MAINNET_BROADCAST_ENABLED`, `AUTONOMOUS_EXECUTION_ENABLED`). No `NEXT_PUBLIC_` secrets. The CoinGecko key is a Production-only secret and is not in Preview or GitHub secrets.
+- Process note: during the milestone a `pkill -f next-server` was run once to free a port, which could have stopped a Next server not started by this work. Only the work's own `next start -p 3100/3101` processes are stopped now.
+- Operational note: the work box was replaced mid-milestone, which lost uncommitted work (re-applied from pushed commits). No secret was involved.
 - No secrets in the repo (see TESTING.md for the checks).

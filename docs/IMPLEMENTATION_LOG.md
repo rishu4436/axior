@@ -46,6 +46,9 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 | 17:11 | 4a16462 | §8 engine: hourly perp borrow accrual, simulated lending/borrowing/leveraged spot, liquidation, ledger types |
 | 17:30 | b33f2e7, 8a21765 | §8 UI: demo loan panel in Earn & Borrow, live borrow accrual in the price engine, portfolio KPIs, browser test. The box was replaced mid-work; the lost UI was re-applied from the pushed engine commit |
 | 17:33 | (this commit) | §8 docs (DEMO.md), matrix rows, paper-isolation security test |
+| 17:50 | cfac854 | §9 Strategy Lab: `@axior/strategy`, CoinGecko daily history route, builder, replay, report, confirm-to-run demo execution |
+| 18:05 | de35911 | §10 Protection: `@axior/alerts`, bell, Protection center, channel interface |
+| 18:30 | (wrap-up) | §11 merge gating docs, §12 responsive checks, §13 full runs: 184 unit, 33 browser, 4 fork |
 
 ### Decisions (milestone 2)
 
