@@ -55,8 +55,15 @@ describe("CoinGeckoClient", () => {
     const c = make(f);
     await expect(c.get("/onchain/pools/megafilter")).rejects.toMatchObject({ code: "PLAN_RESTRICTED" });
     await expect(c.get("/onchain/pools/megafilter")).rejects.toBeInstanceOf(CoinGeckoError);
-    expect(f).toHaveBeenCalledTimes(1);
+    expect(f).toHaveBeenCalledTimes(2); // one retry, then restricted (no further upstream calls)
     expect(c.isRestricted("/onchain/pools/megafilter")).toBe(true);
+  });
+  it("recovers from a single transient 401 without marking the endpoint restricted", async () => {
+    let n = 0;
+    const c = make(async () => (n++ === 0 ? res(401, { status: { error_code: 401 } }) : res(200, { data: [] })));
+    const r = await c.get("/onchain/networks/solana/trending_pools");
+    expect(r.data).toEqual({ data: [] });
+    expect(c.isRestricted("/onchain/networks/solana/trending_pools")).toBe(false);
   });
   it("serves STALE data on upstream outage instead of failing", async () => {
     const now = { t: 0 };

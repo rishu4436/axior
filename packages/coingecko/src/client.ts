@@ -71,7 +71,12 @@ export interface ClientOptions {
   maxEntries?: number;
 }
 
-const RESTRICTION_TTL_MS = 30 * 60_000;
+/**
+ * How long an endpoint stays marked unavailable after repeated 401/403.
+ * Observed 2026-12-04: keyless onchain endpoints occasionally return a transient
+ * 401 under load, so AXIOR retries once and only restricts for a short window.
+ */
+const RESTRICTION_TTL_MS = 5 * 60_000;
 
 export class CoinGeckoClient {
   private cache = new Map<string, CacheEntry>();
@@ -179,6 +184,7 @@ export class CoinGeckoClient {
     if (this.config.authHeader && this.config.apiKey) headers[this.config.authHeader] = this.config.apiKey;
 
     let attempt = 0;
+    let authRetried = false;
     for (;;) {
       try {
         await this.acquireSlot();
@@ -230,8 +236,15 @@ export class CoinGeckoClient {
       }
       if (res.status === 401 || res.status === 403 || /"error_code":\s*10005|10005/.test(bodyText)) {
         // Keyless 401 ("Requests without API key are not allowed") or plan restriction.
+        // Retry once first: some keyless 401s are transient.
+        if (!authRetried && attempt < this.maxRetries) {
+          authRetried = true;
+          attempt++;
+          await this.sleep(1500);
+          continue;
+        }
         this.restricted.set(endpointKey, this.now() + RESTRICTION_TTL_MS);
-        throw new CoinGeckoError(`CoinGecko endpoint ${endpointKey} is not available on the ${this.config.plan} plan`, res.status, "PLAN_RESTRICTED", path);
+        return this.serveStale<T>(key, path, new CoinGeckoError(`CoinGecko endpoint ${endpointKey} is not available on the ${this.config.plan} plan`, res.status, "PLAN_RESTRICTED", path));
       }
       if (res.status >= 500 && attempt < this.maxRetries) {
         await this.sleep(backoff(attempt++));

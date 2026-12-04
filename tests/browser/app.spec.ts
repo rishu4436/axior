@@ -1,0 +1,154 @@
+import { test, expect, type Page } from "@playwright/test";
+
+const SHOTS = "docs/screenshots";
+
+function trackErrors(page: Page) {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+  page.on("console", (m) => {
+    if (m.type() === "error" && !/Failed to load resource|429|402/.test(m.text())) errors.push(`console: ${m.text()}`);
+  });
+  return errors;
+}
+
+test.describe.configure({ mode: "serial" });
+
+test("markets: crypto table loads with live CoinGecko data", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/markets?tab=crypto");
+  await expect(page.getByRole("heading", { name: "Markets" })).toBeVisible();
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  expect(await page.locator("tbody tr").count()).toBeGreaterThan(20);
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-markets.png` });
+  expect(errors).toEqual([]);
+});
+
+test("markets: long-tail tab shows pools with quality flags", async ({ page }) => {
+  await page.goto("/markets?tab=longtail");
+  await expect(page.getByText("Quality score is a transparent heuristic")).toBeVisible();
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-markets-longtail.png` });
+});
+
+test("trade terminal: demo spot market buy creates fill + ledger entries", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/trade/sol");
+  await expect(page.getByRole("heading", { name: /SOL\/USDC/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Price chart" }).locator("canvas").first()).toBeVisible();
+  // Wait for a reference price before trading.
+  await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible();
+  await page.getByPlaceholder("0.0").fill("2");
+  await page.getByRole("button", { name: /^Buy SOL · Demo$/ }).click();
+  await expect(page.getByRole("status")).toContainText("Demo buy filled");
+  await page.getByRole("tab", { name: /Fills/ }).click();
+  await expect(page.locator("td", { hasText: "coingecko:simple/price" }).first()).toBeVisible();
+  await page.getByRole("tab", { name: /Ledger/ }).click();
+  await expect(page.getByText("TRADE_DEBIT").first()).toBeVisible();
+  await page.getByRole("tab", { name: /Positions/ }).click();
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-demo.png` });
+  expect(errors).toEqual([]);
+});
+
+test("trade terminal: demo limit order rests as open order", async ({ page }) => {
+  await page.goto("/trade/sol");
+  await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible();
+  await page.getByRole("radio", { name: "Limit" }).click();
+  await page.getByLabel("Limit price (USDC)").fill("1");
+  await page.getByPlaceholder("0.0").fill("1");
+  await page.getByRole("button", { name: /Place limit SOL/ }).click();
+  await expect(page.getByRole("status")).toContainText("Demo limit buy placed");
+  await page.getByRole("tab", { name: /Open orders/ }).click();
+  await expect(page.getByRole("button", { name: "Cancel" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).first().click();
+  await expect(page.getByText("No open demo orders")).toBeVisible();
+});
+
+test("trade terminal: demo perp opens with liquidation estimate and chart lines", async ({ page }) => {
+  await page.goto("/trade/sol");
+  await page.getByRole("radio", { name: "Perp (sim)" }).click();
+  await page.getByLabel("Collateral (USDC)").fill("500");
+  await expect(page.getByText("Est. liquidation").locator("..").getByText(/\$\d/)).toBeVisible();
+  await page.getByRole("button", { name: /Long SOL-PERP · Demo/ }).click();
+  await expect(page.getByRole("status")).toContainText("Demo long opened");
+  await page.getByRole("tab", { name: /Positions/ }).click();
+  await expect(page.getByText("SOL-PERP").first()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-perp.png` });
+});
+
+test("trade terminal: live mode fetches a real Jupiter quote with true-cost breakdown", async ({ page }) => {
+  await page.goto("/trade/sol");
+  await page.getByRole("radiogroup", { name: "Trading mode" }).getByRole("radio", { name: "Live" }).click();
+  await expect(page.getByText("Jupiter Swap V2 quote")).toBeVisible();
+  await page.getByPlaceholder("0.0").fill("25");
+  await expect(page.getByText("Minimum received")).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText("True cost")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Sign & send disabled/ })).toBeDisabled();
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-live-quote.png` });
+  // Return to demo for later tests.
+  await page.getByRole("radiogroup", { name: "Trading mode" }).getByRole("radio", { name: "Demo" }).click();
+});
+
+test("tokenized equity terminal (NVDAx)", async ({ page }) => {
+  await page.goto("/trade/nvdax");
+  await expect(page.getByText("Tokenized equity").first()).toBeVisible();
+  await expect(page.getByText("NASDAQ:NVDA").first()).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-nvdax.png` });
+});
+
+for (const [path, name] of [["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/funding", "funding"], ["/status", "status"], ["/settings", "settings"], ["/earn", "earn"]] as const) {
+  test(`page renders: ${path}`, async ({ page }) => {
+    const errors = trackErrors(page);
+    await page.goto(path);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-${name}.png` });
+    expect(errors).toEqual([]);
+  });
+}
+
+test("command palette opens with Ctrl+K and navigates", async ({ page }) => {
+  await page.goto("/markets");
+  await expect(page.locator("tbody tr").first()).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.type("nvda");
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-command-palette.png` });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Command palette" })).toBeHidden();
+});
+
+test("light theme renders", async ({ page }) => {
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Light" }).click();
+  await page.goto("/trade/sol");
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-light.png` });
+  await page.goto("/settings");
+  await page.getByRole("radio", { name: "Dark" }).click();
+});
+
+test.describe("1280 laptop", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  test("trade at 1280", async ({ page }) => {
+    await page.goto("/trade/sol");
+    await expect(page.getByRole("img", { name: "Price chart" }).locator("canvas").first()).toBeVisible();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${SHOTS}/desktop-1280-trade.png` });
+  });
+});
+
+test.describe("mobile", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"]] as const) {
+    test(`mobile ${path}`, async ({ page }) => {
+      await page.goto(path);
+      await page.waitForTimeout(2500);
+      await page.screenshot({ path: `${SHOTS}/mobile-390-${name}.png`, fullPage: true });
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
+});

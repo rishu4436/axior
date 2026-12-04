@@ -23,6 +23,8 @@ export function CommandPalette() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setOpen(!useApp.getState().paletteOpen);
+      } else if (e.key === "Escape" && useApp.getState().paletteOpen) {
+        setOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -48,7 +50,7 @@ export function CommandPalette() {
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[60] flex items-start justify-center bg-black/55 px-3 pt-[12vh]" onClick={() => setOpen(false)}>
+    <div role="dialog" aria-modal="true" aria-label="Command palette" className="fixed inset-0 z-[60] flex items-start justify-center bg-black/55 px-3 pt-[12vh]" onClick={() => setOpen(false)}>
       <Command label="Command palette" className="w-full max-w-[560px] overflow-hidden rounded-xl border border-line-strong bg-surface shadow-[var(--shadow)]" onClick={(e) => e.stopPropagation()} loop>
         <Command.Input autoFocus value={q} onValueChange={setQ} placeholder="Search assets or type a command…" className="h-12 w-full border-b border-line bg-transparent px-4 text-[14px] text-fg outline-none placeholder:text-fg-3" />
         <Command.List className="max-h-[60vh] overflow-y-auto p-1.5 text-[13px]">

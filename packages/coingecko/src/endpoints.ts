@@ -133,10 +133,11 @@ export function createEndpoints(client: CoinGeckoClient) {
       client.get<RwaMarket[]>("/rwas/markets", { per_page: 100, page: 1, sparkline: true, price_change_percentage: "7d", ...p }, TTL.rwaMarkets),
     rwaDetail: (id: string) => client.get<Record<string, unknown>>(`/rwas/${encodeURIComponent(id)}`, {}, TTL.rwaDetail, "/rwas/{id}"),
     rwaIssuers: () => client.get<{ id: string; name: string }[]>("/rwas/issuers/list", {}, 60 * 60_000),
-    onchainTrendingPools: (network = "solana", page = 1) =>
-      client.get<{ data: OnchainPool[]; included?: unknown[] }>(`/onchain/networks/${network}/trending_pools`, { page, include: "base_token,quote_token,dex" }, TTL.onchainPools, "/onchain/networks/{network}/trending_pools"),
-    onchainNewPools: (network = "solana", page = 1) =>
-      client.get<{ data: OnchainPool[]; included?: unknown[] }>(`/onchain/networks/${network}/new_pools`, { page, include: "base_token,quote_token,dex" }, TTL.onchainPools, "/onchain/networks/{network}/new_pools"),
+    /** `include` (base_token,quote_token,dex) returns 401 keyless (observed 2026-12-04); the bare endpoint works keyless. */
+    onchainTrendingPools: (network = "solana", page = 1, include = false) =>
+      client.get<{ data: OnchainPool[]; included?: unknown[] }>(`/onchain/networks/${network}/trending_pools`, { page, include: include ? "base_token,quote_token,dex" : undefined }, TTL.onchainPools, "/onchain/networks/{network}/trending_pools"),
+    onchainNewPools: (network = "solana", page = 1, include = false) =>
+      client.get<{ data: OnchainPool[]; included?: unknown[] }>(`/onchain/networks/${network}/new_pools`, { page, include: include ? "base_token,quote_token,dex" : undefined }, TTL.onchainPools, "/onchain/networks/{network}/new_pools"),
     /** Paid/key required (keyless returns 401 — observed 2026-12-04). */
     onchainMegafilter: (p: Record<string, string | number | boolean>) =>
       client.get<{ data: OnchainPool[] }>("/onchain/pools/megafilter", { networks: "solana", ...p }, TTL.megafilter),

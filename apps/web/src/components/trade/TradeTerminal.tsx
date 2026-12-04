@@ -152,18 +152,18 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <MarketStrip asset={asset} row={row} starred={watch.includes(asset.coingeckoId ?? "")} onToggleWatch={() => asset.coingeckoId && toggleWatch(asset.coingeckoId)} />
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible">
         {hydrated && ws.watchlistOpen && (
           <aside className="hidden w-48 shrink-0 border-r border-line bg-surface xl:block" aria-label="Watchlist"><Watchlist current={asset.id} rows={rows} /></aside>
         )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <div className="relative min-h-[320px] flex-1 lg:min-h-0">
+        <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col">
+          <div className="relative order-1 h-[360px] shrink-0 lg:order-none lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink">
             <button onClick={() => setWs({ watchlistOpen: !ws.watchlistOpen })} aria-label={ws.watchlistOpen ? "Hide watchlist" : "Show watchlist"} className="absolute bottom-2 left-2 z-20 hidden rounded border border-line bg-surface p-1 text-fg-3 hover:text-fg xl:block">
               {ws.watchlistOpen ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />}
             </button>
             {asset.coingeckoId ? <PriceChart coinId={asset.coingeckoId} assetId={asset.id} fills={hydrated ? demo?.fills ?? [] : []} perps={hydrated ? demo?.perps ?? [] : []} /> : <p className="p-4 text-fg-3">No CoinGecko chart mapping for this asset.</p>}
           </div>
-          <div className={`flex flex-col border-t border-line bg-surface ${hydrated && ws.bottomOpen ? "h-[260px]" : "h-9"}`}>
+          <div className={`order-3 flex shrink-0 flex-col border-t border-line bg-surface lg:order-none ${hydrated && ws.bottomOpen ? "h-[300px] lg:h-[260px]" : "h-auto"}`}>
             {hydrated && ws.bottomOpen ? (
               <div className="relative min-h-0 flex-1">
                 <button onClick={() => setWs({ bottomOpen: false })} aria-label="Collapse account drawer" className="absolute right-2 top-2 z-10 rounded p-0.5 text-fg-3 hover:text-fg"><ChevronDown size={14} /></button>
@@ -175,7 +175,7 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
             {hydrated && <AccountBar marks={marks} />}
           </div>
         </div>
-        <aside className="w-full shrink-0 border-t border-line bg-surface lg:w-[340px] lg:border-l lg:border-t-0" aria-label="Order entry">
+        <aside className="order-2 w-full shrink-0 border-t border-line bg-surface lg:order-none lg:w-[340px] lg:border-l lg:border-t-0" aria-label="Order entry">
           {hydrated ? <OrderPanel asset={asset} price={priceInfos[asset.id]!} solPrice={solPrice} /> : <div className="p-4 text-fg-3">Loading order entry…</div>}
         </aside>
       </div>
