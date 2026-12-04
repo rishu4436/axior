@@ -102,7 +102,7 @@ test("tokenized equity terminal (NVDAx)", async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-nvdax.png` });
 });
 
-for (const [path, name] of [["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/funding", "funding"], ["/status", "status"], ["/settings", "settings"], ["/earn", "earn"]] as const) {
+for (const [path, name] of [["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/funding", "funding"], ["/status", "status"], ["/settings", "settings"], ["/earn", "earn"], ["/strategies", "strategies"], ["/intelligence", "intelligence"]] as const) {
   test(`page renders: ${path}`, async ({ page }) => {
     const errors = trackErrors(page);
     await page.goto(path);
@@ -285,11 +285,18 @@ test.describe("1280 laptop", () => {
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${SHOTS}/desktop-1280-trade.png` });
   });
+  for (const p of ["/strategies", "/intelligence", "/earn?collateral=SOL", "/funding"]) {
+    test(`no horizontal overflow at 1280: ${p}`, async ({ page }) => {
+      await page.goto(p);
+      await page.waitForTimeout(2000);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+    });
+  }
 });
 
 test.describe("mobile", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/earn", "earn"]] as const) {
+  for (const [path, name] of [["/trade/sol", "trade"], ["/markets", "markets"], ["/rwa", "rwa"], ["/portfolio", "portfolio"], ["/earn", "earn"], ["/strategies", "strategies"], ["/intelligence", "intelligence"], ["/funding", "funding"]] as const) {
     test(`mobile ${path}`, async ({ page }) => {
       await page.goto(path);
       await page.waitForTimeout(2500);
