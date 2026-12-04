@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Dec, actualCostFromReceipt, breakEvenHours, carryOver, projectStrategy, rankAlternatives, type StrategySpec } from "./index";
+import { Dec, actualCostFromReceipt, estimateRefinancing, breakEvenHours, carryOver, projectStrategy, rankAlternatives, type StrategySpec } from "./index";
 
 const D = (s: string) => Dec.from(s);
 const base = (over: Partial<StrategySpec>): StrategySpec => ({
@@ -81,5 +81,15 @@ describe("True Cost Engine V2", () => {
     expect(a.networkFeeUsd!.toString(5)).toBe("0.00075");
     expect(a.executionShortfallUsd!.toString(3)).toBe("0.001");
     expect(Object.keys(a)).not.toContain("horizons");
+  });
+
+  it("refinancing: lend → spot over 90 days uses carry, close, open and buffer exactly (refinancingBenefit identity)", () => {
+    const r = estimateRefinancing(perp, lend, 90, D("1.00"));
+    // perp carry 90d = 32.40; lend net carry 0; close perp 0.60; open lend 1.20; buffer 1 → 29.60
+    expect(r.benefitUsd!.toString(2)).toBe("29.60");
+    const r1 = estimateRefinancing(perp, lend, 1, D("1.00"));
+    expect(r1.benefitUsd!.toString(2)).toBe("-2.44");
+    const bad = estimateRefinancing(base({ id: "f", carry: [{ key: "f", label: "F", direction: "COST", principalUsd: D("1"), rate: null, period: { per: "HOUR" }, kind: "ESTIMATE", source: "-" }] }), lend, 7, D("0"));
+    expect(bad.benefitUsd).toBeNull();
   });
 });

@@ -218,3 +218,61 @@ export function actualCostFromReceipt(r: {
     executionShortfallUsd: shortfall,
   };
 }
+
+export interface RefinancingEstimate {
+  fromId: string;
+  toId: string;
+  days: number;
+  remainingCurrentFinancingUsd: Dec;
+  alternativeFinancingUsd: Dec;
+  closeCostsUsd: Dec;
+  openCostsUsd: Dec;
+  migrationCostsUsd: Dec;
+  uncertaintyBufferUsd: Dec;
+  /** Positive = moving is estimated to save money. null when any input is unavailable. */
+  benefitUsd: Dec | null;
+  missing: string[];
+}
+
+/**
+ * Spec §16 refinancing benefit wired to live strategy specs:
+ *   remaining current financing (net carry of `from` over `days`)
+ *   − alternative financing (net carry of `to` over `days`)
+ *   − close costs (exit of `from`) − open costs (entry of `to`)
+ *   − migration costs − uncertainty buffer.
+ * Never triggers anything: it is a number for the user to judge.
+ */
+export function estimateRefinancing(from: StrategySpec, to: StrategySpec, days: number, uncertaintyBufferUsd: Dec, migrationCostsUsd: Dec = Dec.ZERO): RefinancingEstimate {
+  const missing: string[] = [];
+  const hours = Dec.from(BigInt(Math.round(days * 24)));
+  const netCarry = (s: StrategySpec) => {
+    let r = Dec.ZERO;
+    for (const c of s.carry) {
+      const v = carryOver(c, hours);
+      if (v === null) {
+        missing.push(`${s.id}: ${c.label}`);
+        continue;
+      }
+      r = c.direction === "COST" ? r.add(v) : r.sub(v);
+    }
+    return r;
+  };
+  const cur = netCarry(from);
+  const alt = netCarry(to);
+  const close = sumKnown(from.exit, missing);
+  const open = sumKnown(to.entry, missing);
+  const benefit = cur.sub(alt).sub(close).sub(open).sub(migrationCostsUsd).sub(uncertaintyBufferUsd);
+  return {
+    fromId: from.id,
+    toId: to.id,
+    days,
+    remainingCurrentFinancingUsd: cur,
+    alternativeFinancingUsd: alt,
+    closeCostsUsd: close,
+    openCostsUsd: open,
+    migrationCostsUsd,
+    uncertaintyBufferUsd,
+    benefitUsd: missing.length || !from.feasible || !to.feasible ? null : benefit,
+    missing,
+  };
+}
