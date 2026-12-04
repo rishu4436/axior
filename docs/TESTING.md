@@ -4,35 +4,44 @@ Results below are from actual runs on 2026-12-04 (IST). Nothing is mocked in the
 
 ## Unit, security and integration (Vitest): `pnpm test`
 
-**107 passed / 107** across 10 files:
+**184 passed / 184** across 19 files (run 2026-12-04, IST, on the merged `main` content):
 
 | File | Tests |
 |---|---|
-| packages/financial-engine/src/decimal.test.ts | 13 |
-| packages/financial-engine/src/financial.test.ts | 23 |
-| packages/financial-engine/src/indicators.test.ts | 8 |
+| packages/financial-engine: decimal 13, financial 23, indicators 8, tracker 3, costv2 6 | 53 |
 | packages/config/src/env.test.ts | 6 |
 | packages/coingecko/src/client.test.ts | 13 |
 | packages/asset-registry/src/registry.test.ts | 3 |
-| packages/solana/src/solana.test.ts | 12 (includes a real captured Jupiter /order fixture) |
-| packages/paper-trading/src/engine.test.ts | 16 |
-| tests/security/safety.test.ts | 7 |
-| tests/integration/database.test.ts | 6 (migration applied to PGlite; constraints exercised) |
+| packages/solana: solana 12 (captured Jupiter /order fixture), execution 13, rwa-onchain 4 | 29 |
+| packages/lending/src/lending.test.ts | 12 (captured Jupiter Lend / Kamino responses) |
+| packages/perps/src/perps.test.ts | 9 (captured custody accounts, real keeper fill) |
+| packages/paper-trading: engine 16, lending 5 | 21 |
+| packages/strategy/src/strategy.test.ts | 10 (look-ahead perturbation, exact accounting, report) |
+| packages/alerts/src/alerts.test.ts | 8 |
+| tests/security/safety.test.ts | 14 (broadcast gates, no perps execute path, paper isolation, alerts never trade, secret hygiene) |
+| tests/integration/database.test.ts | 6 (migration applied to PGlite) |
 
 ## Browser (Playwright, headless Chromium): `pnpm test:browser`
 
-**25 passed / 25** against the production build (`next start` on :3100). Covers: markets table and long-tail tab; demo market buy → fill → ledger; demo limit order rest and cancel; demo perp open with liquidation estimate; live Jupiter quote with true-cost breakdown and the disabled sign button; NVDAx terminal; RWA, portfolio, funding, status, settings and earn pages with no console errors; ⌘K palette; light theme; 1280px; mobile 390px with no horizontal overflow; security checks (send 403, unverified mint 400, EVM address 400, CSP headers, no secrets in client bundles).
+**33 passed / 33** locally against the production build (`next start` on :3100), after the last code change. The same suite runs in CI against each PR's Vercel preview (`e2e-preview`) and against production after each deploy. Covers markets, long-tail, demo spot/limit/perp, live Jupiter quote, NVDAx, RWA intelligence, Earn & Borrow (live Jupiter Lend and Kamino), demo leveraged loan, Jupiter Perps and True Cost, Strategy Lab, Protection alerts, palette, themes, 1280 px and 390 px overflow checks for every primary page that has a workspace, and security checks.
+
+Known CI flake: the preview runs on the keyless CoinGecko tier with cold serverless starts, and a first request to the long-tail pools or RWA intelligence route can exceed the 30 s assertion. A rerun of the failed job passed each time; these are not product failures, but they are not hidden either.
+
+## Surfpool fork browser tests: `pnpm exec playwright test -c playwright.fork.config.ts`
+
+**4 passed / 4** against a local Surfpool mainnet fork (not run in CI): Wallet Standard test wallet full swap lifecycle (quote → inspect → sign → send → reconcile), mainnet target never offers signing, Earn & Borrow markets render, and Jupiter Lend earn supply plus NVDAx-collateral borrow and close. Receipts: `docs/evidence/fork/*.json`.
 
 ## Other checks
 
-- `pnpm typecheck`: all 8 workspaces pass.
-- `pnpm build`: passes (Next.js 16.5.0; 17 SSG trade pages).
-- Live API verification: `/api/v1/transactions/simulate` produced a successful mainnet simulation (see SOLANA_INTEGRATION.md).
+- `pnpm typecheck`: all workspaces pass.
+- `pnpm build`: passes (Next.js 16.5).
+- `pnpm audit --prod --audit-level high`: passes (documented ignore, see SECURITY.md).
+- Live API verification: `/api/v1/transactions/simulate` mainnet simulations, Jupiter Perps `/positions/increase` build simulated on mainnet (err null, ~233k CU), Perps fill reconciled to the cent.
 
-## Not yet covered
+## Not covered
 
-Wallet-extension flows (they need a real extension), fork tests with Surfpool (spec §26.1), load tests.
+A real wallet extension (Phantom etc.), Jupiter Perps execution (needs Jupiter's keeper and executor signatures, so it is BLOCKED), Kamino transactions, load tests, and the browser Notification permission prompt.
 
 ## Screenshots
 
-`docs/screenshots/`: desktop 1440 (markets, long-tail, trade demo, trade perp, trade live quote, NVDAx, RWA, portfolio, funding, status, settings, earn, command palette, light theme), desktop 1280 trade, and mobile 390 (trade, markets, RWA, portfolio).
+`docs/screenshots/`: desktop 1440 (markets, long-tail, trade demo, trade perp, trade live quote, NVDAx, RWA, portfolio, funding, status, settings, earn, command palette, light theme), desktop 1280 trade, mobile 390 (trade, markets, RWA, portfolio, earn, strategies, intelligence, funding), plus Perps/True Cost, demo leveraged loan, Strategy Lab, Protection and fork receipt/inspection screens.
