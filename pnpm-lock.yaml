@@ -151,6 +151,15 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/alerts:
+    dependencies:
+      '@axior/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@axior/paper-trading':
+        specifier: workspace:*
+        version: link:../paper-trading
+
   packages/asset-registry:
     dependencies:
       zod:
