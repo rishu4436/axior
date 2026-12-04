@@ -171,7 +171,7 @@ function DemoPerp({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
         {side === "LONG" ? "Long" : "Short"} {asset.symbol}-PERP · Demo
       </button>
       {msg && <p role="status" className={`text-[12px] ${msg.ok ? "text-pos" : "text-neg"}`}>{msg.text}</p>}
-      <p className="text-[11px] text-fg-3">Simulated perpetual. AXIOR assumptions: {DEMO_ASSUMPTIONS.perpFeeBps} bps fee, {DEMO_ASSUMPTIONS.perpSlippageBps} bps slippage, {Number(DEMO_ASSUMPTIONS.maintenanceMarginRate) * 100}% maintenance margin, max {DEMO_ASSUMPTIONS.maxLeverage}x. These are not Jupiter Perps parameters. Live perps are not implemented.</p>
+      <p className="text-[11px] text-fg-3">Simulated perpetual. AXIOR assumptions: {DEMO_ASSUMPTIONS.perpFeeBps} bps fee, {DEMO_ASSUMPTIONS.perpSlippageBps} bps slippage, {Number(DEMO_ASSUMPTIONS.maintenanceMarginRate) * 100}% maintenance margin, max {DEMO_ASSUMPTIONS.maxLeverage}x (AXIOR margin assumptions). Borrow fees accrue hourly at the live Jupiter Perps rate. Live perps execution is not enabled.</p>
     </div>
   );
 }

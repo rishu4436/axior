@@ -189,6 +189,28 @@ test("strategy lab: CoinGecko backtest after costs, next-bar fills, replay, repo
   expect(errors).toEqual([]);
 });
 
+test("protection: a 20× demo perp raises a deterministic liquidation alert in the bell and the protection center; held scope is personalised", async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto("/trade/sol");
+  await page.getByRole("radio", { name: "Perp (sim)" }).click();
+  await page.locator('input[type="range"]').first().fill("20");
+  await page.getByLabel("Collateral (USDC)").fill("200");
+  await page.getByRole("button", { name: /Long SOL-PERP · Demo/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Demo long opened" })).toBeVisible();
+  await page.getByTestId("alerts-bell").click();
+  const menu = page.getByTestId("alerts-menu");
+  await expect(menu.locator('[data-alert="LIQUIDATION_RISK"][data-severity="critical"]')).toContainText("from liquidation");
+  await page.keyboard.press("Escape");
+  await page.goto("/intelligence");
+  const pc = page.getByTestId("protection-center");
+  await expect(pc.getByTestId("active-alerts")).toContainText("from liquidation");
+  await expect(pc.getByTestId("monitor-scope")).toContainText("SOL");
+  await expect(pc.getByTestId("alert-history")).toContainText("raised");
+  await expect(pc.getByTestId("channels")).toContainText("Not configured");
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-protection.png`, fullPage: false });
+  expect(errors).toEqual([]);
+});
+
 test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs lend vs perps comparison", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/funding");

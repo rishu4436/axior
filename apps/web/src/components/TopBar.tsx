@@ -1,10 +1,13 @@
 "use client";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Search } from "lucide-react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { useApp } from "@/store/app";
+import { useAlerts } from "@/store/alerts";
+import { AlertItem, useActiveAlerts } from "@/components/alerts/AlertList";
 import { WalletButton } from "./WalletButton";
 import { AxiorMark } from "./Brand";
 
@@ -49,17 +52,26 @@ function ModeSwitch() {
 }
 
 function Notifications() {
+  const alerts = useActiveAlerts();
+  const muted = useAlerts((s) => s.muted);
+  const loud = alerts.filter((a) => a.severity !== "info" && !muted.includes(a.key));
+  const [open, setOpen] = useState(false);
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
-        <button className="rounded-md p-2 text-fg-3 hover:bg-hover hover:text-fg" aria-label="Notifications">
+        <button className="relative rounded-md p-2 text-fg-3 hover:bg-hover hover:text-fg" aria-label={`Notifications${alerts.length ? ` (${alerts.length} active)` : ""}`} data-testid="alerts-bell">
           <Bell size={17} strokeWidth={1.75} />
+          {alerts.length > 0 && <span className={`num absolute right-0.5 top-0.5 min-w-[15px] rounded-full px-1 text-[9px] font-semibold leading-[15px] text-white ${loud.some((a) => a.severity === "critical") ? "bg-neg" : loud.length ? "bg-warn" : "bg-fg-3"}`}>{alerts.length}</span>}
         </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
-        <DropdownMenu.Content align="end" sideOffset={6} className="z-50 w-72 rounded-lg border border-line bg-surface p-3 text-[12px] shadow-[var(--shadow)]">
-          <p className="font-medium text-fg">No notifications</p>
-          <p className="mt-1 text-fg-3">Position-protection alerts (liquidation proximity, funding spikes, oracle staleness) are on the roadmap and not active yet. Nothing here is monitoring your positions.</p>
+        <DropdownMenu.Content align="end" sideOffset={6} className="z-50 max-h-[70vh] w-[360px] overflow-auto rounded-lg border border-line bg-surface p-3 text-[12px] shadow-[var(--shadow)]" data-testid="alerts-menu">
+          <div className="mb-1 flex items-center justify-between"><p className="font-medium text-fg">Protection alerts</p><Link href="/intelligence#protection" onClick={() => setOpen(false)} className="text-[11px] text-brand-fg">Settings &amp; history</Link></div>
+          {alerts.length === 0 ? (
+            <p className="text-fg-3">Nothing needs attention. AXIOR monitors your demo positions, loans and the assets you hold, watch or open, using deterministic rules. It never trades for you.</p>
+          ) : (
+            <ul>{alerts.map((a) => <AlertItem key={a.key} a={a} onNavigate={() => setOpen(false)} />)}</ul>
+          )}
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

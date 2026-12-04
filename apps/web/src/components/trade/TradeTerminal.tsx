@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useAlerts } from "@/store/alerts";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, PanelLeftClose, PanelLeftOpen, Star, ShieldCheck, RotateCcw } from "lucide-react";
@@ -135,6 +136,8 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
   const markets = useTradableMarkets();
   const prices = useTradablePrices();
   useEffect(() => { if (hydrated) ensureDemo(); }, [hydrated, ensureDemo]);
+  const investigate = useAlerts((s) => s.investigate);
+  useEffect(() => { if (hydrated) investigate(assetId); }, [hydrated, assetId, investigate]);
 
   const rows = useMemo(() => new Map((markets.data?.data ?? []).map((r) => [r.id, r])), [markets.data]);
   const marks = useMemo(() => marksFrom(prices.data?.data), [prices.data]);

@@ -47,6 +47,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@axior/alerts':
+        specifier: workspace:*
+        version: link:../../packages/alerts
       '@axior/asset-registry':
         specifier: workspace:*
         version: link:../../packages/asset-registry

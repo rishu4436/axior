@@ -56,6 +56,16 @@ describe("execution safety gates", () => {
     }
   });
 
+  it("protection alerts never trade: monitors import no order/position mutators and make no network or signing calls", () => {
+    const files = SOURCES.filter((f) => f.startsWith(join("packages", "alerts", "src")) || f.includes(join("components", "alerts")));
+    expect(files.length).toBeGreaterThan(3);
+    for (const f of files) {
+      const src = readFileSync(f, "utf8");
+      expect(src, f).not.toMatch(/\b(spotMarketOrder|placeLimitOrder|openPerp|closePerp|openLoan|repayLoan|closeLoan|leveragedBuy|updateDemo|sendTransaction|signTransaction)\b/);
+    }
+    for (const f of files.filter((x) => x.startsWith("packages"))) expect(readFileSync(f, "utf8"), f).not.toMatch(/fetch\(|@solana\//);
+  });
+
   it("lending prepare never signs and the submit route refuses non-fork prepared transactions", () => {
     const lend = readFileSync("apps/web/src/server/lending.ts", "utf8");
     expect(lend).not.toMatch(/\.sign\(|Keypair|sendTransaction/);

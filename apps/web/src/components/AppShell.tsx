@@ -8,6 +8,7 @@ import { PRIMARY_NAV, UTILITY_NAV, MOBILE_PRIMARY } from "./nav";
 import { TopBar } from "./TopBar";
 import { CommandPalette } from "./CommandPalette";
 import { DemoPriceEngine } from "./DemoPriceEngine";
+import { AlertEngine } from "./alerts/AlertEngine";
 import { BuildBadge } from "./BuildBadge";
 import { useApp } from "@/store/app";
 
@@ -101,6 +102,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       )}
       <CommandPalette />
       <DemoPriceEngine />
+      <AlertEngine />
     </div>
   );
 }
