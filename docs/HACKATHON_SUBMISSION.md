@@ -4,7 +4,7 @@
 
 | Item | Status |
 |---|---|
-| Public working application | Not yet deployed (owner instruction) |
+| Public working application | **https://axior-app.vercel.app** |
 | Public GitHub repository | https://github.com/rishu4436/axior |
 | Reproducible setup | README.md, DEPLOYMENT.md |
 | `.env.example` without secrets | Yes |

@@ -3,6 +3,8 @@
 <p align="center"><b>One Terminal. Every Market.</b><br>Non-custodial multi-asset trading terminal on Solana: crypto, long-tail tokens and tokenized stocks, with CoinGecko market intelligence and Jupiter routing.</p>
 
 > Built for the Superteam **Long Tail** hackathon (Trading & Financial Markets, CoinGecko + Solana).
+> **Live app:** [https://axior-app.vercel.app](https://axior-app.vercel.app)
+>
 > **Safety:** this build never signs or broadcasts transactions. Live mode = real quotes + mainnet simulation only.
 
 ![Trade terminal, live quote](docs/screenshots/desktop-1440-trade-live-quote.png)

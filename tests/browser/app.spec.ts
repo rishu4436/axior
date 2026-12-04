@@ -42,7 +42,7 @@ test("trade terminal: demo spot market buy creates fill + ledger entries", async
   await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible();
   await page.getByPlaceholder("0.0").fill("2");
   await page.getByRole("button", { name: /^Buy SOL · Demo$/ }).click();
-  await expect(page.getByRole("status")).toContainText("Demo buy filled");
+  await expect(page.getByRole("status").filter({ hasText: "Demo buy filled" })).toBeVisible();
   await page.getByRole("tab", { name: /Fills/ }).click();
   await expect(page.locator("td", { hasText: "coingecko:simple/price" }).first()).toBeVisible();
   await page.getByRole("tab", { name: /Ledger/ }).click();
@@ -59,7 +59,7 @@ test("trade terminal: demo limit order rests as open order", async ({ page }) =>
   await page.getByLabel("Limit price (USDC)").fill("1");
   await page.getByPlaceholder("0.0").fill("1");
   await page.getByRole("button", { name: /Place limit SOL/ }).click();
-  await expect(page.getByRole("status")).toContainText("Demo limit buy placed");
+  await expect(page.getByRole("status").filter({ hasText: "Demo limit buy placed" })).toBeVisible();
   await page.getByRole("tab", { name: /Open orders/ }).click();
   await expect(page.getByRole("button", { name: "Cancel" }).first()).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).first().click();
@@ -72,7 +72,7 @@ test("trade terminal: demo perp opens with liquidation estimate and chart lines"
   await page.getByLabel("Collateral (USDC)").fill("500");
   await expect(page.getByText("Est. liquidation").locator("..").getByText(/\$\d/)).toBeVisible();
   await page.getByRole("button", { name: /Long SOL-PERP · Demo/ }).click();
-  await expect(page.getByRole("status")).toContainText("Demo long opened");
+  await expect(page.getByRole("status").filter({ hasText: "Demo long opened" })).toBeVisible();
   await page.getByRole("tab", { name: /Positions/ }).click();
   await expect(page.getByText("SOL-PERP").first()).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/desktop-1440-trade-perp.png` });

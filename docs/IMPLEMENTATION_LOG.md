@@ -13,7 +13,9 @@ All times are IST (UTC+5:30). All work was done during the Long Tail competition
 | 14:02 | f702715 | Web app (Next.js 16): shell (rail, top bar, ⌘K palette, Demo/Live switch, mobile nav), Markets (8 tabs), trading terminal (lightweight-charts, indicators, fill markers, TP/SL/entry lines, demo spot market/limit, demo SOL perps, live Jupiter quote with true-cost breakdown, prepare + inspect + mainnet simulate), RWA, Portfolio, Funding, Status, Settings, honest roadmap pages |
 | 14:13 | 38bfed9 | Playwright browser tests and screenshots. Fixes found by live testing: keyless onchain pools return 401 when `include` is passed (now omitted keyless); a transient keyless 401 is retried once and restrictions last 5 min, not 30; the command palette has dialog semantics and closes on Escape; mobile terminal layout no longer overlaps |
 | 14:18 | 9072fee | Security test suite, CI workflow, documentation set |
-| 14:40 | (this commit) | CoinGecko **Pro** key configured in gitignored `apps/web/.env.local` (value never committed). `/ping` status codes: demo-header/public 400, pro-header/pro-base 200. Megafilter and onchain `include=` unlocked (both 200, 20 pools + 28 included). Long-tail tab gains a Megafilter source (default). Token info also 200; not yet a product surface. Docs and capability matrix updated. No Vercel deploy. |
+| 14:40 | f3d12ff | CoinGecko **Pro** key configured in gitignored `apps/web/.env.local` (value never committed). `/ping` status codes: demo-header/public 400, pro-header/pro-base 200. Megafilter and onchain `include=` unlocked (both 200, 20 pools + 28 included). Long-tail tab gains a Megafilter source (default). Token info also 200; not yet a product surface. Docs and capability matrix updated. No Vercel deploy. |
+
+| 15:15 | (this commit) | Deployed to Vercel production as project `axior`. `axior.vercel.app` was taken; public alias is **https://axior-app.vercel.app**. Deployment Protection disabled. Pro key set as a Production Secret (stdin, never committed). Live health/markets/megafilter/Jupiter quote verified; Playwright 25/25 against the production URL. |
 
 ### Decisions
 
