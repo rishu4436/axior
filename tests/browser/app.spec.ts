@@ -195,6 +195,7 @@ test("protection: a 20× demo perp raises a deterministic liquidation alert in t
   await page.getByRole("radio", { name: "Perp (sim)" }).click();
   await page.locator('input[type="range"]').first().fill("20");
   await page.getByLabel("Collateral (USDC)").fill("200");
+  await expect(page.getByText("Est. liquidation").locator("..").getByText(/\$\d/)).toBeVisible();
   await page.getByRole("button", { name: /Long SOL-PERP · Demo/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Demo long opened" })).toBeVisible();
   await page.getByTestId("alerts-bell").click();

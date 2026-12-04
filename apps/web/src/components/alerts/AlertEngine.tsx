@@ -51,6 +51,7 @@ export function AlertEngine() {
 
   useEffect(() => {
     const run = () => {
+      if (!prices.data) return; // no evaluation before the first price load: avoids a spurious stale-data raise/resolve at startup
       const st = useAlerts.getState();
       const now = Date.now();
       const marks: Record<string, Mark | undefined> = {};
