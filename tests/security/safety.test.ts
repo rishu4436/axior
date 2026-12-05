@@ -123,6 +123,8 @@ describe("secret hygiene", () => {
     const client = SOURCES.filter((f) => f.startsWith("apps/web/src") && readFileSync(f, "utf8").startsWith('"use client"'));
     const leaks = client.filter((f) => /process\.env\.(?!NEXT_PUBLIC_)/.test(readFileSync(f, "utf8")));
     expect(leaks).toEqual([]);
+    const allClient = client.map((f) => readFileSync(f, "utf8")).join("\n");
+    expect(allClient).not.toMatch(/PYTH_HERMES_API_KEY/);
   });
 
   it("no provider API key literals are committed", () => {

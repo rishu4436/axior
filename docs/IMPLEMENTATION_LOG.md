@@ -49,6 +49,7 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 | 17:50 | cfac854 | §9 Strategy Lab: `@axior/strategy`, CoinGecko daily history route, builder, replay, report, confirm-to-run demo execution |
 | 18:05 | de35911 | §10 Protection: `@axior/alerts`, bell, Protection center, channel interface |
 | 18:30 | (wrap-up) | §11 merge gating docs, §12 responsive checks, §13 full runs: 184 unit, 33 browser, 4 fork |
+| 12:40 | (this commit) | RWA premium via Pyth Hermes: Bearer auth, confidence and freshness gates, MARKET_CLOSED labelling, CoinGecko token leg, entitlement retry so one unentitled feed cannot 403 the batch. Live: TSLA $405.3150 and QQQ $647.6934 at 06:29:59 IST on 2026-12-05 (Saturday, stale — premium withheld). Key not entitled to NVDA/AAPL/SPY/GOOGL/MSFT/COIN or the xStock crypto feeds |
 
 ### Decisions (milestone 2)
 
@@ -57,5 +58,5 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 - **Jupiter Lend borrow via the SDK on the target cluster**: the hosted operate API reads mainnet, so it cannot build follow-ups for positions created on a fork.
 - **Kamino read-only**: its instruction API includes a user lookup-table instruction the inspection policy does not yet allow.
 - **Known flake**: a fork swap can fail simulation with Jupiter `SlippageToleranceExceeded (6001)` when the route's pools move between the mainnet quote and fork state; the inspection blocks signing, and a re-prepare succeeds.
-- **RWA reference prices**: Pyth Hermes (`/v2/updates/price/latest`) now returns 401 without a key; feed *metadata* is still public. Pyth's on-chain sponsored push accounts for US equities and xStock redemption rates exist and decode, but were last updated 83–112 days ago. The premium gate (≤ 15 min old, ≤ 5 min apart) therefore blocks, and AXIOR never falls back to a last close or to CoinGecko's tokenized aggregate.
+- **RWA reference prices**: Pyth Hermes (`/v2/updates/price/latest`) is called server-side with `Authorization: Bearer` (`PYTH_HERMES_API_KEY`, Production + Preview secrets). The key authenticates and serves live crypto (BTC, SOL) plus the entitled equity feeds TSLA, QQQ and VOO. Other Equity.US feeds and the xStock crypto/redemption feeds return `403 Not entitled`. A 403 on one id is stripped and the rest retried so the batch still returns the entitled quotes. Premium uses Hermes equity × the mint multiplier versus the CoinGecko token price, only when ≤ 15 min fresh; outside US regular hours the UI shows MARKET_CLOSED and never uses the last close. On-chain push accounts remain a stale fallback only.
 - **Shares per token from the mint**: xStocks reinvest dividends through the Token-2022 ScaledUiAmount multiplier; AXIOR reads it from the mint (always current) and shows Pyth's redemption-rate feed only as a cross-check.

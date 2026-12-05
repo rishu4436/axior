@@ -11,7 +11,7 @@ export interface RwaIntelAsset {
   assetId: string; symbol: string; mint: string; underlying: string | null;
   issuer: { brand: string; legalName: string; jurisdiction: string; regulator: string; instrument: string; holderRights: string; distribution: string; ownership: string; sources: { label: string; url: string }[] } | null;
   onChain: { supplyUi: number | null; multiplier: number | null; pendingMultiplier: { value: number; effectiveAt: number } | null; mintAuthority: string | null; freezeAuthority: string | null; permanentDelegate: string | null; paused: boolean | null; transferHook: string | null; extensions: string[]; metadataName: string | null } | null;
-  reference: { underlying: { price: number; publishTime: number } | null; sharesPerToken: { value: number; publishTime: number } | null; tokenPrice: { price: number; publishTime: number; source: string } | null; multiplierCheck: { onChain: number; oracle: number; diffBps: number } | null; status: "AVAILABLE" | "BLOCKED"; premiumPct: string | null; referencePerToken: string | null; reason: string | null; source: string };
+  reference: { underlying: { price: number; publishTime: number; source?: string; confBps?: number | null } | null; sharesPerToken: { value: number; publishTime: number } | null; tokenPrice: { price: number; publishTime: number; source: string } | null; multiplierCheck: { onChain: number; oracle: number; diffBps: number } | null; status: "AVAILABLE" | "BLOCKED"; premiumPct: string | null; referencePerToken: string | null; reason: string | null; source: string; sessionOpen?: boolean };
   collateral: { venue: "jupiter-lend" | "kamino"; marketId: string; debt: string; maxLtv: number; liquidationThreshold: number | null; borrowRate: number | null; rateKind: "APR" | "APY" }[];
 }
 
@@ -30,12 +30,13 @@ export function RwaInstrumentIntel({ intel, loading }: { intel: RwaIntelAsset | 
   return (
     <div className="space-y-2" data-testid={`rwa-intel-${intel.assetId}`}>
       <div className="rounded-md bg-bg p-2.5">
-        <div className="flex items-center justify-between py-0.5"><span className="text-fg-3">Premium / discount</span>{r.status === "AVAILABLE" ? <span className={`num font-medium ${Number(r.premiumPct) >= 0 ? "text-pos" : "text-neg"}`}>{Number(r.premiumPct) >= 0 ? "+" : ""}{Number(r.premiumPct).toFixed(2)}%</span> : <StatusBadge status="BLOCKED_EXTERNAL_DEPENDENCY" />}</div>
+        <div className="flex items-center justify-between py-0.5"><span className="text-fg-3">Premium / discount</span>{r.status === "AVAILABLE" ? <span className={`num font-medium ${Number(r.premiumPct) >= 0 ? "text-pos" : "text-neg"}`} data-testid="premium-value">{Number(r.premiumPct) >= 0 ? "+" : ""}{Number(r.premiumPct).toFixed(2)}%</span> : r.reason?.startsWith("MARKET_CLOSED") ? <Badge tone="warn">Market closed</Badge> : r.reason?.startsWith("NOT_ENTITLED") ? <Badge tone="warn">Feed not entitled</Badge> : <StatusBadge status="BLOCKED_EXTERNAL_DEPENDENCY" />}</div>
         {r.status === "AVAILABLE" && <R k="Reference per token" v={fmtUsd(Number(r.referencePerToken))} />}
-        <R k="Underlying (Pyth equity)" v={r.underlying ? `${fmtUsd(r.underlying.price)} · ${age(r.underlying.publishTime)}` : "No feed"} />
-        <R k="Token price (Pyth)" v={r.tokenPrice ? `${fmtUsd(r.tokenPrice.price)} · ${age(r.tokenPrice.publishTime)}` : "No feed"} />
+        <R k="Underlying (Pyth equity)" v={r.underlying ? `${fmtUsd(r.underlying.price)}${r.underlying.confBps != null ? ` ±${r.underlying.confBps} bps` : ""} · ${age(r.underlying.publishTime)}` : "No feed"} title={r.underlying?.source} />
+        <R k="Token price" v={r.tokenPrice ? `${fmtUsd(r.tokenPrice.price)} · ${age(r.tokenPrice.publishTime)}` : "No feed"} title={r.tokenPrice?.source} />
         <R k="Shares per token (mint)" v={oc?.multiplier != null ? oc.multiplier.toFixed(6) : "—"} title="Token-2022 ScaledUiAmount multiplier read from the mint" />
         {r.multiplierCheck && <R k="Oracle ratio cross-check" v={`${r.multiplierCheck.oracle.toFixed(6)} (${r.multiplierCheck.diffBps} bps${r.sharesPerToken ? `, ${age(r.sharesPerToken.publishTime)}` : ""})`} />}
+        <p className="mt-1 text-[11px] text-fg-3">{r.source}{r.sessionOpen === false ? " · US regular session closed" : r.sessionOpen ? " · US regular session open" : ""}</p>
         {r.reason && <p className="mt-1 text-[11px] text-fg-3" data-testid="premium-reason">Not shown: {r.reason}. A premium needs a fresh underlying price; the last close is never used.</p>}
       </div>
       <div className="rounded-md border border-line p-2.5">
