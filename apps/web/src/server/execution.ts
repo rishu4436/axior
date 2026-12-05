@@ -8,6 +8,7 @@ import {
 import { requireVerifiedMint } from "@axior/asset-registry";
 import { ctx } from "./context";
 import { jupiterBuild } from "./jupiter";
+import { evaluatePrepared, type QaPrepared } from "./qa/service";
 
 export type ExecTarget = "mainnet" | "fork";
 
@@ -26,6 +27,8 @@ export interface PreparedExecution {
   /** Output delta the simulation predicts for the wallet's output token account. */
   simulatedOutAtomic: string | null;
   policy: { canSign: boolean; reasons: string[] };
+  /** Restricted mainnet QA evaluation (mainnet target only). Absent for fork. */
+  qa?: QaPrepared;
   preparedAt: number;
   expiresAt: number;
 }
@@ -88,7 +91,13 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
   if (!inspection.ok) reasons.push(...inspection.findings.filter((f) => f.severity === "block").map((f) => f.message));
   if (!sim.ok) reasons.push(`Simulation failed: ${JSON.stringify(sim.err)}`);
   if (sim.ok && outDiff !== null && BigInt(outDiff) < BigInt(build.otherAmountThreshold)) reasons.push(`Simulated output ${outDiff} is below the minimum ${build.otherAmountThreshold}`);
-  if (req.target === "mainnet") reasons.push("Mainnet signing and broadcast are disabled in this build (security release gate). Use the local fork target to execute.");
+  // Mainnet is simulate-only unless the restricted QA gate (default OFF, never on public production) is enabled and
+  // evaluates this exact transaction as eligible. Evaluation only; nothing is reserved or signed here.
+  let qa: QaPrepared | undefined;
+  if (req.target === "mainnet") {
+    qa = await evaluatePrepared({ wallet: req.wallet, diffs: sim.diffs, simulatedOk: inspection.ok && sim.ok });
+    if (!qa.eligible) reasons.push(qa.enabled ? `Mainnet QA gate: ${qa.reasons.join("; ")}` : "Mainnet signing and broadcast are disabled in this build (security release gate). Use the local fork target to execute.");
+  }
   const now = Date.now();
   const p: PreparedExecution = {
     id: randomUUID(),
@@ -104,6 +113,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
     simulation: { ok: sim.ok, err: sim.err, unitsConsumed: sim.unitsConsumed, slot: sim.slot, diffs: sim.diffs, logsTail: sim.logs.slice(-8) },
     simulatedOutAtomic: outDiff,
     policy: { canSign: reasons.length === 0, reasons },
+    qa,
     preparedAt: now,
     expiresAt: now + PREPARED_TTL_MS,
   };

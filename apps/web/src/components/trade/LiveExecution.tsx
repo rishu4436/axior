@@ -10,6 +10,7 @@ import { api, ApiError } from "@/lib/api";
 import { shortAddr } from "@/lib/format";
 import { useApp, type StoredReceipt } from "@/store/app";
 import { Badge, Segmented } from "@/components/ui";
+import { QaMainnet, type QaPreparedInfo } from "./QaMainnet";
 
 type Target = "mainnet" | "fork";
 interface Targets { mainnet: { simulate: boolean; sign: boolean; reason: string }; fork: { available: boolean; reason: string; slot?: number } }
@@ -35,6 +36,7 @@ interface Prepared {
   simulation: { ok: boolean; err: unknown; unitsConsumed: number | null; slot: number | null; diffs: { account: string; kind: string; mint?: string; delta: string; before: string; after: string }[]; logsTail: string[] };
   simulatedOutAtomic: string | null;
   policy: { canSign: boolean; reasons: string[] };
+  qa?: QaPreparedInfo;
   expiresAt: number;
 }
 interface Receipt extends Omit<StoredReceipt, "inputSymbol" | "outputSymbol" | "inputDecimals" | "outputDecimals"> { err: unknown }
@@ -191,7 +193,8 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
         </div>
       )}
 
-      {target === "mainnet" && (
+      {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
+      {target === "mainnet" && !p?.qa?.enabled && (
         <button disabled className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3" title="Mainnet broadcast is disabled in this build">
           <Lock size={13} /> Mainnet signing & broadcast disabled in this build
         </button>
