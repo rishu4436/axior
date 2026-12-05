@@ -27,7 +27,9 @@ describe("env validation", () => {
     expect(() => loadServerEnv({ DEFAULT_TRADING_MODE: "yolo" })).toThrow();
   });
   it("public flags never contain secrets", () => {
-    const flags = publicFlags(loadServerEnv({ COINGECKO_API_KEY: "SECRET123", JUPITER_API_KEY: "SECRET456" }));
+    const flags = publicFlags(loadServerEnv({ COINGECKO_API_KEY: "SECRET123", JUPITER_API_KEY: "SECRET456", PYTH_HERMES_API_KEY: "SECRET789" }));
     expect(JSON.stringify(flags)).not.toMatch(/SECRET/);
+    expect(flags.pythHermesConfigured).toBe(true);
+    expect(publicFlags(loadServerEnv({})).pythHermesConfigured).toBe(false);
   });
 });

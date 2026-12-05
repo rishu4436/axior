@@ -1,9 +1,10 @@
 import "server-only";
 import { ISSUERS, PYTH_FEEDS_GENERATED_AT, pythFeedsFor, verifiedAssets, type IssuerProfile } from "@axior/asset-registry";
-import { Dec, assessTrackerPremium } from "@axior/financial-engine";
-import { decodeMint, decodePriceUpdateV2, getMultipleAccounts, type MintInfo, type PythPrice } from "@axior/solana";
+import { Dec } from "@axior/financial-engine";
+import { decodeMint, decodePriceUpdateV2, fetchHermesLatest, getMultipleAccounts, HermesError, type HermesPrice, type MintInfo, type PythPrice } from "@axior/solana";
 import { ctx } from "./context";
 import { getLendingMarkets } from "./lending";
+import { buildReference, hermesQuote, pickQuote, type Quote, type ReferenceView } from "./rwa-reference";
 
 export interface RwaCollateral { venue: "jupiter-lend" | "kamino"; marketId: string; debt: string; maxLtv: number; liquidationThreshold: number | null; borrowRate: number | null; rateKind: "APR" | "APY"; borrowableAtomic: string | null; debtDecimals: number | null }
 export interface RwaIntel {
@@ -13,32 +14,38 @@ export interface RwaIntel {
   underlying: string | null;
   issuer: IssuerProfile | null;
   onChain: { supplyUi: number | null; decimals: number; multiplier: number | null; pendingMultiplier: { value: number; effectiveAt: number } | null; mintAuthority: string | null; freezeAuthority: string | null; permanentDelegate: string | null; paused: boolean | null; transferHook: string | null; extensions: string[]; metadataName: string | null; metadataUri: string | null } | null;
-  reference: {
-    source: string;
-    underlying: { price: number; publishTime: number; account: string } | null;
-    sharesPerToken: { value: number; publishTime: number; account: string } | null;
-    tokenPrice: { price: number; publishTime: number; source: string } | null;
-    multiplierCheck: { onChain: number; oracle: number; diffBps: number } | null;
-    status: "AVAILABLE" | "BLOCKED";
-    premiumPct: string | null;
-    referencePerToken: string | null;
-    reason: string | null;
-  };
+  reference: ReferenceView;
   collateral: RwaCollateral[];
 }
 
-const g = globalThis as unknown as { __axiorRwaIntel?: { at: number; data: { assets: RwaIntel[]; fetchedAt: number; feedsGeneratedAt: string } } };
-const MAX_AGE_MS = 15 * 60_000;
-const MAX_GAP_MS = 5 * 60_000;
+const g = globalThis as unknown as { __axiorRwaIntel?: { at: number; data: { assets: RwaIntel[]; fetchedAt: number; feedsGeneratedAt: string; hermes: { configured: boolean; ok: boolean; error: string | null } } } };
+
+function onChainQuote(p: PythPrice | null, label: string, account: string): Quote | null {
+  if (!p || !(p.price > 0) || !p.publishTime) return null;
+  return { price: Dec.from(p.price.toFixed(8)), timestamp: p.publishTime * 1000, source: label, account, confBps: p.price > 0 ? Math.ceil((p.conf / p.price) * 10_000) : undefined };
+}
 
 export async function getRwaIntelligence() {
   if (g.__axiorRwaIntel && Date.now() - g.__axiorRwaIntel.at < 60_000) return g.__axiorRwaIntel.data;
   const xs = verifiedAssets().filter((a) => a.categories.includes("TOKENIZED_SECURITY"));
   const rpc = ctx().rpcUrl;
+  const hermesKey = ctx().env.PYTH_HERMES_API_KEY;
   const feeds = xs.map((a) => pythFeedsFor(a.id));
   const feedAccounts = feeds.flatMap((f) => [f?.equity?.account, f?.redemptionRate?.account, f?.tokenUsd?.account]);
   const keys = [...xs.map((a) => a.mint), ...feedAccounts.filter((x): x is string => !!x)];
-  const [accs, lending] = await Promise.all([getMultipleAccounts(rpc, keys), getLendingMarkets().catch(() => null)]);
+  const cgIds = xs.map((a) => a.coingeckoId).filter((id): id is string => !!id);
+
+  const hermesIds = [...new Set(feeds.flatMap((f) => [f?.equity?.id, f?.redemptionRate?.id, f?.tokenUsd?.id]).filter((id): id is string => !!id))];
+  const [accs, lending, hermesResult, cgResult] = await Promise.all([
+    getMultipleAccounts(rpc, keys),
+    getLendingMarkets().catch(() => null),
+    hermesKey
+      ? fetchHermesLatest(hermesIds, hermesKey).then((r) => ({ ok: true as const, ...r, error: null })).catch((e) => ({ ok: false as const, prices: new Map<string, HermesPrice>(), fetchedAt: Date.now(), notEntitled: [] as string[], error: e instanceof HermesError ? e.message : "Hermes request failed" }))
+      : Promise.resolve({ ok: false as const, prices: new Map<string, HermesPrice>(), fetchedAt: Date.now(), notEntitled: [] as string[], error: null }),
+    cgIds.length
+      ? ctx().cg.simplePrice(cgIds).then((env) => env).catch(() => null)
+      : Promise.resolve(null),
+  ]);
   const byKey = new Map(keys.map((k, i) => [k, accs[i]]));
   const now = Date.now();
   const readPyth = (acct?: string): PythPrice | null => {
@@ -46,21 +53,41 @@ export async function getRwaIntelligence() {
     if (!a) return null;
     try { return decodePriceUpdateV2(a.owner, a.data); } catch { return null; }
   };
+  const hermesOf = (id?: string) => (id ? hermesResult.prices.get(id.replace(/^0x/, "").toLowerCase()) : undefined);
+
   const assets: RwaIntel[] = xs.map((a, i) => {
     const m = byKey.get(a.mint);
     let mint: MintInfo | null = null;
     try { mint = m ? decodeMint(m.data) : null; } catch { mint = null; }
     const f = feeds[i];
-    const eq = readPyth(f?.equity?.account), rr = readPyth(f?.redemptionRate?.account), tok = readPyth(f?.tokenUsd?.account);
+    const eqChain = readPyth(f?.equity?.account);
+    const rrChain = readPyth(f?.redemptionRate?.account);
+    const tokChain = readPyth(f?.tokenUsd?.account);
+    const eqHermes = hermesQuote(hermesOf(f?.equity?.id), `Pyth Hermes ${f?.equity?.symbol ?? "equity"}`);
+    const tokHermes = hermesQuote(hermesOf(f?.tokenUsd?.id), `Pyth Hermes ${f?.tokenUsd?.symbol ?? "token"}`);
+    const rrHermes = hermesOf(f?.redemptionRate?.id);
+    const cgId = a.coingeckoId;
+    const cgRow = cgId && cgResult?.data ? cgResult.data[cgId] : undefined;
+    const cgToken: Quote | null = cgRow && typeof cgRow.usd === "number" && cgRow.usd > 0 && typeof cgRow.last_updated_at === "number"
+      ? { price: Dec.fromNumberUnsafe(cgRow.usd), timestamp: cgRow.last_updated_at * 1000, source: "coingecko:simple/price" }
+      : null;
+    const equity = pickQuote(eqHermes, onChainQuote(eqChain, `Pyth on-chain ${f?.equity?.symbol ?? "equity"}`, f?.equity?.account ?? ""));
+    const token = pickQuote(cgToken, tokHermes, onChainQuote(tokChain, `Pyth on-chain ${f?.tokenUsd?.symbol ?? "token"}`, f?.tokenUsd?.account ?? ""));
     const mult = mint?.scaledUiAmount?.multiplier ?? null;
-    // Shares per token: the mint's own ScaledUiAmount multiplier is authoritative and always current (it is mint state).
-    // The Pyth redemption-rate feed is shown as a cross-check only.
     const spt = mult != null ? { value: Dec.from(mult.toFixed(12)), timestamp: now } : null;
-    const assess = assessTrackerPremium({
+    const rrPrice = rrHermes && Number(rrHermes.price) > 0 ? { value: Number(rrHermes.price), publishTime: rrHermes.publishTime, account: `hermes:${f?.redemptionRate?.symbol}` }
+      : rrChain ? { value: rrChain.price, publishTime: rrChain.publishTime * 1000, account: f!.redemptionRate!.account } : null;
+    const reference = buildReference({
       underlyingId: a.underlying ?? "",
-      token: tok ? { price: Dec.from(tok.price.toFixed(8)), timestamp: tok.publishTime * 1000 } : null,
-      underlying: eq ? { price: Dec.from(eq.price.toFixed(8)), timestamp: eq.publishTime * 1000, underlyingId: a.underlying ?? "" } : null,
-      sharesPerToken: spt, now, maxAgeMs: MAX_AGE_MS, maxGapMs: MAX_GAP_MS,
+      now,
+      hermesConfigured: Boolean(hermesKey),
+      hermesError: hermesResult.error,
+      hermesNotEntitled: Boolean(f?.equity?.id && hermesResult.notEntitled.includes(f.equity.id.replace(/^0x/, "").toLowerCase())),
+      equity,
+      token,
+      shares: spt,
+      redemption: rrPrice,
+      equityAccount: f?.equity?.account,
     });
     const collateral: RwaCollateral[] = (lending?.borrow ?? []).filter((b) => b.collateral.mint === a.mint).map((b) => ({ venue: b.venue, marketId: b.id, debt: b.debt.symbol, maxLtv: b.maxLtv, liquidationThreshold: b.liquidationThreshold, borrowRate: b.borrowRate, rateKind: b.rateKind, borrowableAtomic: b.borrowableAtomic, debtDecimals: b.debt.decimals }));
     return {
@@ -72,21 +99,14 @@ export async function getRwaIntelligence() {
         mintAuthority: mint.mintAuthority, freezeAuthority: mint.freezeAuthority, permanentDelegate: mint.permanentDelegate, paused: mint.pausable?.paused ?? null,
         transferHook: mint.transferHookProgram, extensions: mint.extensions, metadataName: mint.metadata?.name ?? null, metadataUri: mint.metadata?.uri ?? null,
       } : null,
-      reference: {
-        source: "Pyth (on-chain push accounts, Solana mainnet)",
-        underlying: eq ? { price: eq.price, publishTime: eq.publishTime * 1000, account: f!.equity!.account } : null,
-        sharesPerToken: rr ? { value: rr.price, publishTime: rr.publishTime * 1000, account: f!.redemptionRate!.account } : null,
-        tokenPrice: tok ? { price: tok.price, publishTime: tok.publishTime * 1000, source: `Pyth ${f!.tokenUsd!.symbol}` } : null,
-        multiplierCheck: mult != null && rr ? { onChain: mult, oracle: rr.price, diffBps: Math.round(((rr.price - mult) / mult) * 10_000) } : null,
-        status: assess.ok ? "AVAILABLE" : "BLOCKED",
-        premiumPct: assess.ok ? assess.premiumPct.toString(4) : null,
-        referencePerToken: assess.ok ? assess.referencePerToken.toString(4) : null,
-        reason: assess.ok ? null : `${assess.reason}: ${assess.detail}`,
-      },
+      reference,
       collateral,
     };
   });
-  const data = { assets, fetchedAt: now, feedsGeneratedAt: PYTH_FEEDS_GENERATED_AT };
+  const data = {
+    assets, fetchedAt: now, feedsGeneratedAt: PYTH_FEEDS_GENERATED_AT,
+    hermes: { configured: Boolean(hermesKey), ok: hermesResult.ok, error: hermesResult.error, notEntitledCount: hermesResult.notEntitled.length },
+  };
   g.__axiorRwaIntel = { at: now, data };
   return data;
 }

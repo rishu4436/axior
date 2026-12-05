@@ -32,6 +32,7 @@ export const serverEnvSchema = z.object({
   COINGECKO_RATE_LIMIT_PER_MIN: optionalInt,
   COINGECKO_MONTHLY_CREDIT_BUDGET: optionalInt,
   JUPITER_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  PYTH_HERMES_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
   DATABASE_URL: optionalUrl,
   REDIS_URL: optionalUrl,
   DEFAULT_DEMO_BALANCE: z
@@ -105,6 +106,7 @@ export function publicFlags(env: ServerEnv) {
     broadcastEnabled: env.MAINNET_BROADCAST_ENABLED,
     coingeckoPlan: resolveCoinGecko(env).plan,
     jupiterKeyConfigured: Boolean(env.JUPITER_API_KEY),
+    pythHermesConfigured: Boolean(env.PYTH_HERMES_API_KEY),
     customRpcConfigured: Boolean(env.SOLANA_MAINNET_RPC_URL),
     defaultDemoBalance: env.DEFAULT_DEMO_BALANCE,
     forkExecutionConfigured: Boolean(env.FORK_RPC_URL),

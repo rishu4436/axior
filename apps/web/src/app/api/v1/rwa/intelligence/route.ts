@@ -12,10 +12,15 @@ export async function GET() {
       ok: true,
       data: d,
       meta: {
-        source: "solana-rpc (Token-2022 mints, Pyth push accounts) + jupiter-lend + kamino",
+        source: d.hermes.configured ? "pyth-hermes + coingecko:simple/price + solana-rpc (Token-2022 mints) + jupiter-lend + kamino" : "solana-rpc (Token-2022 mints, Pyth push accounts) + jupiter-lend + kamino",
         fetchedAt: d.fetchedAt,
-        freshnessPolicy: "server cache 60 s; premium only when underlying, ratio and token price are each ≤ 15 min old and within 5 min of each other",
-        notes: ["Pyth Hermes now returns 401 without an API key; AXIOR reads Pyth's public on-chain push accounts instead. When those accounts are not being updated, the premium stays BLOCKED."],
+        hermes: d.hermes,
+        freshnessPolicy: "server cache 60 s; premium only when the Pyth equity reference, mint shares-per-token and the token price are each ≤ 15 min old and within 5 min of each other. Equity quotes older than that outside US regular hours are labelled MARKET_CLOSED; the last close is never used.",
+        notes: [
+          "Preferred reference: Pyth Hermes Equity.US.<T>/USD (Authorization: Bearer, server-side) × the mint ScaledUiAmount multiplier.",
+          "Preferred token price: CoinGecko simple/price of the Solana xStock, falling back to Hermes Crypto.<T>X/USD, then the on-chain push account.",
+          "Without a Hermes key, or when the equity feed is stale/wide-confidence, the premium stays BLOCKED rather than fabricated.",
+        ],
       },
     }, { headers: { "cache-control": "public, s-maxage=30, stale-while-revalidate=60" } });
   } catch (e) {

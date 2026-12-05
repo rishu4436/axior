@@ -234,7 +234,7 @@ test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs l
   expect(errors).toEqual([]);
 });
 
-test("rwa: issuer, on-chain controls, collateral eligibility; premium stays blocked without a fresh reference", async ({ page }) => {
+test("rwa: issuer, on-chain controls, collateral eligibility; premium is shown when the Pyth reference is fresh, otherwise an explicit STALE/MISSING/MARKET_CLOSED reason", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/rwa");
   await expect(page.getByTestId("rwa-table")).toContainText("LTV");
@@ -244,7 +244,8 @@ test("rwa: issuer, on-chain controls, collateral eligibility; premium stays bloc
   await expect(intel.getByTestId("rwa-collateral")).toContainText("Jupiter Lend");
   // Either a premium (fresh reference during US hours) or an explicit blocked reason, never a silent number.
   const blocked = await intel.getByTestId("premium-reason").count();
-  if (blocked) await expect(intel.getByTestId("premium-reason")).toContainText(/STALE|MISSING/);
+  if (blocked) await expect(intel.getByTestId("premium-reason")).toContainText(/STALE|MISSING|MARKET_CLOSED|NOT_ENTITLED/);
+  else await expect(intel.getByTestId("premium-value")).toHaveText(/^[+-]?\d/);
   await intel.getByText("On-chain controls (Token-2022)").click();
   await expect(intel).toContainText("Permanent delegate");
   await intel.getByText(/Issuer: Backed Assets \(JE\) Limited/).click();

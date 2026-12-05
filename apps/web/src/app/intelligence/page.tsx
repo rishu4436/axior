@@ -13,7 +13,7 @@ export default function Page() {
         items={[
           { name: "Position protection and alerts", status: "VERIFIED_PAPER", note: "Deterministic monitors (liquidation distance and health, borrow cost, financing changes, collateral drop, RWA controls, corporate actions, reference, market hours, stale data) over demo positions, loans and in-scope assets. Unit- and browser-tested. Never trades." },
           { name: "True Cost Engine V2 (spot / Jupiter Lend / Jupiter Perps)", status: "READ_ONLY", note: "Live inputs; 1/7/30/90-day projections; estimates kept separate from actuals (Funding, Portfolio, terminal)." },
-          { name: "RWA premium/discount engine", status: "BLOCKED_EXTERNAL_DEPENDENCY", note: "Formula and freshness gate tested; Pyth reference prices are stale on-chain and Hermes needs a key." },
+          { name: "RWA premium/discount engine", status: "READ_ONLY", note: "Live Hermes equity quotes for TSLAx and QQQx; premium withheld outside US regular hours (MARKET_CLOSED). Other registry xStocks stay blocked: the current key is not entitled to those equity feeds." },
           { name: "Position refinancing check", status: "READ_ONLY", note: "Spec §16 benefit over live spot / Jupiter Lend / Jupiter Perps costs. Estimate only, never auto-migrates." },
           { name: "Execution-quality receipts", status: "VERIFIED_FORK", note: "Quoted vs actual vs minimum out reconciled for fork swaps; no mainnet settlement." },
           { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Optional by design. No model provider is configured, and every number comes from deterministic code." },
