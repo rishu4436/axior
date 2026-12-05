@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAlerts } from "@/store/alerts";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { AssetRecord } from "@axior/asset-registry";
@@ -10,8 +11,8 @@ import { RwaInstrumentIntel, useRwaIntel } from "@/components/RwaIntel";
 import { FindingCard } from "./FindingCard";
 import type { Finding } from "./types";
 
-type Tab = "overview" | "fundamentals" | "technicals" | "onchain" | "holders" | "derivatives" | "risk" | "venues";
-const LABEL: Record<Tab, string> = { overview: "Overview", fundamentals: "Fundamentals", technicals: "Technicals", onchain: "On-chain", holders: "Holders & smart money", derivatives: "Derivatives", risk: "Risk", venues: "Venues" };
+type Tab = "overview" | "fundamentals" | "technicals" | "onchain" | "holders" | "derivatives" | "risk" | "venues" | "news";
+const LABEL: Record<Tab, string> = { overview: "Overview", fundamentals: "Fundamentals", technicals: "Technicals", onchain: "On-chain", holders: "Holders & smart money", derivatives: "Derivatives", risk: "Risk", venues: "Venues", news: "News" };
 interface TabData { asset: AssetRecord; category: "stablecoin" | "tokenized_equity" | "crypto"; tabs: Tab[]; tab: Tab; findings: Finding[]; generatedAt: string }
 
 const CAT_LABEL = { stablecoin: "Stablecoin", tokenized_equity: "Tokenized equity", crypto: "Crypto" } as const;
@@ -19,6 +20,7 @@ const NOTE: Partial<Record<Tab, string>> = {
   holders: "Large holders, holder-count history and, where CoinGecko covers the token, top traders. Unlabelled wallets are unknown entities. Nothing here is a trading signal.",
   onchain: "Recent DEX flow from the latest trades CoinGecko returns. The wallet ranking is a recent-flow view, not a historical top-trader list.",
   derivatives: "Venue-specific: cross-venue funding is shown as reported (intervals differ); Hyperliquid funding is hourly and annualized only for that venue.",
+  news: "Third-party headlines and CoinGecko-written insights, attributed to their authors. AXIOR does not score sentiment or verify claims.",
   risk: "Independent on-chain facts. Issuer controls on a regulated tokenized security are expected; the same controls on a speculative token are flagged.",
 };
 
@@ -27,6 +29,8 @@ export function AssetResearch({ asset, tabs, category }: { asset: AssetRecord; t
   const [tab, setTab] = useState<Tab>("overview");
   const q = useQuery({ queryKey: ["intel-asset", asset.id, tab], queryFn: () => api<TabData>(`/api/v1/intelligence/asset/${asset.id}?tab=${tab}`), staleTime: 60_000 });
   const rwa = useRwaIntel();
+  const investigate = useAlerts((s) => s.investigate);
+  useEffect(() => { investigate(asset.id); }, [asset.id, investigate]);
   const isRwa = category === "tokenized_equity";
   const tradable = asset.id !== "usdc" && asset.id !== "usdt";
   return (

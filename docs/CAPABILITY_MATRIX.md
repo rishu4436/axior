@@ -54,6 +54,8 @@ Last updated: 2026-12-04, 16:40 IST (Asia/Calcutta). The in-app copy lives at `/
 | Intelligence | Smart money (top holders, holder growth, CoinGecko top traders, recent-flow wallets) | READ_ONLY | Top traders only where CoinGecko covers the token (NVDAx yes; BONK, wSOL 404 shown as not covered). Top-holder accumulation needs two stored snapshots: NOT_COLLECTED until storage exists |
 | Intelligence | Native token security (Token-2022 extensions incl. transfer fee) | READ_ONLY | Decoder tested on captured NVDAx and live PYUSD mints; regulated-issuer vs unexplained control classification tested |
 | Intelligence | Hyperliquid funding history and current funding/OI | READ_ONLY | Free public API, hourly settlement, venue-specific annualization; tested on a captured 10-day page |
+| Intelligence | Market context (global, Fear & Greed, sectors, trending, on-chain categories, movers) and per-asset news | READ_ONLY | Parsers unit-tested on live captures; all blocks AVAILABLE against CoinGecko Pro locally 2026-12-05 |
+| Intelligence | Market Radar (11 deterministic baseline rules, coverage reporting, configurable thresholds) | READ_ONLY | Rules unit-tested; live run locally 2026-12-05 (17 alerts, coverage shown). Snapshot-based rules (liquidity drop, borrow-rate change) are NOT_COLLECTED until storage is provisioned |
 | Intelligence | AI assistant | NOT_IMPLEMENTED | No model provider configured |
 | Persistence | Server-side Postgres persistence | IMPLEMENTED_UNVERIFIED | Schema and migration verified on PGlite (real Postgres in WASM). The app keeps the demo account in browser local storage |
 | Ops | CI (typecheck, tests, build, audit, gitleaks) | READ_ONLY | `.github/workflows/ci.yml` runs on every push/PR on GitHub (verify + secrets jobs green) |
