@@ -1,0 +1,45 @@
+{
+ "capturedAt": "2026-12-05T08:37:56.823Z",
+ "endpoint": "/derivatives/underlyings",
+ "data": [
+  {
+   "id": "bitcoin",
+   "symbol": "btc",
+   "name": "Bitcoin",
+   "underlying_type": "coin",
+   "current_price": 45025.03130839833,
+   "price_change_percentage_24h": -12.8035,
+   "open_interest": 34005454002.89,
+   "open_interest_change_percentage_1h": -1.47519483442062,
+   "open_interest_change_percentage_24h": -13.787317920058111,
+   "funding_rate": -0.0002463467626988313,
+   "total_volume": 2160594865017.55
+  },
+  {
+   "id": "ethereum",
+   "symbol": "eth",
+   "name": "Ethereum",
+   "underlying_type": "coin",
+   "current_price": 1408.4329387322186,
+   "price_change_percentage_24h": -9.2194,
+   "open_interest": 20558400096.08,
+   "open_interest_change_percentage_1h": -0.659955622718939,
+   "open_interest_change_percentage_24h": -9.510123640891258,
+   "funding_rate": 0.0025177096423211766,
+   "total_volume": 882070873933.59
+  },
+  {
+   "id": "solana",
+   "symbol": "sol",
+   "name": "Solana",
+   "underlying_type": "coin",
+   "current_price": 57.62361926927512,
+   "price_change_percentage_24h": -14.4967,
+   "open_interest": 3536636905.38,
+   "open_interest_change_percentage_1h": -0.48143037990230053,
+   "open_interest_change_percentage_24h": -16.532291094718165,
+   "funding_rate": -0.0014963727107905839,
+   "total_volume": 238459555008.31
+  }
+ ]
+}

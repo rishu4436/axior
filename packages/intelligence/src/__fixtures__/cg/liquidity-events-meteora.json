@@ -1,0 +1,29 @@
+{
+ "capturedAt": "2026-12-05T08:38:00.520Z",
+ "endpoint": "/onchain/networks/solana/pools/9yUAfPsPvPzTukGuGRaoth9bj81kBoowSJrhUSCMYud6/liquidity_events",
+ "data": {
+  "data": [
+   {
+    "id": "solana_477548224_2LSCALN8CgSjCb6Qruyo3qN1mFrQnPi34vC9RPrzKUCsNX3JNTCiBKSD6huqAeZ1L2ETiQLVta7Myz33XtXKxYeL_20_1796424749",
+    "type": "liquidity_event",
+    "attributes": {
+     "block_timestamp": "2026-12-04T22:52:29Z",
+     "tx_hash": "2LSCALN8CgSjCb6Qruyo3qN1mFrQnPi34vC9RPrzKUCsNX3JNTCiBKSD6huqAeZ1L2ETiQLVta7Myz33XtXKxYeL",
+     "kind": "remove",
+     "volume_in_usd": "17073.4410880944013205507556032401775010162651743034129170710824169594108734",
+     "base_token_amount": "10857684.763893",
+     "quote_token_amount": "154.123107426",
+     "block_number": 477548224,
+     "tx_from_address": "DBCgbDwGXGJ16rDn8119gpkSFv64ibTr4k2gDVVjQqzm",
+     "base_token_address": "A9wsNTmGqbiMAqkWy4ePHgZhjav5gyXCVEYdstXab2ez",
+     "quote_token_address": "So11111111111111111111111111111111111111112",
+     "base_token_price_in_usd": "0.0007823075929316342740442191807370024801622643380839953406965638",
+     "quote_token_price_in_usd": "55.665837517336981142605483828250741938600281543"
+    }
+   }
+  ],
+  "meta": {
+   "next_cursor": null
+  }
+ }
+}

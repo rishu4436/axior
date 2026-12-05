@@ -1,0 +1,86 @@
+{
+ "capturedAt": "2026-12-05T08:37:49.246Z",
+ "endpoint": "/insights",
+ "data": [
+  {
+   "title": "Tom Lee Highlights Solana's Fast Upgrade Capability Amid Encryption Concerns",
+   "description": "Tom Lee notes Solana developers are actively upgrading, showcasing crypto's faster system upgrade ability compared to traditional systems, addressing AI-related encryption fears.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-05T03:55:49.646361Z"
+  },
+  {
+   "title": "Early Solana Investor Kyle Samani Reportedly Sells $9.73 Million in SOL",
+   "description": "Forward Industries Chairman Kyle Samani, an early Solana investor, reportedly sold 157,542 SOL for approximately $9.73 million, depositing it into FalconX for USDC.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-05T03:55:49.622895Z"
+  },
+  {
+   "title": "Large SOL Transfer Detected by Whale Alert",
+   "description": "Approximately 2.25 million SOL, valued at $137 million, was transferred from an unknown wallet to a new unknown wallet, as monitored by Whale Alert.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T22:55:59.802571Z"
+  },
+  {
+   "title": "Solana Price Drops to $62",
+   "description": "Solana's price sank 13% to $62. This occurred after Coindoo's weekly read had placed SOL on a $65-$68 shelf, noting a weekly close below $65.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T20:56:51.740409Z"
+  },
+  {
+   "title": "MagicBlock Launches Onchain Game Bankroll on Solana",
+   "description": "MagicBlock introduced Bankroll, a 2-4 player onchain board game. It runs entirely on Solana, utilizing a MagicBlock Ephemeral Rollup for actions and payouts.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T18:56:17.515750Z"
+  },
+  {
+   "title": "Solana Sees Major Institutional and Financial Integrations",
+   "description": "SBI Solana Global began operations. Charles Schwab now offers spot SOL trading. Samsung, Zelle, and Visa have integrated Solana's payment rails, including USDC support.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T18:56:17.484065Z"
+  },
+  {
+   "title": "WalletConnect Integrates Solana Wallet Support",
+   "description": "WalletConnect's Agents product now supports Solana wallets, including Phantom and Solflare. Users maintain control of their keys and permissions.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T18:56:17.456473Z"
+  },
+  {
+   "title": "Tokenized stock holders on Solana soar, SOL rises 5%",
+   "description": "The number of tokenized stock holders on Solana has surged 25.3 times in one year, reaching 2.2 million. This highlights growing interest in blockchain-based equities.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T12:56:39.922931Z"
+  },
+  {
+   "title": "Solana Plans Post-Quantum Backup Keys for Wallets",
+   "description": "Solana developers aim to implement post-quantum asset protection by March 31, 2027. This allows wallets to register backup keys, preserving addresses and balances if Ed25519 is retired.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T12:56:39.891819Z"
+  },
+  {
+   "title": "Solana activates SIMD-0599 upgrade, SOL rises 5%",
+   "description": "Solana mainnet activated the SIMD-0599 upgrade at Epoch 1105, reducing validator memory usage by skipping inactive stake accounts in reward calculations. Staker rewards are unaffected.",
+   "related_coin_ids": [
+    "solana"
+   ],
+   "posted_at": "2026-12-04T12:56:39.843081Z"
+  }
+ ]
+}

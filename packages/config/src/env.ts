@@ -35,6 +35,17 @@ export const serverEnvSchema = z.object({
   PYTH_HERMES_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
   DATABASE_URL: optionalUrl,
   REDIS_URL: optionalUrl,
+  POSTGRES_URL: optionalUrl,
+  KV_REST_API_URL: optionalUrl,
+  KV_REST_API_TOKEN: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  UPSTASH_REDIS_REST_URL: optionalUrl,
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  CRON_SECRET: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  /** Optional AI interpretation (phase 5). Absent = disabled; core intelligence never depends on it. */
+  AI_PROVIDER: z.enum(["openai-compatible", ""]).optional().transform((v) => (v ? v : undefined)),
+  AI_BASE_URL: optionalUrl,
+  AI_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  AI_MODEL: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
   DEFAULT_DEMO_BALANCE: z
     .string()
     .optional()

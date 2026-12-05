@@ -1,0 +1,17 @@
+{
+ "capturedAt": "2026-12-05T08:37:48.107Z",
+ "endpoint": "/coins/solana/supply_breakdown",
+ "data": {
+  "id": "solana",
+  "supply_data": {
+   "total_supply": 638710278.292912,
+   "circulating_supply": 593002395.4184307,
+   "outstanding_supply": 0,
+   "non_circulating_supply": null,
+   "last_updated": "2026-12-05T08:36:40.000Z"
+  },
+  "non_circulating_wallets": [],
+  "symbol": "sol",
+  "name": "Solana"
+ }
+}

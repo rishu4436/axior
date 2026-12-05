@@ -1,0 +1,134 @@
+{
+ "capturedAt": "2026-12-05T08:37:56.028Z",
+ "endpoint": "/onchain/pools/trending_search",
+ "data": {
+  "data": [
+   {
+    "id": "eth_0xe6b1aaf2fda66c5b0e68e96420d5b088b64343e8f12a84177a36685c05823726",
+    "type": "pool",
+    "attributes": {
+     "address": "0xe6b1aaf2fda66c5b0e68e96420d5b088b64343e8f12a84177a36685c05823726",
+     "name": "QI / ETH",
+     "pool_created_at": "2026-12-04T01:38:11Z",
+     "fdv_usd": "1360525.65945408",
+     "market_cap_usd": null,
+     "reserve_in_usd": "86093.386",
+     "volume_usd": {
+      "h24": "345760.624080964"
+     },
+     "trending_rank": 0
+    },
+    "relationships": {
+     "dex": {
+      "data": {
+       "id": "uniswap-v4-ethereum",
+       "type": "dex"
+      }
+     },
+     "base_token": {
+      "data": {
+       "id": "eth_0xfa8632fa6ceb936f327daf77bc12b9aaf08ce1b4",
+       "type": "token"
+      }
+     },
+     "quote_token": {
+      "data": {
+       "id": "eth_0x0000000000000000000000000000000000000000",
+       "type": "token"
+      }
+     },
+     "network": {
+      "data": {
+       "id": "eth",
+       "type": "network"
+      }
+     }
+    }
+   },
+   {
+    "id": "eth_0xa373316567ab57f84b9b810658413ce5abce0192cf24e5267a0b12ac7fd2475f",
+    "type": "pool",
+    "attributes": {
+     "address": "0xa373316567ab57f84b9b810658413ce5abce0192cf24e5267a0b12ac7fd2475f",
+     "name": "PEI / ETH",
+     "pool_created_at": "2026-11-22T01:19:23Z",
+     "fdv_usd": "108056.218936363",
+     "market_cap_usd": "111882.8592",
+     "reserve_in_usd": "23552.0175",
+     "volume_usd": {
+      "h24": "98043.0635536248"
+     },
+     "trending_rank": 1
+    },
+    "relationships": {
+     "dex": {
+      "data": {
+       "id": "uniswap-v4-ethereum",
+       "type": "dex"
+      }
+     },
+     "base_token": {
+      "data": {
+       "id": "eth_0x9579dde255f9a982d2598ff87fdcf2887ea8a273",
+       "type": "token"
+      }
+     },
+     "quote_token": {
+      "data": {
+       "id": "eth_0x0000000000000000000000000000000000000000",
+       "type": "token"
+      }
+     },
+     "network": {
+      "data": {
+       "id": "eth",
+       "type": "network"
+      }
+     }
+    }
+   },
+   {
+    "id": "eth_0x1288626e9c03d509c0b3608ff21cb5326a53015217a985371f8ab202aeafa017",
+    "type": "pool",
+    "attributes": {
+     "address": "0x1288626e9c03d509c0b3608ff21cb5326a53015217a985371f8ab202aeafa017",
+     "name": "Jesus / ETH",
+     "pool_created_at": "2026-12-04T07:14:23Z",
+     "fdv_usd": "2478.6841483917",
+     "market_cap_usd": null,
+     "reserve_in_usd": "2468.8292",
+     "volume_usd": {
+      "h24": "600034.334108761"
+     },
+     "trending_rank": 2
+    },
+    "relationships": {
+     "dex": {
+      "data": {
+       "id": "uniswap-v4-ethereum",
+       "type": "dex"
+      }
+     },
+     "base_token": {
+      "data": {
+       "id": "eth_0x5e49e400d9beb90ad7a8181d6c5f225a10a78c1d",
+       "type": "token"
+      }
+     },
+     "quote_token": {
+      "data": {
+       "id": "eth_0x0000000000000000000000000000000000000000",
+       "type": "token"
+      }
+     },
+     "network": {
+      "data": {
+       "id": "eth",
+       "type": "network"
+      }
+     }
+    }
+   }
+  ]
+ }
+}
