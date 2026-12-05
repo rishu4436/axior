@@ -82,3 +82,7 @@ Live Pro-base results (same session, status only plus row counts; no secrets):
 | `/onchain/networks/solana/tokens/{WSOL}/info` | **200** | metadata object |
 
 All of the app's `/api/v1/*` market routes also returned `meta.plan=pro` and `ok=true`.
+
+## Full capability audit (2026-12-05)
+
+The complete Pro-key audit (153 REST calls, 145 credits, every result classified, with redacted evidence) is in [`COINGECKO_CAPABILITY_AUDIT.md`](./COINGECKO_CAPABILITY_AUDIT.md). Rerun it with `pnpm tsx scripts/coingecko-audit.ts`.

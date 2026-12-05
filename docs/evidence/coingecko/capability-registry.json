@@ -1,0 +1,1275 @@
+{
+  "schema": "axior.coingecko.capability-registry/v1",
+  "generatedAt": "2026-12-05T13:19:55+05:30",
+  "source": "docs/evidence/coingecko/audit-run.json (pass 2); pass 1 in audit-run-pass1.json",
+  "plan": {
+    "base": "https://pro-api.coingecko.com/api/v3",
+    "auth": "x-cg-pro-api-key (server-side only)",
+    "reported": {
+      "plan": "Other",
+      "rate_limit_request_per_minute": 500,
+      "monthly_call_credit": 500000,
+      "current_total_monthly_calls": 641,
+      "current_remaining_monthly_calls": 499359
+    }
+  },
+  "budget": {
+    "restCallsPass1": 74,
+    "restCallsPass2": 79,
+    "websocketHandshakes": 2,
+    "monthlyCounterBefore": 496,
+    "monthlyCounterAfter": 641,
+    "creditsUsed": 145
+  },
+  "classifications": [
+    "OK",
+    "EMPTY",
+    "ENTITLEMENT_DENIED",
+    "AUTH_FAILURE",
+    "INVALID_PARAM",
+    "ASSET_UNSUPPORTED",
+    "RATE_LIMITED",
+    "NETWORK_ERROR",
+    "NOT_IN_DOCS",
+    "NOT_TESTED"
+  ],
+  "axiorStatusNote": "Every family here is an upstream capability observation. None is wired into AXIOR by this change, and no AXIOR feature status changed.",
+  "notInDocs": [
+    {
+      "item": "Funding-rate, basis and open-interest history; funding interval",
+      "checked": [
+        "https://docs.coingecko.com/reference/endpoint-overview",
+        "https://docs.coingecko.com/llms.txt"
+      ]
+    },
+    {
+      "item": "Dedicated token-security/audit endpoint (beyond token info gt_score, authorities, honeypot flag)",
+      "checked": [
+        "https://docs.coingecko.com/reference/endpoint-overview",
+        "https://docs.coingecko.com/llms.txt"
+      ]
+    },
+    {
+      "item": "Per-asset sentiment score",
+      "checked": [
+        "https://docs.coingecko.com/reference/endpoint-overview",
+        "https://docs.coingecko.com/llms.txt"
+      ]
+    }
+  ],
+  "families": [
+    {
+      "id": "market_data_fundamentals",
+      "capability": "Market data and token fundamentals",
+      "endpoints": [
+        "/simple/price",
+        "/simple/token_price/{id}",
+        "/coins/markets",
+        "/coins/{id}",
+        "/coins/{id}/contract/{address}",
+        "/coins/{id}/tickers",
+        "/coins/{id}/supply_breakdown (Analyst+)",
+        "/coins/top_gainers_losers (Analyst+)",
+        "/coins/list/new (Analyst+)",
+        "/coins/categories",
+        "/search/trending",
+        "/global"
+      ],
+      "docTier": "All plans; supply_breakdown, top_gainers_losers, list/new Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/endpoint-overview",
+      "classification": "OK",
+      "coverage": {
+        "listed": "OK bitcoin, solana",
+        "solanaLongTail": "OK bonk, dogwifcoin (by mint)",
+        "tokenizedEquity": "OK nvidia-xstock (id + mint)",
+        "stablecoin": "OK usd-coin (id + mint)"
+      },
+      "freshness": "price last_updated_at 15-30 s old; /coins/{id} market_data 28-90 s; /global ~7 min",
+      "pagination": "/coins/markets page+per_page; /coins/{id}/tickers 100/page",
+      "nullFields": [
+        "roi (all 6 coins)",
+        "max_supply (solana, usd-coin, nvidia-xstock)",
+        "tickers[].trust_score (all 100 BONK tickers)",
+        "supply_breakdown.non_circulating_supply (solana)"
+      ],
+      "limitations": [
+        "nvidia-xstock has no developer data and 0% sentiment votes",
+        "OHLC from /coins/{id}/ohlc carries no volume"
+      ],
+      "evidence": [
+        {
+          "id": "md.simple_price.multi",
+          "endpoint": "/simple/price",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 80,
+          "calledAt": "2026-12-05T07:49:19.118Z",
+          "items": 1
+        },
+        {
+          "id": "md.token_price.solana",
+          "endpoint": "/simple/token_price/{id}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 74,
+          "calledAt": "2026-12-05T07:49:19.399Z",
+          "items": 1
+        },
+        {
+          "id": "md.coins_markets",
+          "endpoint": "/coins/markets",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 139,
+          "calledAt": "2026-12-05T07:49:19.673Z",
+          "items": 6
+        },
+        {
+          "id": "md.coin_detail.solana",
+          "endpoint": "/coins/{id}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 82,
+          "calledAt": "2026-12-05T07:49:20.014Z",
+          "items": 1
+        },
+        {
+          "id": "md.coin_detail.nvidia-xstock",
+          "endpoint": "/coins/{id}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 158,
+          "calledAt": "2026-12-05T07:49:20.299Z",
+          "items": 1
+        },
+        {
+          "id": "md.coin_contract.wif",
+          "endpoint": "/coins/{id}/contract/{contract_address}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 237,
+          "calledAt": "2026-12-05T07:49:20.660Z",
+          "items": 100
+        },
+        {
+          "id": "md.coin_tickers.bonk",
+          "endpoint": "/coins/{id}/tickers",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 146,
+          "calledAt": "2026-12-05T07:49:21.098Z",
+          "items": 100
+        },
+        {
+          "id": "md.supply_breakdown.solana",
+          "endpoint": "/coins/{id}/supply_breakdown",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 102,
+          "calledAt": "2026-12-05T07:49:21.445Z",
+          "items": 1
+        },
+        {
+          "id": "md.top_gainers_losers",
+          "endpoint": "/coins/top_gainers_losers",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 16,
+          "calledAt": "2026-12-05T07:49:21.747Z",
+          "items": 1
+        },
+        {
+          "id": "md.coins_list_new",
+          "endpoint": "/coins/list/new",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 67,
+          "calledAt": "2026-12-05T07:49:21.964Z",
+          "items": 200
+        },
+        {
+          "id": "md.categories",
+          "endpoint": "/coins/categories",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 22,
+          "calledAt": "2026-12-05T07:49:22.232Z",
+          "items": 783
+        },
+        {
+          "id": "md.trending",
+          "endpoint": "/search/trending",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 18,
+          "calledAt": "2026-12-05T07:49:22.456Z",
+          "items": 15
+        },
+        {
+          "id": "md.global",
+          "endpoint": "/global",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 82,
+          "calledAt": "2026-12-05T07:49:22.675Z",
+          "items": 1
+        }
+      ]
+    },
+    {
+      "id": "historical_ohlc",
+      "capability": "Historical market data and OHLC",
+      "endpoints": [
+        "/coins/{id}/market_chart",
+        "/coins/{id}/market_chart/range",
+        "/coins/{id}/contract/{address}/market_chart",
+        "/coins/{id}/ohlc",
+        "/coins/{id}/ohlc/range (Analyst+)",
+        "/coins/{id}/history",
+        "/global/market_cap_chart (Analyst+)",
+        "/onchain/.../pools/{pool}/ohlcv/{timeframe}",
+        "/onchain/.../tokens/{token}/ohlcv/{timeframe} (Analyst+)",
+        "/coins/{id}/circulating_supply_chart (Enterprise)"
+      ],
+      "docTier": "All; ranges Analyst+; supply charts Enterprise",
+      "docUrl": "https://docs.coingecko.com/reference/endpoint-overview",
+      "classification": "OK (supply charts ENTITLEMENT_DENIED)",
+      "coverage": {
+        "listed": "OK bitcoin, solana",
+        "solanaLongTail": "OK bonk (range, pool + token OHLCV with volume)",
+        "tokenizedEquity": "OK nvidia-xstock (30 d hourly)",
+        "stablecoin": "OK USDC contract chart (min 0.99898, max 0.99987 over 7 d)"
+      },
+      "freshness": "market_chart last point 1-2 min old; ohlc 1 d = 30 min candles; ohlc/range daily candles; on-chain hourly candle for the current hour",
+      "pagination": "none (time-window params)",
+      "nullFields": [],
+      "limitations": [
+        "/coins/{id}/circulating_supply_chart: HTTP 401, error_code 10005 'exclusive to Enterprise plan' (one call; family stopped)",
+        "CEX OHLC has no volume; on-chain OHLCV does"
+      ],
+      "evidence": [
+        {
+          "id": "hist.market_chart.bitcoin",
+          "endpoint": "/coins/{id}/market_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 94,
+          "calledAt": "2026-12-05T07:49:22.958Z",
+          "items": 1
+        },
+        {
+          "id": "hist.market_chart.nvidia-xstock",
+          "endpoint": "/coins/{id}/market_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 102,
+          "calledAt": "2026-12-05T07:49:23.254Z",
+          "items": 1
+        },
+        {
+          "id": "hist.market_chart_range.bonk",
+          "endpoint": "/coins/{id}/market_chart/range",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 91,
+          "calledAt": "2026-12-05T07:49:23.556Z",
+          "items": 1
+        },
+        {
+          "id": "hist.contract_chart.usdc",
+          "endpoint": "/coins/{id}/contract/{addr}/market_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 73,
+          "calledAt": "2026-12-05T07:49:23.848Z",
+          "items": 1
+        },
+        {
+          "id": "hist.ohlc.solana",
+          "endpoint": "/coins/{id}/ohlc",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 15,
+          "calledAt": "2026-12-05T07:49:24.123Z",
+          "items": 48
+        },
+        {
+          "id": "hist.ohlc_range.solana",
+          "endpoint": "/coins/{id}/ohlc/range",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 98,
+          "calledAt": "2026-12-05T07:49:24.338Z",
+          "items": 31
+        },
+        {
+          "id": "hist.history.solana",
+          "endpoint": "/coins/{id}/history",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 17,
+          "calledAt": "2026-12-05T07:49:24.637Z",
+          "items": 1
+        },
+        {
+          "id": "hist.circ_supply_chart.solana",
+          "endpoint": "/coins/{id}/circulating_supply_chart",
+          "http": 401,
+          "classification": "ENTITLEMENT_DENIED",
+          "latencyMs": 68,
+          "calledAt": "2026-12-05T07:49:24.854Z",
+          "items": null
+        },
+        {
+          "id": "hist.global_mcap_chart",
+          "endpoint": "/global/market_cap_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 76,
+          "calledAt": "2026-12-05T07:49:25.123Z",
+          "items": 1
+        },
+        {
+          "id": "oc.pool_ohlcv.bonk",
+          "endpoint": "/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 174,
+          "calledAt": "2026-12-05T07:49:32.211Z",
+          "items": 24
+        },
+        {
+          "id": "oc.token_ohlcv.bonk",
+          "endpoint": "/onchain/networks/{network}/tokens/{token}/ohlcv/{timeframe}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 182,
+          "calledAt": "2026-12-05T07:49:34.584Z",
+          "items": 30
+        }
+      ]
+    },
+    {
+      "id": "coin_insights",
+      "capability": "Coin Insights AI endpoint",
+      "endpoints": [
+        "/insights"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/insights",
+      "classification": "OK",
+      "coverage": {
+        "listed": "OK solana (5,683 total per header)",
+        "solanaLongTail": "not tested (budget)",
+        "tokenizedEquity": "OK nvidia-xstock (163 total)",
+        "stablecoin": "not tested"
+      },
+      "freshness": "newest global insight ~54 min old; solana ~3.9 h; nvidia-xstock 3.4 days",
+      "pagination": "page<=20, per_page<=20, headers per-page/total; from/to ISO dates",
+      "nullFields": [],
+      "limitations": [
+        "Fields are only title, description, related_coin_ids, posted_at: no source URL, no sentiment score, no confidence",
+        "llms.txt describes these as 'AI-generated coin insights'; AXIOR must label them as third-party generated text, not AXIOR analysis"
+      ],
+      "evidence": [
+        {
+          "id": "insights.latest",
+          "endpoint": "/insights",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 103,
+          "calledAt": "2026-12-05T07:49:25.967Z",
+          "items": 5
+        },
+        {
+          "id": "insights.coin.solana",
+          "endpoint": "/insights?coin_id=",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 87,
+          "calledAt": "2026-12-05T07:49:26.271Z",
+          "items": 5
+        },
+        {
+          "id": "insights.coin.nvidia-xstock",
+          "endpoint": "/insights?coin_id=",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 79,
+          "calledAt": "2026-12-05T07:49:26.558Z",
+          "items": 5
+        }
+      ]
+    },
+    {
+      "id": "news",
+      "capability": "Cryptocurrency news endpoint",
+      "endpoints": [
+        "/news"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/news",
+      "classification": "OK",
+      "coverage": {
+        "listed": "OK solana filter",
+        "solanaLongTail": "not tested",
+        "tokenizedEquity": "not tested",
+        "stablecoin": "not tested"
+      },
+      "freshness": "newest item ~8 min old",
+      "pagination": "page, per_page; language enum",
+      "nullFields": [],
+      "limitations": [
+        "author can be an empty string",
+        "titles can be in other languages (a Chinese-language title appeared in pass 1)"
+      ],
+      "evidence": [
+        {
+          "id": "news.latest",
+          "endpoint": "/news",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 78,
+          "calledAt": "2026-12-05T07:49:25.401Z",
+          "items": 5
+        },
+        {
+          "id": "news.coin.solana",
+          "endpoint": "/news?coin_id=",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 86,
+          "calledAt": "2026-12-05T07:49:25.680Z",
+          "items": 5
+        }
+      ]
+    },
+    {
+      "id": "sentiment_fear_greed",
+      "capability": "Global sentiment and Fear & Greed history",
+      "endpoints": [
+        "/global/fear_and_greed_chart"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/global-fear-and-greed-chart",
+      "classification": "OK",
+      "coverage": {
+        "listed": "global only",
+        "solanaLongTail": "n/a",
+        "tokenizedEquity": "n/a",
+        "stablecoin": "n/a"
+      },
+      "freshness": "daily points; latest point 2026-12-04 00:00 UTC (05:30 IST), value 15 'extreme_fear', ~32 h old at test time",
+      "pagination": "days enum 1/7/14/30/90/180/365/max",
+      "nullFields": [],
+      "limitations": [
+        "Global index only; no per-asset sentiment",
+        "No intraday value"
+      ],
+      "evidence": [
+        {
+          "id": "sentiment.fear_greed.30d",
+          "endpoint": "/global/fear_and_greed_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 81,
+          "calledAt": "2026-12-05T07:49:26.839Z",
+          "items": 1
+        }
+      ]
+    },
+    {
+      "id": "megafilters",
+      "capability": "Coin and pool megafilters",
+      "endpoints": [
+        "/coins/megafilter",
+        "/onchain/pools/megafilter"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/coins-megafilter",
+      "classification": "OK",
+      "coverage": {
+        "listed": "OK",
+        "solanaLongTail": "OK (solana, checks=good_gt_score)",
+        "tokenizedEquity": "filterable by category",
+        "stablecoin": "OK"
+      },
+      "freshness": "coins last_updated ~35 s",
+      "pagination": "coins: fixed 20/page + total header (per_page is not a parameter; it was ignored); pools: page",
+      "nullFields": [],
+      "limitations": [
+        "Pool megafilter no_honeypot check is 'Not supported for Solana' per docs"
+      ],
+      "evidence": [
+        {
+          "id": "mf.coins",
+          "endpoint": "/coins/megafilter",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 177,
+          "calledAt": "2026-12-05T07:49:27.121Z",
+          "items": 20
+        },
+        {
+          "id": "mf.pools.solana",
+          "endpoint": "/onchain/pools/megafilter",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 259,
+          "calledAt": "2026-12-05T07:49:27.500Z",
+          "items": 20
+        }
+      ]
+    },
+    {
+      "id": "token_security_gt_score",
+      "capability": "Token security and GeckoTerminal scores",
+      "endpoints": [
+        "/onchain/networks/{network}/tokens/{address}/info"
+      ],
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/token-info-contract-address",
+      "classification": "OK (partial security coverage)",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "OK BONK: gt_score 59.6, mint/freeze authority no",
+        "tokenizedEquity": "OK NVDAx: gt_score 79.2, mint/freeze authority yes",
+        "stablecoin": "OK USDC: gt_score 79.2, mint/freeze authority yes"
+      },
+      "freshness": "holders.last_updated 1-9 min",
+      "pagination": "none",
+      "nullFields": [
+        "farcaster_url",
+        "zora_url",
+        "telegram_handle (BONK)",
+        "launchpad_details.* (NVDAx)"
+      ],
+      "limitations": [
+        "is_honeypot = 'unknown' for all three Solana tokens",
+        "No dedicated security or audit endpoint in the docs (NOT_IN_DOCS for contract scans, LP locks, Token-2022 extension analysis); AXIOR's own Token-2022 decoder remains the source for authorities and extensions"
+      ],
+      "evidence": [
+        {
+          "id": "sec.token_info.bonk",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 178,
+          "calledAt": "2026-12-05T07:49:27.961Z",
+          "items": 1
+        },
+        {
+          "id": "sec.token_info.nvdax",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 164,
+          "calledAt": "2026-12-05T07:49:28.340Z",
+          "items": 3
+        },
+        {
+          "id": "sec.token_info.usdc",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 145,
+          "calledAt": "2026-12-05T07:49:28.705Z",
+          "items": 1
+        }
+      ]
+    },
+    {
+      "id": "holders_top",
+      "capability": "Holder distribution and top holders",
+      "endpoints": [
+        "/onchain/networks/{network}/tokens/{address}/top_holders",
+        "token info holders.distribution_percentage"
+      ],
+      "docTier": "Analyst+ (beta)",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-holders-token-address",
+      "classification": "OK",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "OK BONK top10 40.8%",
+        "tokenizedEquity": "OK NVDAx top10 64.3%",
+        "stablecoin": "OK USDC top10 37.4%"
+      },
+      "freshness": "last_updated_at 1.5-9 min old",
+      "pagination": "holders param (Solana max 40)",
+      "nullFields": [
+        "holders[].label (mostly null)"
+      ],
+      "limitations": [
+        "Beta per docs",
+        "Labels sparse, so exchange/custody wallets are not identified"
+      ],
+      "evidence": [
+        {
+          "id": "holders.top.bonk",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/top_holders",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 118,
+          "calledAt": "2026-12-05T07:49:43.423Z",
+          "items": 20
+        },
+        {
+          "id": "holders.top.nvdax",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/top_holders",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 298,
+          "calledAt": "2026-12-05T07:49:43.742Z",
+          "items": 20
+        },
+        {
+          "id": "holders.top.usdc",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/top_holders",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 118,
+          "calledAt": "2026-12-05T07:49:44.241Z",
+          "items": 10
+        }
+      ]
+    },
+    {
+      "id": "holders_chart",
+      "capability": "Historical holder charts",
+      "endpoints": [
+        "/onchain/networks/{network}/tokens/{token}/holders_chart"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/token-holders-chart-token-address",
+      "classification": "OK",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "OK BONK 1,027,347 -> 1,015,166",
+        "tokenizedEquity": "OK NVDAx 190,856 -> 236,068",
+        "stablecoin": "not tested"
+      },
+      "freshness": "daily points, latest 2026-12-05 00:00 UTC",
+      "pagination": "days param",
+      "nullFields": [],
+      "limitations": [
+        "Gaps: 24 points for a 30-day window (BONK), 26 (NVDAx)"
+      ],
+      "evidence": [
+        {
+          "id": "holders.chart.bonk",
+          "endpoint": "/onchain/networks/{network}/tokens/{token}/holders_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 109,
+          "calledAt": "2026-12-05T07:49:44.560Z",
+          "items": 24
+        },
+        {
+          "id": "holders.chart.nvdax",
+          "endpoint": "/onchain/networks/{network}/tokens/{token}/holders_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 124,
+          "calledAt": "2026-12-05T07:49:44.869Z",
+          "items": 26
+        }
+      ]
+    },
+    {
+      "id": "trades_top_traders",
+      "capability": "Top traders and token trades",
+      "endpoints": [
+        "/onchain/.../pools/{pool}/trades",
+        "/onchain/.../tokens/{token}/trades (Analyst+)",
+        "/onchain/.../tokens/{token}/top_traders (Analyst+, beta)"
+      ],
+      "docTier": "Trades All/Analyst+; top traders Analyst+ beta",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-traders-token-address",
+      "classification": "OK (top traders ASSET_UNSUPPORTED for BONK)",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "trades OK BONK; top traders OK WIF, 404 for BONK",
+        "tokenizedEquity": "OK NVDAx trades and top traders",
+        "stablecoin": "not tested"
+      },
+      "freshness": "trades 6-18 s old; 300 per page",
+      "pagination": "trades: 300 latest (no cursor); ranges via /trades/range (Analyst+, not tested)",
+      "nullFields": [
+        "top_traders: unrealized_pnl_usd and token_balance null for 10/10 NVDAx and 7/10 WIF traders"
+      ],
+      "limitations": [
+        "Top traders: HTTP 404 'Not found' for BONK, an asset-coverage gap, not entitlement",
+        "Beta per docs"
+      ],
+      "evidence": [
+        {
+          "id": "trades.pool.bonk",
+          "endpoint": "/onchain/networks/{network}/pools/{pool}/trades",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 1795,
+          "calledAt": "2026-12-05T07:49:32.585Z",
+          "items": 300
+        },
+        {
+          "id": "trades.token.bonk",
+          "endpoint": "/onchain/networks/{network}/tokens/{token}/trades",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 1371,
+          "calledAt": "2026-12-05T07:49:34.966Z",
+          "items": 300
+        },
+        {
+          "id": "trades.token.nvdax",
+          "endpoint": "/onchain/networks/{network}/tokens/{token}/trades",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 853,
+          "calledAt": "2026-12-05T07:49:36.538Z",
+          "items": 300
+        },
+        {
+          "id": "traders.top.bonk",
+          "endpoint": "/onchain/networks/{network_id}/tokens/{token}/top_traders",
+          "http": 404,
+          "classification": "ASSET_UNSUPPORTED",
+          "latencyMs": 96,
+          "calledAt": "2026-12-05T07:49:37.593Z",
+          "items": null
+        },
+        {
+          "id": "traders.top.wif",
+          "endpoint": "/onchain/networks/{network_id}/tokens/{token}/top_traders",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 1365,
+          "calledAt": "2026-12-05T07:49:37.888Z",
+          "items": 10
+        },
+        {
+          "id": "traders.top.nvdax",
+          "endpoint": "/onchain/networks/{network_id}/tokens/{token}/top_traders",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 1064,
+          "calledAt": "2026-12-05T07:49:39.453Z",
+          "items": 10
+        }
+      ]
+    },
+    {
+      "id": "liquidity_events",
+      "capability": "Liquidity events",
+      "endpoints": [
+        "/onchain/networks/{network}/pools/{pool}/liquidity_events"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/pool-liquidity-events-contract-address",
+      "classification": "OK (narrow DEX coverage)",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "Meteora DAMM v2 pool: 1 'remove' event; PumpSwap top pool: EMPTY; BONK Orca pool: 400",
+        "tokenizedEquity": "not supported (NVDAx trades on Raydium CLMM)",
+        "stablecoin": "not tested"
+      },
+      "freshness": "event 2026-12-05 04:22 IST (~9 h)",
+      "pagination": "cursor (meta.next_cursor)",
+      "nullFields": [],
+      "limitations": [
+        "Solana support is only PumpSwap and Meteora DAMM v2 per docs; Orca pool returned HTTP 400 'Liquidity events are not tracked for this network or DEX.'",
+        "None of AXIOR's 19 registry assets' top pools tested is on a supported DEX"
+      ],
+      "evidence": [
+        {
+          "id": "liq.events.pumpswap",
+          "endpoint": "/onchain/networks/{network}/pools/{pool}/liquidity_events",
+          "http": 200,
+          "classification": "EMPTY",
+          "latencyMs": 108,
+          "calledAt": "2026-12-05T07:49:41.442Z",
+          "items": 0
+        },
+        {
+          "id": "liq.events.meteora_damm_v2",
+          "endpoint": "/onchain/networks/{network}/pools/{pool}/liquidity_events",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 341,
+          "calledAt": "2026-12-05T07:49:42.374Z",
+          "items": 1
+        },
+        {
+          "id": "liq.events.bonk_top_pool",
+          "endpoint": "/onchain/networks/{network}/pools/{pool}/liquidity_events",
+          "http": 400,
+          "classification": "INVALID_PARAM",
+          "latencyMs": 306,
+          "calledAt": "2026-12-05T07:49:42.916Z",
+          "items": null
+        }
+      ]
+    },
+    {
+      "id": "wallets",
+      "capability": "Wallet balances, transfers, trades and P&L",
+      "endpoints": [
+        "/onchain/wallets/{address}/balances",
+        "/onchain/networks/{network}/wallets/{address}/transfers",
+        "/onchain/networks/{network}/wallets/{address}/trades",
+        "/onchain/wallets/{address}/pnl"
+      ],
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/onchain-wallets-overview",
+      "classification": "OK",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "OK (public BONK top-holder wallet: balances 96 holdings, transfers; trades and P&L EMPTY for that wallet)",
+        "tokenizedEquity": "OK (public NVDAx top-trader wallet: trades, P&L 216 tokens)",
+        "stablecoin": "USDC within balances"
+      },
+      "freshness": "balances last_updated 17 s; transfers newest ~12 h (wallet activity dependent)",
+      "pagination": "balances page/per_page; transfers and trades cursor; trades window <=30 d (default 7 d)",
+      "nullFields": [
+        "token_stats[].unrealized_pnl_usd (some tokens)"
+      ],
+      "limitations": [
+        "Native SOL transfers not supported yet (docs)",
+        "EVM and Solana must be separate calls",
+        "An empty trades/P&L result means 'no DEX trades indexed for this wallet', not an error"
+      ],
+      "evidence": [
+        {
+          "id": "wallet.balances.solana",
+          "endpoint": "/onchain/wallets/{address}/balances",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 590,
+          "calledAt": "2026-12-05T07:49:45.194Z",
+          "items": 1
+        },
+        {
+          "id": "wallet.transfers.solana",
+          "endpoint": "/onchain/networks/{network}/wallets/{address}/transfers",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 303,
+          "calledAt": "2026-12-05T07:49:45.985Z",
+          "items": 6
+        },
+        {
+          "id": "wallet.trades.solana",
+          "endpoint": "/onchain/networks/{network}/wallets/{address}/trades",
+          "http": 200,
+          "classification": "EMPTY",
+          "latencyMs": 119,
+          "calledAt": "2026-12-05T07:49:46.489Z",
+          "items": 0
+        },
+        {
+          "id": "wallet.pnl.solana",
+          "endpoint": "/onchain/wallets/{address}/pnl",
+          "http": 200,
+          "classification": "EMPTY",
+          "latencyMs": 578,
+          "calledAt": "2026-12-05T07:49:46.808Z",
+          "items": 0
+        },
+        {
+          "id": "wallet.trades.solana_active",
+          "endpoint": "/onchain/networks/{network}/wallets/{address}/trades",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 187,
+          "calledAt": "2026-12-05T07:49:47.588Z",
+          "items": 10
+        },
+        {
+          "id": "wallet.pnl.solana_active",
+          "endpoint": "/onchain/wallets/{address}/pnl",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 553,
+          "calledAt": "2026-12-05T07:49:47.976Z",
+          "items": 1
+        },
+        {
+          "id": "wallet.pnl.evm_doc_example",
+          "endpoint": "/onchain/wallets/{address}/pnl",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 188,
+          "calledAt": "2026-12-05T07:49:48.730Z",
+          "items": 2
+        }
+      ]
+    },
+    {
+      "id": "derivatives",
+      "capability": "Derivatives funding rates, basis and open interest",
+      "endpoints": [
+        "/derivatives",
+        "/derivatives/exchanges",
+        "/derivatives/underlyings/list",
+        "/derivatives/underlyings (Analyst+)"
+      ],
+      "docTier": "All; underlyings with data Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/derivatives-underlyings",
+      "classification": "OK (current snapshot only)",
+      "coverage": {
+        "listed": "OK bitcoin, solana (OI, funding, OI change 1h/24h)",
+        "solanaLongTail": "not listed as underlyings",
+        "tokenizedEquity": "OK 859 RWA underlyings (e.g. gold, anthropic, leveraged ETFs)",
+        "stablecoin": "n/a"
+      },
+      "freshness": "ticker last_traded_at ~9 min",
+      "pagination": "/derivatives: 100/page, Link + total headers (28,143 tickers); underlyings page/per_page",
+      "nullFields": [
+        "rwa_id (crypto tickers)",
+        "expired_at (perpetuals)"
+      ],
+      "limitations": [
+        "NOT_IN_DOCS: funding-rate history, basis history, OI history, funding interval/period length (checked endpoint overview + llms.txt)",
+        "funding_rate period not reported, so it cannot be annualised safely (unchanged from current AXIOR behaviour)"
+      ],
+      "evidence": [
+        {
+          "id": "deriv.tickers",
+          "endpoint": "/derivatives",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 386,
+          "calledAt": "2026-12-05T07:49:49.119Z",
+          "items": 100
+        },
+        {
+          "id": "deriv.underlyings_list",
+          "endpoint": "/derivatives/underlyings/list",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 15,
+          "calledAt": "2026-12-05T07:49:49.707Z",
+          "items": 1707
+        },
+        {
+          "id": "deriv.underlyings.sol_btc",
+          "endpoint": "/derivatives/underlyings",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 185,
+          "calledAt": "2026-12-05T07:49:49.924Z",
+          "items": 2
+        },
+        {
+          "id": "deriv.underlyings.rwa",
+          "endpoint": "/derivatives/underlyings",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 167,
+          "calledAt": "2026-12-05T07:49:50.310Z",
+          "items": 10
+        },
+        {
+          "id": "deriv.exchanges",
+          "endpoint": "/derivatives/exchanges",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 88,
+          "calledAt": "2026-12-05T07:49:50.677Z",
+          "items": 10
+        }
+      ]
+    },
+    {
+      "id": "rwa",
+      "capability": "RWA markets, issuers, tickers and historical data",
+      "endpoints": [
+        "/rwas/list",
+        "/rwas/markets",
+        "/rwas/{id}",
+        "/rwas/{id}/tickers",
+        "/rwas/{id}/market_chart",
+        "/rwas/issuers/list",
+        "/rwas/issuers/{id}"
+      ],
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwa-overview",
+      "classification": "OK",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "n/a",
+        "tokenizedEquity": "OK nvidia: tickers on 100 venues incl. raydium-clmm, 721-point 30 d chart; xStocks issuer 907 tokens",
+        "stablecoin": "n/a"
+      },
+      "freshness": "markets last_updated ~90 s; issuer updated_at 06:00 UTC (~1.8 h)",
+      "pagination": "markets page/per_page + total (847 stocks); tickers page",
+      "nullFields": [],
+      "limitations": [
+        "/rwas/nvidia returned metadata only (id, symbol, name, asset_type, image, web_slug, last_updated), no market data or token list",
+        "Pass 1 picked graniteshares-2x-long-nvda-daily-etf: tickers EMPTY and chart arrays empty, so coverage varies per RWA",
+        "Prices are tokenized-market aggregates, not the underlying exchange price"
+      ],
+      "evidence": [
+        {
+          "id": "rwa.list",
+          "endpoint": "/rwas/list",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 18,
+          "calledAt": "2026-12-05T07:49:50.966Z",
+          "items": 1912
+        },
+        {
+          "id": "rwa.markets.stock",
+          "endpoint": "/rwas/markets",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 253,
+          "calledAt": "2026-12-05T07:49:51.187Z",
+          "items": 10
+        },
+        {
+          "id": "rwa.detail.nvidia",
+          "endpoint": "/rwas/{id}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 111,
+          "calledAt": "2026-12-05T07:49:51.641Z",
+          "items": 1
+        },
+        {
+          "id": "rwa.tickers.nvidia",
+          "endpoint": "/rwas/{id}/tickers",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 249,
+          "calledAt": "2026-12-05T07:49:51.952Z",
+          "items": 100
+        },
+        {
+          "id": "rwa.market_chart.nvidia",
+          "endpoint": "/rwas/{id}/market_chart",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 154,
+          "calledAt": "2026-12-05T07:49:52.403Z",
+          "items": 1
+        },
+        {
+          "id": "rwa.issuers_list",
+          "endpoint": "/rwas/issuers/list",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 14,
+          "calledAt": "2026-12-05T07:49:52.757Z",
+          "items": 34
+        },
+        {
+          "id": "rwa.issuer.xstocks-ecosystem",
+          "endpoint": "/rwas/issuers/{id}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 143,
+          "calledAt": "2026-12-05T07:49:52.972Z",
+          "items": 1
+        }
+      ]
+    },
+    {
+      "id": "onchain_discovery",
+      "capability": "On-chain token/pool data (supporting)",
+      "endpoints": [
+        "/onchain/networks/{network}/tokens/{address}",
+        "/onchain/simple/networks/{network}/token_price/{addresses}",
+        "/onchain/networks/{network}/tokens/{address}/pools",
+        "/onchain/networks/{network}/dexes",
+        "/onchain/networks/{network}/dexes/{dex}/pools",
+        "/onchain/pools/trending_search (Analyst+)",
+        "/onchain/categories (Analyst+)"
+      ],
+      "docTier": "All; trending_search and categories Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/endpoint-overview",
+      "classification": "OK",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "OK WIF, BONK",
+        "tokenizedEquity": "OK NVDAx (top pool Raydium CLMM NVDAx/USDC, reserve ~$2.39M)",
+        "stablecoin": "OK USDC"
+      },
+      "freshness": "not reported by these payloads",
+      "pagination": "page",
+      "nullFields": [],
+      "limitations": [
+        "trending_search returned 3 pools, all on Ethereum"
+      ],
+      "evidence": [
+        {
+          "id": "oc.token.wif",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 244,
+          "calledAt": "2026-12-05T07:49:29.051Z",
+          "items": 1
+        },
+        {
+          "id": "oc.onchain_price.multi",
+          "endpoint": "/onchain/simple/networks/{network}/token_price/{addresses}",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 134,
+          "calledAt": "2026-12-05T07:49:29.496Z",
+          "items": 1
+        },
+        {
+          "id": "oc.token_pools.bonk",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/pools",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 225,
+          "calledAt": "2026-12-05T07:49:29.830Z",
+          "items": 20
+        },
+        {
+          "id": "oc.token_pools.nvdax",
+          "endpoint": "/onchain/networks/{network}/tokens/{address}/pools",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 309,
+          "calledAt": "2026-12-05T07:49:30.259Z",
+          "items": 20
+        },
+        {
+          "id": "oc.dexes.solana",
+          "endpoint": "/onchain/networks/{network}/dexes",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 96,
+          "calledAt": "2026-12-05T07:49:40.718Z",
+          "items": 40
+        },
+        {
+          "id": "oc.trending_search_pools",
+          "endpoint": "/onchain/pools/trending_search",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 486,
+          "calledAt": "2026-12-05T07:49:30.770Z",
+          "items": 3
+        },
+        {
+          "id": "oc.categories",
+          "endpoint": "/onchain/categories",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 553,
+          "calledAt": "2026-12-05T07:49:31.457Z",
+          "items": 50
+        }
+      ]
+    },
+    {
+      "id": "websocket",
+      "capability": "WebSocket access",
+      "endpoints": [
+        "wss://stream.coingecko.com/v1"
+      ],
+      "docTier": "Basic+ (beta, no SLA)",
+      "docUrl": "https://docs.coingecko.com/websocket/index",
+      "classification": "OK (handshake only)",
+      "coverage": {
+        "listed": "not subscribed",
+        "solanaLongTail": "not subscribed",
+        "tokenizedEquity": "not subscribed",
+        "stablecoin": "not subscribed"
+      },
+      "freshness": "n/a",
+      "pagination": "n/a",
+      "nullFields": [],
+      "limitations": [
+        "Handshake only: server sent code 3000 'Connection established' and a welcome frame; no channel subscribed, so stream data and credit draw (0.1 credit per response) are untested",
+        "Analyst: 10 connections, 100 subscriptions per channel per socket; 5 channels (C1, G1, G2, G3, G5)"
+      ],
+      "evidence": [
+        {
+          "id": "ws.handshake",
+          "endpoint": "wss://stream.coingecko.com/v1 (connect only)",
+          "http": null,
+          "classification": "OK",
+          "latencyMs": 141,
+          "calledAt": "2026-12-05T07:49:53.319Z",
+          "items": null
+        }
+      ]
+    },
+    {
+      "id": "webhooks",
+      "capability": "Webhook access",
+      "endpoints": [
+        "Developer Dashboard webhook (events cg.coin.info.updated, cg.coin.price.moved, cg.coin.listed, cg.coin.exchange.added)"
+      ],
+      "docTier": "Basic+ (beta)",
+      "docUrl": "https://docs.coingecko.com/webhooks/index",
+      "classification": "NOT_TESTED",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "n/a",
+        "tokenizedEquity": "n/a",
+        "stablecoin": "n/a"
+      },
+      "freshness": "n/a",
+      "pagination": "n/a",
+      "nullFields": [],
+      "limitations": [
+        "There is no REST endpoint to create webhooks; setup happens in the dashboard and needs a public HTTPS receiver. Creating one is an external account change outside this audit's scope",
+        "10 credits per delivered event; 5 endpoints on Analyst+; HMAC SHA256 over '{timestamp}:{event_id}:{raw_body}'",
+        "No on-chain, pool or wallet events: only coin metadata, top-100 price moves, listings and exchange additions"
+      ],
+      "evidence": []
+    },
+    {
+      "id": "api_usage",
+      "capability": "API usage and rate limits",
+      "endpoints": [
+        "/key"
+      ],
+      "docTier": "Paid",
+      "docUrl": "https://docs.coingecko.com/reference/api-usage",
+      "classification": "OK",
+      "coverage": {
+        "listed": "n/a",
+        "solanaLongTail": "n/a",
+        "tokenizedEquity": "n/a",
+        "stablecoin": "n/a"
+      },
+      "freshness": "counter",
+      "pagination": "n/a",
+      "nullFields": [],
+      "limitations": [
+        "plan reported as 'Other'; 500 requests/min; 500,000 monthly credits",
+        "/key returns both account-level and key-level counters (api_key_* fields)",
+        "Counter moved 68 for 79 calls in pass 2 (69 for 74 in pass 1); /key calls themselves do not appear to be counted"
+      ],
+      "evidence": [
+        {
+          "id": "usage.key.before",
+          "endpoint": "/key",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 286,
+          "calledAt": "2026-12-05T07:49:18.629Z",
+          "items": 1
+        },
+        {
+          "id": "usage.key.after",
+          "endpoint": "/key",
+          "http": 200,
+          "classification": "OK",
+          "latencyMs": 212,
+          "calledAt": "2026-12-05T07:49:54.962Z",
+          "items": 1
+        }
+      ]
+    }
+  ]
+}
