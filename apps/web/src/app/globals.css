@@ -129,8 +129,19 @@ body[data-density="compact"] {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
 }
-.axior-loader path { stroke-dasharray: 260; animation: axior-draw 1.4s ease-in-out infinite alternate; }
+.axior-loader {
+  display: inline-flex;
+}
+.axior-loader .axior-swoosh-fill {
+  fill: none;
+}
+.axior-loader .axior-swoosh-draw {
+  stroke-dasharray: 260;
+  animation: axior-draw 1.4s ease-in-out infinite alternate;
+}
 .live-dot { animation: axior-pulse 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  .axior-loader .axior-swoosh-fill { fill: unset; }
+  .axior-loader .axior-swoosh-draw { display: none !important; animation: none !important; }
 }

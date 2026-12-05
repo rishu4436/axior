@@ -53,7 +53,7 @@ export function RwaView() {
         <Panel className="flex min-h-0 flex-1 flex-col" title="Tokenized markets" actions={<SourceTag source={q.data?.meta.source} fetchedAt={q.data?.meta.fetchedAt} cacheStatus={q.data?.meta.cacheStatus} />}>
           <p className="border-b border-line bg-raised px-3 py-1.5 text-[11px] text-fg-3">Prices are CoinGecko&apos;s tokenized-market aggregate across issuers and chains, not the underlying exchange price.</p>
           <div className="min-h-0 flex-1 overflow-auto">
-            {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : (
+            {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader variant="lockup" size={48} /></div> : q.error ? <ErrorNote error={q.error} /> : (
               <table className="w-full min-w-[720px] text-[12px]" data-testid="rwa-table">
                 <thead className="sticky top-0 bg-surface text-fg-3"><tr className="border-b border-line"><th className="px-3 py-2 text-left font-medium">Asset</th><th className="px-3 py-2 text-right font-medium">Tokenized price</th><th className="px-3 py-2 text-right font-medium">24h</th><th className="hidden px-3 py-2 text-right font-medium md:table-cell">Volume 24h</th><th className="px-3 py-2 text-right font-medium">Tokenized mcap</th><th className="hidden px-3 py-2 text-right font-medium md:table-cell">7d</th><th className="px-3 py-2 text-left font-medium">Solana</th><th className="px-3 py-2 text-left font-medium">Collateral</th></tr></thead>
                 <tbody>

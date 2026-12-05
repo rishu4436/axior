@@ -34,7 +34,7 @@ export function FundingView() {
       </div>
       <Panel className="flex max-h-[420px] flex-col" title={`${asset} perpetuals · CoinGecko`} actions={<SourceTag source={q.data?.meta.source} fetchedAt={q.data?.meta.fetchedAt} cacheStatus={q.data?.meta.cacheStatus} />}>
         <div className="min-h-0 flex-1 overflow-auto">
-          {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : (
+          {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader variant="lockup" size={48} /></div> : q.error ? <ErrorNote error={q.error} /> : (
             <table className="w-full min-w-[720px] text-[12px]">
               <thead className="sticky top-0 bg-surface text-fg-3"><tr className="border-b border-line"><th className="px-3 py-2 text-left font-medium">Venue</th><th className="px-3 py-2 text-left font-medium">Contract</th><th className="px-3 py-2 text-right font-medium">Mark</th><th className="px-3 py-2 text-right font-medium">Basis vs index</th><th className="px-3 py-2 text-right font-medium">Funding / period</th><th className="px-3 py-2 text-left font-medium">Direction</th><th className="px-3 py-2 text-right font-medium">Open interest</th><th className="px-3 py-2 text-right font-medium">Volume 24h</th></tr></thead>
               <tbody>
