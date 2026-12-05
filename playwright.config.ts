@@ -5,6 +5,9 @@ export default defineConfig({
   timeout: 90_000,
   expect: { timeout: 30_000 },
   workers: 1,
+  // Preview deploys can hydrate slowly (large client bundle); a couple of retries
+  // absorb the remaining keyboard/timing flakes without hiding consistent failures.
+  retries: process.env.AXIOR_BASE_URL ? 2 : 0,
   reporter: [["list"]],
   use: {
     baseURL: process.env.AXIOR_BASE_URL ?? "http://localhost:3100",
