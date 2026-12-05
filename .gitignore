@@ -17,3 +17,4 @@ playwright-report/
 
 # Surfpool fork state and LOCAL TEST keypairs (never commit)
 .fork/
+.qa/
