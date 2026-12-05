@@ -1,0 +1,93 @@
+{
+  "cap": {
+    "credits": 2000,
+    "responses": 20000,
+    "minutes": 10
+  },
+  "plan": "C1 bitcoin/solana/bonk + G2 one BONK pool; 2 × 150 s with a reconnect",
+  "pool": "5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9",
+  "startedAt": "2026-12-05T08:41:08.392Z",
+  "endedAt": "2026-12-05T08:46:10.347Z",
+  "responses": 126,
+  "c1": 104,
+  "g2": 22,
+  "other": 0,
+  "perCoin": {
+    "bitcoin": 35,
+    "solana": 36,
+    "bonk": 33
+  },
+  "expectedCreditsAt0_1": 12.6,
+  "keyBefore": {
+    "at": "2026-12-05T08:41:08.595Z",
+    "current_total_monthly_calls": 725,
+    "current_remaining_monthly_calls": 499275,
+    "api_key_current_total_monthly_calls": 725
+  },
+  "keyAfter": {
+    "at": "2026-12-05T08:47:40.587Z",
+    "current_total_monthly_calls": 748,
+    "current_remaining_monthly_calls": 499252,
+    "api_key_current_total_monthly_calls": 748
+  },
+  "keyCounterDelta": 23,
+  "note": "keyCounterDelta also includes the two /key reads themselves if CoinGecko counts them (the audit suggested it does not) and any concurrent app traffic on the same key.",
+  "sourceLagSeconds": {
+    "c1": {
+      "p50": 1.09,
+      "p95": 5.42,
+      "n": 104
+    },
+    "g2": {
+      "p50": 14.08,
+      "p95": 56.85,
+      "n": 22
+    }
+  },
+  "connections": [
+    {
+      "openedAt": "2026-12-05T08:41:08.597Z",
+      "reason": "phase 1",
+      "closedAt": "2026-12-05T08:43:38.718Z",
+      "closeCode": 1000
+    },
+    {
+      "openedAt": "2026-12-05T08:43:40.240Z",
+      "reason": "reconnect after 1518 ms backoff",
+      "closedAt": "2026-12-05T08:46:10.347Z",
+      "closeCode": 1000
+    }
+  ],
+  "control": [
+    "{\"code\":3000,\"message\":\"Connection established\",\"uuid\":\"[session]\"}",
+    "{\"type\":\"welcome\",\"sid\":\"[session]\"}",
+    "{\"type\":\"confirm_subscription\",\"identifier\":\"{\\\"channel\\\":\\\"CGSimplePrice\\\"}\"}",
+    "{\"type\":\"confirm_subscription\",\"identifier\":\"{\\\"channel\\\":\\\"OnchainTrade\\\"}\"}",
+    "{\"code\":2000,\"message\":\"Subscribed to bitcoin in usd\"}",
+    "{\"code\":2000,\"message\":\"Subscribed to solana in usd\"}",
+    "{\"code\":2000,\"message\":\"Subscribed to bonk in usd\"}",
+    "{\"code\":2000,\"message\":\"Subscription is successful for solana:5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\"}",
+    "{\"code\":3000,\"message\":\"Connection established\",\"uuid\":\"[session]\"}",
+    "{\"type\":\"welcome\",\"sid\":\"[session]\"}",
+    "{\"type\":\"confirm_subscription\",\"identifier\":\"{\\\"channel\\\":\\\"CGSimplePrice\\\"}\"}",
+    "{\"type\":\"confirm_subscription\",\"identifier\":\"{\\\"channel\\\":\\\"OnchainTrade\\\"}\"}",
+    "{\"code\":2000,\"message\":\"Subscribed to bitcoin in usd\"}",
+    "{\"code\":2000,\"message\":\"Subscribed to solana in usd\"}",
+    "{\"code\":2000,\"message\":\"Subscribed to bonk in usd\"}",
+    "{\"code\":2000,\"message\":\"Subscription is successful for solana:5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\"}"
+  ],
+  "samples": {
+    "C1": [
+      "{\"c\":\"C1\",\"cs\":20119925,\"fdv\":908839412297.5906,\"i\":\"bitcoin\",\"m\":908839412297.5906,\"p\":45171.11332659493,\"pp\":-11.156441837281331,\"pp1y\":-51.4414,\"pp30d\":-44.3896,\"pp60d\":-47.4732,\"pp7d\":-24.956,\"t\":1796460063,\"v\":106164329178.45161,\"vs\":\"usd\"}",
+      "{\"c\":\"C1\",\"cs\":593002395.4184307,\"fdv\":36877010067.42743,\"i\":\"solana\",\"m\":34237986904.749985,\"p\":57.736675550174105,\"pp\":-13.588999291680292,\"pp1y\":-58.4353,\"pp30d\":-39.9193,\"pp60d\":-51.8075,\"pp7d\":-19.109,\"t\":1796460063,\"v\":9907644154.08033,\"vs\":\"usd\"}",
+      "{\"c\":\"C1\",\"cs\":87994263053840.08,\"fdv\":155602277.23471284,\"i\":\"bonk\",\"m\":155602277.1639762,\"p\":0.0000017683229765646148,\"pp\":-11.268071966009725,\"pp1y\":-81.612,\"pp30d\":-41.6126,\"pp60d\":-53.1279,\"pp7d\":-16.6763,\"t\":1796460063,\"v\":38261436.86246695,\"vs\":\"usd\"}",
+      "{\"c\":\"C1\",\"cs\":87994263053840.08,\"fdv\":155334407.20020065,\"i\":\"bonk\",\"m\":155334407.12958577,\"p\":0.0000017652788004434222,\"pp\":-11.158815279271746,\"pp1y\":-81.612,\"pp30d\":-41.6126,\"pp60d\":-53.1279,\"pp7d\":-16.6763,\"t\":1796460078,\"v\":37733652.26351948,\"vs\":\"usd\"}"
+    ],
+    "G2": [
+      "{\"bn\":477712958,\"c\":\"G2\",\"n\":\"solana\",\"pa\":\"5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\",\"pc\":3.05697018182565e-8,\"pu\":0.0000017614391615856636,\"t\":1796460012000,\"to\":19474700,\"toq\":0.595335772,\"tx\":\"XmatRxqd1pssyrpm3ry7TLK1pKoA7J1oadYaCJZduMDeySic4BDcEXBsj6rbjPWSaF5AhBNpgFracuafACB8dPj\",\"txf\":\"A5vwMZVPTEJ31HHpWRAhKAxyoM2SQqbzAnYHbfsbCm7x\",\"ty\":\"s\",\"vo\":34.303499240132325}",
+      "{\"bn\":477713285,\"c\":\"G2\",\"n\":\"solana\",\"pa\":\"5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\",\"pc\":3.05600439450302e-8,\"pu\":0.0000017608480263366868,\"t\":1796460082000,\"to\":10376600,\"toq\":0.317109352,\"tx\":\"3AiAPTxCqLcZorErfS9mDX5MZJsPpbg18dEYa31bJVCJWxW3nYQHee41szxS9twB8pMMWmnGEKipyPkNN49P29hJ\",\"txf\":\"A5vwMZVPTEJ31HHpWRAhKAxyoM2SQqbzAnYHbfsbCm7x\",\"ty\":\"s\",\"vo\":18.271615630085265}",
+      "{\"bn\":477713278,\"c\":\"G2\",\"n\":\"solana\",\"pa\":\"5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\",\"pc\":3.05641001873073e-8,\"pu\":0.0000017610817441356847,\"t\":1796460081000,\"to\":13560600,\"toq\":0.414467537,\"tx\":\"3uYNNzDfP3Asq6UfywJfUfuPQp64VEvX6REeDrqfCAUBSKUEhG9EbgVU41YXevgzGB7XgGPqJsBTzSpCZzpDgy8U\",\"txf\":\"GGEZ2xUH1LYH4WUgXNWoxTeUdeJt7iPRB5hdj9t4aDAY\",\"ty\":\"s\",\"vo\":23.881325099526368}",
+      "{\"bn\":477713315,\"c\":\"G2\",\"n\":\"solana\",\"pa\":\"5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\",\"pc\":3.05571305801607e-8,\"pu\":0.0000017606801603221753,\"t\":1796460088000,\"to\":6818800,\"toq\":0.208362962,\"tx\":\"gb6NvcPjctjpg7QQCVVvhTrSps7ApzB7fhZ2ZJ1M31o5HC9HfqzeVz4X28iFLehtdAVWTfkX62CiedsrctNERPu\",\"txf\":\"6nRjkx3h1Tw1vxn93eTtgf9pL8P17Mu2sEiynNVHTC8n\",\"ty\":\"s\",\"vo\":12.005725877204847}"
+    ]
+  }
+}

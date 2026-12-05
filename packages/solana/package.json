@@ -6,7 +6,10 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./token2022": "./src/token2022.ts",
+    "./read": "./src/read.ts",
+    "./hermes": "./src/hermes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

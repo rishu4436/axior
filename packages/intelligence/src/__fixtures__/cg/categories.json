@@ -1,0 +1,764 @@
+{
+ "capturedAt": "2026-12-05T08:37:56.522Z",
+ "endpoint": "/coins/categories",
+ "data": [
+  {
+   "id": "smart-contract-platform",
+   "name": "Smart Contract Platform",
+   "market_cap": 1343475459506.1675,
+   "market_cap_change_24h": -11.35837035947048,
+   "content": "Smart contract platforms are usually blockchains that host smart contracts or decentralized applications. Users can interact with different smart contracts on these platforms to perform various actions such as lending and borrowing funds, staking their assets or minting NFTs. Smart contracts are programs that are stored on the blockchain and are automatically executed when certain conditions are met.",
+   "top_3_coins_id": [
+    "bitcoin",
+    "ethereum",
+    "binancecoin"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png",
+    "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png",
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png"
+   ],
+   "volume_24h": 176246691814.40817,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "layer-1",
+   "name": "Layer 1 (L1)",
+   "market_cap": 1323487798509.595,
+   "market_cap_change_24h": -11.341982954244187,
+   "content": "Layer 1 serves as the primary and autonomous chain on which transactions are directly executed and confirmed, as well as providing the essential infrastructure for the blockchain network.",
+   "top_3_coins_id": [
+    "bitcoin",
+    "ethereum",
+    "binancecoin"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png",
+    "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png",
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png"
+   ],
+   "volume_24h": 172571995268.4246,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "proof-of-work-pow",
+   "name": "Proof of Work (PoW)",
+   "market_cap": 941522236249.8241,
+   "market_cap_change_24h": -12.034368614183055,
+   "content": "Proof of Work (PoW) is a blockchain consensus mechanism to validate transactions and create new blocks through computational efforts by miners.",
+   "top_3_coins_id": [
+    "bitcoin",
+    "zcash",
+    "dogecoin"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png",
+    "https://coin-images.coingecko.com/coins/images/486/small/Brandmark-Yellow_(1).png",
+    "https://coin-images.coingecko.com/coins/images/5/small/dogecoin.png"
+   ],
+   "volume_24h": 110618719600.36754,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "world-liberty-financial-portfolio",
+   "name": "World Liberty Financial Portfolio",
+   "market_cap": 453300387421.5406,
+   "market_cap_change_24h": -4.296766784217122,
+   "content": "The World Liberty Financial portfolio includes purchases made by the World Liberty Financial project. World Liberty Financial is a DeFi project associated with U.S. presidential candidate Donald Trump and his family members.",
+   "top_3_coins_id": [
+    "tether",
+    "ethereum",
+    "usd-coin"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/325/small/Tether.png",
+    "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png",
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png"
+   ],
+   "volume_24h": 220190668747.44302,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "proof-of-stake-pos",
+   "name": "Proof of Stake (PoS)",
+   "market_cap": 325786813452.1952,
+   "market_cap_change_24h": -9.823215396061808,
+   "content": "Proof of Stake (PoS) is a blockchain consensus mechanism where validators are selected to create new blocks based on the amount of cryptocurrency they hold and are willing to stake as collateral.",
+   "top_3_coins_id": [
+    "ethereum",
+    "binancecoin",
+    "solana"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/279/small/ethereum.png",
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
+    "https://coin-images.coingecko.com/coins/images/4128/small/solana.png"
+   ],
+   "volume_24h": 56678000831.689545,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "stablecoins",
+   "name": "Stablecoins",
+   "market_cap": 277607197522.54663,
+   "market_cap_change_24h": 0.22071968146649198,
+   "content": "A stablecoin is a type of cryptocurrency that is designed to maintain a stable value by being pegged to an external reference, such as a fiat currency.",
+   "top_3_coins_id": [
+    "tether",
+    "usd-coin",
+    "usds"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/325/small/Tether.png",
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/39926/small/usds.webp"
+   ],
+   "volume_24h": 184442848659.6429,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "usd-stablecoin",
+   "name": "USD Stablecoin",
+   "market_cap": 274665302735.43027,
+   "market_cap_change_24h": 0.2215171743929322,
+   "content": "A USD stablecoin is a type of cryptocurrency that is designed to maintain a stable value by being pegged to the United States dollar.",
+   "top_3_coins_id": [
+    "tether",
+    "usd-coin",
+    "usds"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/325/small/Tether.png",
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/39926/small/usds.webp"
+   ],
+   "volume_24h": 184036467078.4279,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "fiat-backed-stablecoin",
+   "name": "Fiat-backed Stablecoin",
+   "market_cap": 265847081287.01123,
+   "market_cap_change_24h": 0.3038429321609383,
+   "content": "A fiat-backed stablecoin is designed to maintain a stable value by being pegged to a reserve of fiat currency, such as the US dollar, euro, or other national currencies. ",
+   "top_3_coins_id": [
+    "tether",
+    "usd-coin",
+    "usds"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/325/small/Tether.png",
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/39926/small/usds.webp"
+   ],
+   "volume_24h": 181475385122.38892,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "made-in-usa",
+   "name": "Made in USA",
+   "market_cap": 243371677664.6605,
+   "market_cap_change_24h": 5.684928025765163,
+   "content": "Refers to cryptocurrencies that have significant connections to the United States, either through their founding team or company headquarters.",
+   "top_3_coins_id": [
+    "usd-coin",
+    "ripple",
+    "solana"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/44/small/xrp-symbol-white-128.png",
+    "https://coin-images.coingecko.com/coins/images/4128/small/solana.png"
+   ],
+   "volume_24h": 62951950263.14701,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "exchange-based-tokens",
+   "name": "Exchange-based Tokens",
+   "market_cap": 101490307313.33534,
+   "market_cap_change_24h": -9.30859631488341,
+   "content": "These tokens are associated with both centralized and decentralized exchanges which share the same purposes such as enjoy discounted trading fees and gain access to exclusive token sales on the exchange. While decentralized exchanges tokens also function as governance as a governance tokens, centralized exchange token does not.",
+   "top_3_coins_id": [
+    "binancecoin",
+    "hyperliquid",
+    "leo-token"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
+    "https://coin-images.coingecko.com/coins/images/50882/small/hyperliquid.jpg",
+    "https://coin-images.coingecko.com/coins/images/8418/small/leo-token.png"
+   ],
+   "volume_24h": 7550496612.414664,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "base-native",
+   "name": "Base Native",
+   "market_cap": 98268201742.74715,
+   "market_cap_change_24h": -1.2621833193058505,
+   "content": "",
+   "top_3_coins_id": [
+    "usd-coin",
+    "usds",
+    "chainlink"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/39926/small/usds.webp",
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png"
+   ],
+   "volume_24h": 43008811198.028145,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "alleged-sec-securities",
+   "name": "Alleged SEC Securities",
+   "market_cap": 92330700390.47911,
+   "market_cap_change_24h": -10.383338046794702,
+   "content": "Tokens and cryptocurrencies alleged to be securities by the U.S. Securities and Exchange Commission (SEC). \r\n\r\nNote: The labeling of these cryptocurrencies as securities by the SEC doesn't equate to the legal classification till proven in a court.",
+   "top_3_coins_id": [
+    "binancecoin",
+    "tron",
+    "near"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
+    "https://coin-images.coingecko.com/coins/images/1094/small/photo_2026-04-13_09-59-16.png",
+    "https://coin-images.coingecko.com/coins/images/10365/small/near.jpg"
+   ],
+   "volume_24h": 5294326745.927691,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "made-in-china",
+   "name": "Made in China",
+   "market_cap": 91389216863.42752,
+   "market_cap_change_24h": -9.945311666570023,
+   "content": "Refers to cryptocurrencies that have significant connections to the China, either through their founding team or company headquarters.",
+   "top_3_coins_id": [
+    "binancecoin",
+    "tron",
+    "okb"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
+    "https://coin-images.coingecko.com/coins/images/1094/small/photo_2026-04-13_09-59-16.png",
+    "https://coin-images.coingecko.com/coins/images/4463/small/WeChat_Image_20220118095654.png"
+   ],
+   "volume_24h": 4028049701.4012785,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "centralized-exchange-token-cex",
+   "name": "Centralized Exchange (CEX) Token",
+   "market_cap": 79903710238.53554,
+   "market_cap_change_24h": -10.073595011088681,
+   "content": "These utility tokens are issued by a centralized exchange and can be used for a variety of purposes. Although holders are not able to exercise governance, they still carry many other benefits such as enjoy discounted trading fees and gain access to exclusive token sales on the exchange.",
+   "top_3_coins_id": [
+    "binancecoin",
+    "leo-token",
+    "whitebit"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png",
+    "https://coin-images.coingecko.com/coins/images/8418/small/leo-token.png",
+    "https://coin-images.coingecko.com/coins/images/27045/small/wbt_token.png"
+   ],
+   "volume_24h": 3653661501.6796827,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "genius-act-compliant-stablecoin",
+   "name": "GENIUS Act Compliant Stablecoin",
+   "market_cap": 71377701721.06711,
+   "market_cap_change_24h": 0.913324290792856,
+   "content": "Fiat-pegged stablecoins legally authorized and issued under the federal Guiding and Establishing National Innovation for U.S. Stablecoins Act (GENIUS Act) framework.",
+   "top_3_coins_id": [
+    "usd-coin",
+    "paypal-usd",
+    "usa"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/31212/small/PYUSD_Token_Logo_2x.png",
+    "https://coin-images.coingecko.com/coins/images/71792/small/usat_logo_200x200.png"
+   ],
+   "volume_24h": 36542549428.62479,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "mica-compliant-stablecoin",
+   "name": "MiCA-Compliant Stablecoin",
+   "market_cap": 69618770977.28291,
+   "market_cap_change_24h": 0.9254927094740952,
+   "content": "Fiat-backed stablecoins that are fully authorized under the European Union's Markets in Crypto-Assets (MiCA) regulation. These assets are issued by regulated entities such as Electronic Money Institutions (EMIs) or licensed credit institutions and adhere to strict European standards regarding 1:1 liquid reserve backing, transparent public auditing, and safeguarded custody to ensure consumer protection and financial stability.",
+   "top_3_coins_id": [
+    "usd-coin",
+    "euro-coin",
+    "societe-generale-forge-eurcv"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/6319/small/USDC.png",
+    "https://coin-images.coingecko.com/coins/images/26045/small/EURC.png",
+    "https://coin-images.coingecko.com/coins/images/33415/small/eurcv_(1).png"
+   ],
+   "volume_24h": 36597103001.02681,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "real-world-assets-rwa",
+   "name": "Real World Assets (RWA)",
+   "market_cap": 67539789553.84509,
+   "market_cap_change_24h": 68.4700857495832,
+   "content": "Real World Assets (RWAs) refer to tangible or physical assets that have value in the real world. The tokenization of RWAs involves representing these assets digitally on a blockchain, allowing for fractional ownership, increased liquidity, and more efficient management and trading of these assets.",
+   "top_3_coins_id": [
+    "figure-heloc",
+    "chainlink",
+    "stellar"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/68480/small/figure.png",
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+    "https://coin-images.coingecko.com/coins/images/100/small/fmpFRHHQ_400x400.jpg"
+   ],
+   "volume_24h": 4213307743.5818834,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "tokenized-products",
+   "name": "Tokenized Assets",
+   "market_cap": 50648594569.47178,
+   "market_cap_change_24h": 134.1667475656981,
+   "content": "Tokenized products refers to digital representation of assets on a blockchain platform.",
+   "top_3_coins_id": [
+    "figure-heloc",
+    "tether-gold",
+    "ondo-us-dollar-yield"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/68480/small/figure.png",
+    "https://coin-images.coingecko.com/coins/images/10481/small/logo.png",
+    "https://coin-images.coingecko.com/coins/images/31700/small/usdy_(1).png"
+   ],
+   "volume_24h": 2378722767.1129932,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "decentralized-finance-defi",
+   "name": "Decentralized Finance (DeFi)",
+   "market_cap": 48712818954.48728,
+   "market_cap_change_24h": -6.580310211447247,
+   "content": "Decentralized Finance, is a financial system that operates without central authorities or intermediaries, using blockchain technology and smart contracts to provide a range of financial services such as lending, borrowing, and trading.",
+   "top_3_coins_id": [
+    "hyperliquid",
+    "staked-ether",
+    "wrapped-steth"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/50882/small/hyperliquid.jpg",
+    "https://coin-images.coingecko.com/coins/images/13442/small/steth_logo.png",
+    "https://coin-images.coingecko.com/coins/images/18834/small/wstETH.png"
+   ],
+   "volume_24h": 8201723572.913283,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "coinlist-launchpad",
+   "name": "CoinList Launchpad",
+   "market_cap": 42215940212.01519,
+   "market_cap_change_24h": -13.591576703054015,
+   "content": "CoinList is a platform specializes in compliant token launches for new projects.",
+   "top_3_coins_id": [
+    "solana",
+    "near",
+    "ondo-finance"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/4128/small/solana.png",
+    "https://coin-images.coingecko.com/coins/images/10365/small/near.jpg",
+    "https://coin-images.coingecko.com/coins/images/26580/small/ONDO.png"
+   ],
+   "volume_24h": 12219504793.773315,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "privacy",
+   "name": "Privacy",
+   "market_cap": 34637564891.400536,
+   "market_cap_change_24h": -10.536477512511421,
+   "content": "Privacy category showcases all cryptocurrencies, blockchain networks, and infrastructure protocols designed to protect user anonymity and secure data.",
+   "top_3_coins_id": [
+    "zcash",
+    "chainlink",
+    "monero"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/486/small/Brandmark-Yellow_(1).png",
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+    "https://coin-images.coingecko.com/coins/images/69/small/monero_logo.png"
+   ],
+   "volume_24h": 5036025814.693562,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "governance",
+   "name": "Governance",
+   "market_cap": 30192849164.005516,
+   "market_cap_change_24h": -5.504601939447419,
+   "content": "A governance token grants its holders the right to influence, vote, or decide on changes to a blockchain protocol, dApp, or DAO.",
+   "top_3_coins_id": [
+    "hyperliquid",
+    "bitway",
+    "uniswap"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/50882/small/hyperliquid.jpg",
+    "https://coin-images.coingecko.com/coins/images/71205/small/BTW_Token_200x200.png",
+    "https://coin-images.coingecko.com/coins/images/12504/small/uniswap-logo.png"
+   ],
+   "volume_24h": 5325718447.797673,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "tokenized-private-credit",
+   "name": "Tokenized Private Credit",
+   "market_cap": 28838071781.36565,
+   "market_cap_change_24h": null,
+   "content": "Tokenized private credit refers to the digital representation of economic claims on non-publicly traded debt instruments, such as direct loans to businesses or consumers.",
+   "top_3_coins_id": [
+    "figure-heloc",
+    "pareto-aa-tranche-falconx-usdc"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/68480/small/figure.png",
+    "https://coin-images.coingecko.com/coins/images/102179380/small/FalconX_Credit_Vault_icon_256x256.png"
+   ],
+   "volume_24h": 29566531.651579227,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "decentralized-exchange",
+   "name": "Decentralized Exchange (DEX)",
+   "market_cap": 22587623667.348537,
+   "market_cap_change_24h": -6.569664397110847,
+   "content": "Decentralized exchanges (DEXs) allow users to trade with one another in a permissionless manner and without any intermediaries.",
+   "top_3_coins_id": [
+    "hyperliquid",
+    "uniswap",
+    "aster-2"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/50882/small/hyperliquid.jpg",
+    "https://coin-images.coingecko.com/coins/images/12504/small/uniswap-logo.png",
+    "https://coin-images.coingecko.com/coins/images/69040/small/_ASTER.png"
+   ],
+   "volume_24h": 4102559021.1432285,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "quantum-resistant",
+   "name": "Quantum-Resistant",
+   "market_cap": 20259765732.58345,
+   "market_cap_change_24h": -6.995222936725232,
+   "content": "Quantum-resistant projects are characterised by their use of post-quantum cryptographic algorithms (e.g., hash-based, lattice-based) to remain secure against potential attacks from future quantum computers.",
+   "top_3_coins_id": [
+    "zcash",
+    "near",
+    "algorand"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/486/small/Brandmark-Yellow_(1).png",
+    "https://coin-images.coingecko.com/coins/images/10365/small/near.jpg",
+    "https://coin-images.coingecko.com/coins/images/4380/small/download.png"
+   ],
+   "volume_24h": 4136701781.2573805,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "privacy-coins",
+   "name": "Privacy Coins",
+   "market_cap": 19753738808.35273,
+   "market_cap_change_24h": -10.43949094241964,
+   "content": "Cryptocurrencies designed primarily to function as digital cash or a store of value. Their architecture prioritizes the anonymity of the sender, receiver, and amount. They do not support general-purpose smart contracts or a dApp ecosystem.",
+   "top_3_coins_id": [
+    "zcash",
+    "monero",
+    "decred"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/486/small/Brandmark-Yellow_(1).png",
+    "https://coin-images.coingecko.com/coins/images/69/small/monero_logo.png",
+    "https://coin-images.coingecko.com/coins/images/329/small/dcr.png"
+   ],
+   "volume_24h": 2006408292.1928506,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "decentralized-perpetuals",
+   "name": "Perpetuals",
+   "market_cap": 17853425634.35383,
+   "market_cap_change_24h": -5.38509076775607,
+   "content": "Perpetuals offer traders the ability to take leveraged positions on the price of an asset without owning the underlying asset. ",
+   "top_3_coins_id": [
+    "hyperliquid",
+    "aster-2",
+    "jupiter-exchange-solana"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/50882/small/hyperliquid.jpg",
+    "https://coin-images.coingecko.com/coins/images/69040/small/_ASTER.png",
+    "https://coin-images.coingecko.com/coins/images/34188/small/jup.png"
+   ],
+   "volume_24h": 2650240468.564727,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "zero-knowledge-zk",
+   "name": "Zero Knowledge (ZK)",
+   "market_cap": 17195302428.548367,
+   "market_cap_change_24h": -5.87722464396562,
+   "content": "Zero-knowledge proof or Zero-knowledge protocol is a method by which one party (the prover) can prove to another party (the verifier) that a given statement is true while the prover avoids conveying any additional information apart from the fact that the statement is indeed true.\r\n\r\nThis category tracks cryptocurrency that utilises Zero Knowledge implementation to execute transactions, which may include smart contract execution, value transfer, and others.",
+   "top_3_coins_id": [
+    "zcash",
+    "midnight-3",
+    "polygon-ecosystem-token"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/486/small/Brandmark-Yellow_(1).png",
+    "https://coin-images.coingecko.com/coins/images/71015/small/midnight.png",
+    "https://coin-images.coingecko.com/coins/images/32440/small/pol.png"
+   ],
+   "volume_24h": 2498888566.382273,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "infrastructure",
+   "name": "Infrastructure",
+   "market_cap": 16304554732.923899,
+   "market_cap_change_24h": -11.058579169525197,
+   "content": "Fundamental systems and networks that support the functioning and development of the technology.",
+   "top_3_coins_id": [
+    "chainlink",
+    "litecoin",
+    "quant-network"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+    "https://coin-images.coingecko.com/coins/images/2/small/litecoin.png",
+    "https://coin-images.coingecko.com/coins/images/3370/small/5ZOu7brX_400x400.jpg"
+   ],
+   "volume_24h": 2393096139.302399,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "meme-token",
+   "name": "Meme",
+   "market_cap": 16262961144.216564,
+   "market_cap_change_24h": -13.57569771173471,
+   "content": "Meme coins derive their relevance from memes, thriving on hype and picking up momentum as the community grows.",
+   "top_3_coins_id": [
+    "dogecoin",
+    "shiba-inu",
+    "pepe"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/5/small/dogecoin.png",
+    "https://coin-images.coingecko.com/coins/images/11939/small/shiba.png",
+    "https://coin-images.coingecko.com/coins/images/29850/small/pepe-token.jpeg"
+   ],
+   "volume_24h": 3104825422.140055,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "decentralized-derivatives",
+   "name": "Derivatives",
+   "market_cap": 15721172256.055948,
+   "market_cap_change_24h": -4.8007855787716105,
+   "content": "Derivatives are financial instruments whose value is derived from an underlying asset (e.g. Crude Oil, Gold, Bitcoin etc). Compared to spot markets where the underlying asset changes ownership, in derivatives markets, traders trade contracts rather than the actual assets.",
+   "top_3_coins_id": [
+    "hyperliquid",
+    "lighter",
+    "derive"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/50882/small/hyperliquid.jpg",
+    "https://coin-images.coingecko.com/coins/images/71121/small/lighter.png",
+    "https://coin-images.coingecko.com/coins/images/52889/small/Token_Logo.png"
+   ],
+   "volume_24h": 2350259245.682367,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "binance-alpha-spotlight",
+   "name": "Binance Alpha Spotlight",
+   "market_cap": 15086872414.778608,
+   "market_cap_change_24h": -4.784787295983462,
+   "content": "\r\nBinance Alpha is a platform within Binance Wallet that highlights promising early-stage crypto projects before they potentially list on Binance.",
+   "top_3_coins_id": [
+    "bitway",
+    "venice-token",
+    "memecore"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/71205/small/BTW_Token_200x200.png",
+    "https://coin-images.coingecko.com/coins/images/54023/small/VVV_Token_Transparent.png",
+    "https://coin-images.coingecko.com/coins/images/53247/small/square-bg-transparent.png"
+   ],
+   "volume_24h": 1523977133.3159733,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "artificial-intelligence",
+   "name": "Artificial Intelligence (AI)",
+   "market_cap": 14467791040.556858,
+   "market_cap_change_24h": -10.592862310884566,
+   "content": "Artificial Intelligence (AI) tokens are cryptocurrencies that power AI-related projects, such as AI-powered portfolio management, image generation, path finding, and more. ",
+   "top_3_coins_id": [
+    "near",
+    "bittensor",
+    "venice-token"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/10365/small/near.jpg",
+    "https://coin-images.coingecko.com/coins/images/28452/small/ARUsPeNQ_400x400.jpeg",
+    "https://coin-images.coingecko.com/coins/images/54023/small/VVV_Token_Transparent.png"
+   ],
+   "volume_24h": 2762719967.5396156,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "privacy-infrastructure",
+   "name": "Privacy Infrastructure",
+   "market_cap": 11839310728.513609,
+   "market_cap_change_24h": -10.08880361730545,
+   "content": "Protocols, networks, and developer tools designed to enable programmable privacy and confidential computation for decentralized applications. Unlike traditional 'Privacy Coins' which focus solely on transactional anonymity, these projects provide the infrastructure for encrypted smart contracts, private state management, and blind computation. They utilize advanced cryptography such as Zero-Knowledge Proofs (ZKPs), Fully Homomorphic Encryption (FHE), and Multi-Party Computation (MPC) to allow developers to build complex applications where data is processed without being publicly revealed. ",
+   "top_3_coins_id": [
+    "chainlink",
+    "near",
+    "midnight-3"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+    "https://coin-images.coingecko.com/coins/images/10365/small/near.jpg",
+    "https://coin-images.coingecko.com/coins/images/71015/small/midnight.png"
+   ],
+   "volume_24h": 2510198301.0430202,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "dog-themed-coins",
+   "name": "Dog-Themed",
+   "market_cap": 9880761215.013983,
+   "market_cap_change_24h": -14.925992109966696,
+   "content": "Meme coins which are inspired by dog.",
+   "top_3_coins_id": [
+    "dogecoin",
+    "shiba-inu",
+    "bonk"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/5/small/dogecoin.png",
+    "https://coin-images.coingecko.com/coins/images/11939/small/shiba.png",
+    "https://coin-images.coingecko.com/coins/images/28600/small/bonk.jpg"
+   ],
+   "volume_24h": 1697065951.1070786,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "chain-abstraction",
+   "name": "Chain Abstraction",
+   "market_cap": 9675075515.226618,
+   "market_cap_change_24h": -11.672673638281045,
+   "content": "Chain abstraction is the concept of creating a seamless, unified user experience across multiple blockchains, allowing users and developers to interact with different chains without needing to manually bridge assets, switch networks, or handle chain-specific complexities.",
+   "top_3_coins_id": [
+    "chainlink",
+    "near",
+    "zetachain"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+    "https://coin-images.coingecko.com/coins/images/10365/small/near.jpg",
+    "https://coin-images.coingecko.com/coins/images/26718/small/Twitter_icon.png"
+   ],
+   "volume_24h": 2147134930.3237445,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "4chan-themed",
+   "name": "4chan-Themed",
+   "market_cap": 9039568351.873285,
+   "market_cap_change_24h": -15.315752899280458,
+   "content": "4chan-themed coins are tokens inspired by 4chan’s meme culture.",
+   "top_3_coins_id": [
+    "dogecoin",
+    "pepe",
+    "spx6900"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/5/small/dogecoin.png",
+    "https://coin-images.coingecko.com/coins/images/29850/small/pepe-token.jpeg",
+    "https://coin-images.coingecko.com/coins/images/31401/small/centeredcoin_(1).png"
+   ],
+   "volume_24h": 2116824681.983754,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "yield-farming",
+   "name": "Yield Farming",
+   "market_cap": 8290164609.51439,
+   "market_cap_change_24h": -0.9213629167983687,
+   "content": "Yield farming involves putting cryptocurrency into a DeFi protocol to collect interest on trading fees. Liquidity providers can profit by providing liquidity in DeFi protocols like Uniswap, utilizing assets that would otherwise sit idle on an exchange or hot wallet.",
+   "top_3_coins_id": [
+    "bitway",
+    "uniswap",
+    "aave"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/71205/small/BTW_Token_200x200.png",
+    "https://coin-images.coingecko.com/coins/images/12504/small/uniswap-logo.png",
+    "https://coin-images.coingecko.com/coins/images/12645/small/aave-token-round.png"
+   ],
+   "volume_24h": 1651655655.6813416,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "tokenized-treasuries",
+   "name": "Tokenized Treasuries",
+   "market_cap": 8143916216.82601,
+   "market_cap_change_24h": 0.9508481097842134,
+   "content": "Tokenized Treasuries feature blockchain-native representations of marketable sovereign debt including T-bills, T-notes, and T-bonds that offer 24/7 on-chain access to yields through regulated, asset-backed tokens.",
+   "top_3_coins_id": [
+    "ondo-us-dollar-yield",
+    "hashnote-usyc",
+    "blackrock-usd-institutional-digital-liquidity-fund"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/31700/small/usdy_(1).png",
+    "https://coin-images.coingecko.com/coins/images/51054/small/Hashnote_SDYC_200x200.png",
+    "https://coin-images.coingecko.com/coins/images/36291/small/blackrock.png"
+   ],
+   "volume_24h": 3321973.437594885,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  },
+  {
+   "id": "rwa-protocol",
+   "name": "RWA Protocol",
+   "market_cap": 7572050126.641307,
+   "market_cap_change_24h": -10.273129147794277,
+   "content": "RWA Protocol refer to protocol that facilitates the tokenization of real-world assets.",
+   "top_3_coins_id": [
+    "chainlink",
+    "ondo-finance",
+    "zebec-network"
+   ],
+   "top_3_coins": [
+    "https://coin-images.coingecko.com/coins/images/877/small/Chainlink_Logo_500.png",
+    "https://coin-images.coingecko.com/coins/images/26580/small/ONDO.png",
+    "https://coin-images.coingecko.com/coins/images/37052/small/zbcn.jpeg"
+   ],
+   "volume_24h": 881182457.6873542,
+   "updated_at": "2026-12-05T08:32:50.000Z"
+  }
+ ]
+}
