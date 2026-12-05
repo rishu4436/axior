@@ -117,7 +117,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
         </div>
       </div>
       <div className="relative min-h-0 flex-1">
-        {q.isLoading && <div className="absolute inset-0 flex items-center justify-center"><AxiorLoader /></div>}
+        {q.isLoading && <div className="absolute inset-0 flex items-center justify-center"><AxiorLoader variant="mark" size={32} /></div>}
         {q.error && <ErrorNote error={q.error} />}
         {q.data && q.data.data.candles.length === 0 && <p className="p-4 text-fg-3">CoinGecko returned no candle history for this asset and timeframe.</p>}
         <div ref={elRef} className="absolute inset-0" aria-label="Price chart" role="img" />
