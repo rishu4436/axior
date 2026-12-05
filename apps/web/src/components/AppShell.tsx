@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronsRight, MoreHorizontal, X } from "lucide-react";
-import { AxiorMark, AxiorWordmark } from "./Brand";
+import { AxiorLogo } from "./Brand";
 import { PRIMARY_NAV, UTILITY_NAV, MOBILE_PRIMARY } from "./nav";
 import { TopBar } from "./TopBar";
 import { CommandPalette } from "./CommandPalette";
@@ -42,8 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Desktop: single primary navigation rail */}
       <nav aria-label="Primary" className={`hidden shrink-0 flex-col border-r border-line bg-surface lg:flex ${isCollapsed ? "w-[60px]" : "w-[208px]"} transition-[width] duration-200`}>
         <Link href="/trade/sol" className="flex h-12 items-center gap-2.5 border-b border-line px-4" aria-label="AXIOR home">
-          <AxiorMark size={20} />
-          {!isCollapsed && <AxiorWordmark height={12} className="text-fg" />}
+          <AxiorLogo variant={isCollapsed ? "mark" : "lockup"} height={20} />
         </Link>
         <div className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
           {PRIMARY_NAV.map((n) => (

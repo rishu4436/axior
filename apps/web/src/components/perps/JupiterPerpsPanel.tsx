@@ -95,7 +95,7 @@ export function JupiterPerpsPanel() {
   return (
     <div className="space-y-3">
       <Panel title="Jupiter Perps · JLP markets" actions={<SourceTag source={q.data?.meta.source} fetchedAt={q.data?.meta.fetchedAt} />}>
-        {q.isLoading ? <div className="flex justify-center py-8"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : (
+        {q.isLoading ? <div className="flex justify-center py-8"><AxiorLoader variant="mark" size={32} /></div> : q.error ? <ErrorNote error={q.error} /> : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-[12px]" data-testid="perps-markets">
               <thead className="text-fg-3"><tr className="border-b border-line"><th className="px-3 py-2 text-left font-medium">Market</th><th className="px-3 py-2 text-right font-medium">Mark</th><th className="px-3 py-2 text-right font-medium">Long borrow</th><th className="px-3 py-2 text-right font-medium">Short borrow</th><th className="px-3 py-2 text-right font-medium">Utilization L / S</th><th className="px-3 py-2 text-right font-medium">Base fee</th><th className="px-3 py-2 text-right font-medium">Max lev.</th><th className="px-3 py-2 text-left font-medium">Rate check</th></tr></thead>

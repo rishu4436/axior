@@ -2,6 +2,7 @@ import geo from "@/brand/geometry.json";
 import { useId } from "react";
 
 type Variant = "gradient" | "mono";
+type LogoVariant = "mark" | "lockup";
 
 /** AXIOR mark rendered from the same geometry as /public/brand SVGs. */
 export function AxiorMark({ size = 24, variant = "gradient", className, title = "AXIOR" }: { size?: number; variant?: Variant; className?: string; title?: string }) {
@@ -57,15 +58,22 @@ export function AxiorLockup({ height = 22, className }: { height?: number; class
   );
 }
 
-/** Loading animation: the swoosh stroke draws upward through the mark. */
-export function AxiorLoader({ size = 40, label = "Loading" }: { size?: number; label?: string }) {
-  const [x, y, w, h] = geo.markViewBox as [number, number, number, number];
+/** Shared logo entry point. Use lockup where there is room, mark where space is tight. */
+export function AxiorLogo({ variant = "lockup", height = 22, className, title = "AXIOR" }: { variant?: LogoVariant; height?: number; className?: string; title?: string }) {
+  if (variant === "mark") return <AxiorMark size={height} className={className} title={title} />;
+  return <AxiorLockup height={height} className={className} />;
+}
+
+/**
+ * Loading indicator built from the real brand mark (or lockup), never a ghost outline.
+ * A soft glow/scale pulse is allowed; the complete mark stays fully opaque.
+ */
+export function AxiorLoader({ size = 40, label = "Loading", variant = "lockup" }: { size?: number; label?: string; variant?: LogoVariant }) {
   return (
-    <span role="status" aria-label={label} className="inline-flex flex-col items-center gap-2 text-fg-3">
-      <svg viewBox={`${x} ${y} ${w} ${h}`} width={(size * w) / h} height={size} className="axior-loader">
-        <path d={geo.aPath} fill="var(--surface-raised)" />
-        <path d={geo.swoosh} fill="none" stroke="var(--brand)" strokeWidth="2" />
-      </svg>
+    <span role="status" aria-label={label} data-testid="axior-loader" className="inline-flex flex-col items-center gap-2 text-fg-3">
+      <span className="axior-loader">
+        <AxiorLogo variant={variant} height={size} />
+      </span>
     </span>
   );
 }

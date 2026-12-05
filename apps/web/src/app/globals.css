@@ -120,16 +120,19 @@ body[data-density="compact"] {
   font-size: 12px;
 }
 
-@keyframes axior-draw {
-  0% { stroke-dashoffset: 260; opacity: 0.4; }
-  60% { stroke-dashoffset: 0; opacity: 1; }
-  100% { stroke-dashoffset: 0; opacity: 1; }
+@keyframes axior-loader-breathe {
+  0%, 100% { filter: drop-shadow(0 0 0 rgba(37, 99, 255, 0)); transform: scale(1); }
+  50% { filter: drop-shadow(0 0 10px rgba(37, 99, 255, 0.55)); transform: scale(1.04); }
 }
 @keyframes axior-pulse {
   0%, 100% { opacity: 0.35; }
   50% { opacity: 1; }
 }
-.axior-loader path { stroke-dasharray: 260; animation: axior-draw 1.4s ease-in-out infinite alternate; }
+.axior-loader {
+  display: inline-flex;
+  transform-origin: center center;
+  animation: axior-loader-breathe 1.8s ease-in-out infinite;
+}
 .live-dot { animation: axior-pulse 2s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
