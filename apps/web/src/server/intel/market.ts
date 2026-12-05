@@ -30,19 +30,26 @@ export async function marketContext(): Promise<Finding[]> {
   ]);
 }
 
-const g = globalThis as unknown as { __axiorBaselines?: Map<string, { at: number; v: ReturnType<typeof baselineFromChart> }> };
+const g = globalThis as unknown as { __axiorBaselines?: Map<string, { at: number; v: ReturnType<typeof baselineFromChart> }>; __axiorRadar?: Map<string, { at: number; v: Awaited<ReturnType<typeof runRadar>> }> };
 const BASELINE_TTL = 6 * 3600_000;
+const RADAR_TTL = 60_000;
 
 /**
  * Radar inputs. Registry-wide rules use 1 markets call + cached 30-day baselines (6 h TTL) + 1 OI call + 1 derivatives call + free
  * Hyperliquid data. Per-asset rules (holders, flow, RWA divergence) run only for `scope` (held / watched / investigated, max 8).
  */
-export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ alerts: Finding[]; coverage: ReturnType<typeof evaluateRadar>["coverage"]; scope: string[]; at: string; errors: string[] }> {
-  const { cg, cgi, stores } = ctx();
+export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ alerts: Finding[]; coverage: ReturnType<typeof evaluateRadar>["coverage"]; scope: string[]; at: string; errors: string[]; limited?: string }> {
+  const { cg, cgi, stores, env } = ctx();
+  // Keyless (public API, e.g. previews without a key): a smaller scope and sequential calls, so the radar never bursts into rate limits.
+  const keyless = !env.COINGECKO_API_KEY;
+  const cacheKey = JSON.stringify([[...new Set(scopeIds)].sort(), cfg]);
+  g.__axiorRadar ??= new Map();
+  const cached = g.__axiorRadar.get(cacheKey);
+  if (cached && Date.now() - cached.at < RADAR_TTL) return cached.v;
   const at = new Date().toISOString();
   const errors: string[] = [];
   const assets = verifiedAssets();
-  const scope = [...new Set(scopeIds)].filter((id) => assets.some((a) => a.id === id)).slice(0, 8);
+  const scope = [...new Set(scopeIds)].filter((id) => assets.some((a) => a.id === id)).slice(0, keyless ? 3 : 8);
   const byCg = new Map(assets.filter((a) => a.coingeckoId).map((a) => [a.coingeckoId!, a]));
   const inp: RadarInputs = { at, markets: [], baselines: {}, holders: {}, pools: {}, liquidity: {}, oi: {}, fundingVenues: {}, hlFunding: {}, rwa: {}, borrow: {}, sources: {}, subjectSources: {}, persistent: stores.obs.persistent };
   const note = (where: string, e: unknown) => errors.push(`${where}: ${availabilityFromError(e).availability}`);
@@ -55,13 +62,16 @@ export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ 
   } catch (e) { note("markets", e); }
 
   g.__axiorBaselines ??= new Map();
-  await Promise.all(inp.markets.filter((mk) => mk.category !== "stablecoin").map(async (mk) => {
+  // Baselines (one 31-day chart per asset, cached 6 h) only for the scope: held, watched and researched assets come first (brief §9).
+  const baselineFor = async (mk: (typeof inp.markets)[number]) => {
     const a = assets.find((x) => x.id === mk.assetId)!;
     const hit = g.__axiorBaselines!.get(a.coingeckoId!);
     if (hit && Date.now() - hit.at < BASELINE_TTL) { inp.baselines[mk.assetId] = hit.v; return; }
     try { const e = await cg.coinMarketChart(a.coingeckoId!, 31); const v = baselineFromChart(e.data as never, Date.now()); g.__axiorBaselines!.set(a.coingeckoId!, { at: Date.now(), v }); inp.baselines[mk.assetId] = v; }
     catch (e) { note(`baseline ${a.id}`, e); }
-  }));
+  };
+  const inScope = inp.markets.filter((mk) => mk.category !== "stablecoin" && scope.includes(mk.assetId));
+  if (keyless) { for (const mk of inScope) await baselineFor(mk); } else await Promise.all(inScope.map(baselineFor));
 
   try {
     const ids = assets.filter((a) => categoryOf(a) === "crypto" && a.coingeckoId).map((a) => a.coingeckoId!).join(",");
@@ -137,5 +147,8 @@ export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ 
   } catch (e) { note("jupiter borrow", e); }
 
   const r = evaluateRadar(inp, cfg);
-  return { ...r, scope, at, errors };
+  const v = { ...r, scope, at, errors, ...(keyless ? { limited: "No CoinGecko key on this deployment: scope limited to 3 assets and calls run sequentially." } : {}) };
+  g.__axiorRadar.set(cacheKey, { at: Date.now(), v });
+  if (g.__axiorRadar.size > 50) g.__axiorRadar.delete(g.__axiorRadar.keys().next().value!);
+  return v;
 }

@@ -7,8 +7,8 @@ import { finding, type Finding, type SourceRef } from "../envelope";
 export type RadarRuleId = "abnormal_volume" | "price_move" | "liquidity_drop" | "holder_change" | "flow_imbalance" | "oi_change" | "funding_divergence" | "funding_shift" | "stablecoin_deviation" | "rwa_divergence" | "borrow_rate_change";
 export interface RadarRuleDef { id: RadarRuleId; label: string; unit: string; defaultThreshold: number; description: string; scope: "registry" | "scope" }
 export const RADAR_RULES: RadarRuleDef[] = [
-  { id: "abnormal_volume", label: "Abnormal volume", unit: "× median", defaultThreshold: 2.5, description: "24h volume vs the asset's median daily volume over the prior 30 days.", scope: "registry" },
-  { id: "price_move", label: "Large price move", unit: "σ", defaultThreshold: 3, description: "|24h change| in units of the asset's 30-day daily return volatility.", scope: "registry" },
+  { id: "abnormal_volume", label: "Abnormal volume", unit: "× median", defaultThreshold: 2.5, description: "24h volume vs the asset's median daily volume over the prior 30 days.", scope: "scope" },
+  { id: "price_move", label: "Large price move", unit: "σ", defaultThreshold: 3, description: "|24h change| in units of the asset's 30-day daily return volatility.", scope: "scope" },
   { id: "liquidity_drop", label: "Liquidity deterioration", unit: "% drop", defaultThreshold: 25, description: "DEX reserves vs the previous AXIOR daily snapshot.", scope: "registry" },
   { id: "holder_change", label: "Holder-count change", unit: "% in 7d", defaultThreshold: 5, description: "Absolute 7-day change in holder count.", scope: "scope" },
   { id: "flow_imbalance", label: "Buy/sell imbalance", unit: "share off 50%", defaultThreshold: 0.15, description: "Buy share of 24h DEX transactions (≥ 200 tx) away from 50%.", scope: "scope" },

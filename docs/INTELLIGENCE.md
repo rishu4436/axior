@@ -161,7 +161,7 @@ CoinGecko news and coin insights per asset, listed with publisher, time and link
 | rwa_divergence | tokenized-equity price vs other products on the same underlying (CoinGecko RWA tickers, venue analysis only) | ≥ 150 bps | RWA tickers (scope) |
 | borrow_rate_change | Jupiter Perps hourly borrow rate vs stored observation | ≥ 50 % relative | persistent store |
 
-- Scope: per-asset scanners cover held, watched and recently researched assets (max 8); market-wide rules use one `/coins/markets` call. A run costs roughly 1 + baselines (cached) + 2 + 2–3 per scope asset credits.
+- Scope: held, watched and recently researched assets (max 8; 3 on a deployment without a CoinGecko key, with sequential calls). Volume and price rules need a per-asset 31-day baseline (one call per scope asset, cached 6 h), so they cover the scope only; stablecoin, OI, funding and borrow rules cover the registry from single calls. A run costs about 3 + 2–3 per scope asset credits (+ uncached baselines); results are cached 60 s per scope/config.
 - Every alert carries the caveat "Unusual measurement only: not evidence of manipulation or insider activity, and not a trading opportunity." Coverage shows, per rule, how many assets were evaluated and why a rule could not run.
 - Each alert cites the request for its own subject (per-subject sources).
 - Thresholds and on/off are user-configurable (stored locally, `axior.radar.v1`). Radar never trades and never feeds execution.

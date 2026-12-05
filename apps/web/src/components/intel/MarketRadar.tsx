@@ -11,7 +11,7 @@ import type { Finding } from "./types";
 
 interface RuleDef { id: string; label: string; unit: string; defaultThreshold: number; description: string; scope: "registry" | "scope" }
 interface Coverage { rule: string; enabled: boolean; threshold: number; evaluated: number; alerts: number; note: string | null }
-interface RadarResp { alerts: Finding<{ observed: number; threshold: number; unit: string; baseline: string }>[]; coverage: Coverage[]; scope: string[]; at: string; errors: string[]; rules: RuleDef[] }
+interface RadarResp { alerts: Finding<{ observed: number; threshold: number; unit: string; baseline: string }>[]; coverage: Coverage[]; scope: string[]; at: string; errors: string[]; rules: RuleDef[]; limited?: string }
 type Cfg = Record<string, { enabled: boolean; threshold?: number }>;
 const KEY = "axior.radar.v1";
 const load = (): Cfg => { try { return JSON.parse(localStorage.getItem(KEY) ?? "{}"); } catch { return {}; } };
@@ -77,6 +77,7 @@ export function MarketRadar() {
               {d.coverage.map((c) => <tr key={c.rule} className="border-b border-line/40"><td className="py-0.5 pr-2 text-fg-2">{d.rules.find((r) => r.id === c.rule)?.label}</td><td className="num pr-2 text-right">{c.enabled ? `${c.evaluated} assets` : "off"}</td><td className="num pr-2 text-right">{c.alerts} alerts</td><td>{c.note}</td></tr>)}
             </tbody></table>
             {d.errors.length > 0 && <p className="mt-1">Unavailable inputs: {d.errors.join("; ")}</p>}
+            {d.limited && <p className="mt-1 text-warn">{d.limited}</p>}
           </details>
         )}
       </div>
