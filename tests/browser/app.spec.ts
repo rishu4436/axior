@@ -259,8 +259,16 @@ test("rwa: issuer, on-chain controls, collateral eligibility; premium is shown w
 test("command palette opens with Ctrl+K and navigates", async ({ page }) => {
   await page.goto("/markets");
   await expect(page.locator("tbody tr").first()).toBeVisible();
+  // The Ctrl+K listener is attached in a client effect. Wait until the search
+  // control is interactive so we don't press the shortcut before hydration.
+  const search = page.getByRole("button", { name: "Search markets and commands" });
+  await expect(search).toBeVisible();
+  await search.click();
+  await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Command palette" })).toBeHidden();
   await page.keyboard.press("Control+k");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Command palette" })).toBeVisible();
   await page.keyboard.type("nvda");
   await page.waitForTimeout(800);
   await page.screenshot({ path: `${SHOTS}/desktop-1440-command-palette.png` });
