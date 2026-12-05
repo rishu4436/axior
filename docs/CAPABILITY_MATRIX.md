@@ -4,6 +4,8 @@ Status labels follow spec §32. `VERIFIED_LIVE` is reserved for confirmed, autho
 
 Last updated: 2026-12-04, 16:40 IST (Asia/Calcutta). The in-app copy lives at `/status` and is generated from `apps/web/src/lib/capabilities.ts`.
 
+> **CoinGecko capability audit (2026-12-05, 13:19 IST):** see [`COINGECKO_CAPABILITY_AUDIT.md`](./COINGECKO_CAPABILITY_AUDIT.md) and `docs/evidence/coingecko/capability-registry.json`. The audit records upstream API availability only (insights, news, Fear & Greed, holders, wallets, top traders, derivatives underlyings and RWA tickers return 200 on the current key; supply history is Enterprise-only). It changes no row below: nothing it found is wired into AXIOR yet. The phased plan is in [`INTELLIGENCE_PLAN.md`](./INTELLIGENCE_PLAN.md).
+
 | Area | Capability | Status | Evidence |
 |---|---|---|---|
 | Market data | Crypto markets (CoinGecko `/coins/markets`) | READ_ONLY | Live keyless calls through the server proxy, cached and rate-limited. Browser test `markets: crypto table loads` |

@@ -1,0 +1,3590 @@
+{
+  "tool": "scripts/coingecko-audit.ts",
+  "base": "https://pro-api.coingecko.com/api/v3",
+  "auth": "x-cg-pro-api-key header (value redacted)",
+  "startedAt": "2026-12-05T07:47:17.028Z",
+  "finishedAt": "2026-12-05T07:47:49.009Z",
+  "restCalls": 74,
+  "websocketConnections": 1,
+  "usageBefore": {
+    "plan": "Other",
+    "rate_limit_request_per_minute": 500,
+    "monthly_call_credit": 500000,
+    "current_total_monthly_calls": 496,
+    "current_remaining_monthly_calls": 499504
+  },
+  "usageAfter": {
+    "plan": "Other",
+    "rate_limit_request_per_minute": 500,
+    "monthly_call_credit": 500000,
+    "current_total_monthly_calls": 565,
+    "current_remaining_monthly_calls": 499435
+  },
+  "creditsUsedPerKeyEndpoint": 69,
+  "keyEndpointRaw": {
+    "before": [
+      "plan",
+      "rate_limit_request_per_minute",
+      "monthly_call_credit",
+      "current_total_monthly_calls",
+      "current_remaining_monthly_calls",
+      "api_key_rate_limit_request_per_minute",
+      "api_key_monthly_call_credit",
+      "api_key_current_total_monthly_calls"
+    ]
+  },
+  "records": [
+    {
+      "id": "usage.key.before",
+      "family": "usage",
+      "capability": "API usage and rate limits",
+      "endpoint": "/key",
+      "assetClass": "n/a",
+      "docTier": "Paid",
+      "docUrl": "https://docs.coingecko.com/reference/api-usage",
+      "classification": "OK",
+      "requestPath": "/key",
+      "calledAt": "2026-12-05T07:47:17.029Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 513,
+      "bytes": 279,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "plan",
+        "rate_limit_request_per_minute",
+        "monthly_call_credit",
+        "current_total_monthly_calls",
+        "current_remaining_monthly_calls",
+        "api_key_rate_limit_request_per_minute",
+        "api_key_monthly_call_credit",
+        "api_key_current_total_monthly_calls"
+      ],
+      "itemFields": [
+        "plan",
+        "rate_limit_request_per_minute",
+        "monthly_call_credit",
+        "current_total_monthly_calls",
+        "current_remaining_monthly_calls",
+        "api_key_rate_limit_request_per_minute",
+        "api_key_monthly_call_credit",
+        "api_key_current_total_monthly_calls"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"plan\":\"Other\",\"rate_limit_request_per_minute\":500,\"monthly_call_credit\":500000,\"current_total_monthly_calls\":496,\"current_remaining_monthly_calls\":499504,\"api_key_rate_limit_request_per_minute\":500,\"api_key_monthly_call_credit\":500000,\"api_key_current_total_monthly_calls\":496}"
+    },
+    {
+      "id": "md.simple_price.multi",
+      "family": "market",
+      "capability": "Market data",
+      "endpoint": "/simple/price",
+      "assetClass": "listed+longtail+equity+stable",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/simple-price",
+      "classification": "OK",
+      "requestPath": "/simple/price?ids=bitcoin%2Csolana%2Cbonk%2Cnvidia-xstock%2Cusd-coin&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_24hr_change=true&include_last_updated_at=true",
+      "calledAt": "2026-12-05T07:47:17.744Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 90,
+      "bytes": 799,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=20"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "bitcoin",
+        "solana",
+        "bonk",
+        "nvidia-xstock",
+        "usd-coin"
+      ],
+      "itemFields": [
+        "bitcoin",
+        "solana",
+        "bonk",
+        "nvidia-xstock",
+        "usd-coin"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:59.000Z",
+        "ageSeconds": 19,
+        "field": "$.bitcoin.last_updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"bitcoin\":{\"usd\":44916,\"usd_market_cap\":903712113577.5995,\"usd_24h_vol\":108710239018.45279,\"usd_24h_change\":-12.079033655275111,\"last_updated_at\":1796456819},\"solana\":{\"usd\":57.64,\"usd_market_cap\":34178123282.348663,\"usd_24h_vol\":9986303725.845736,\"usd_24h_change\":-14.309265274181698,\"last_updated_at\":1796456819},\"bonk\":{\"usd\":0.00000177,\"usd_market_cap\":155606861.47355407,\"usd_24h_vol\":38930767.690570004,\"usd_24h_change\":-12.070428488024804,\"last_updated_at\":1796456819},\"nvidia-xstock\":{\"usd\":134.53,\"usd_market_cap\":121440305.3447033,\"usd_24h_vol\":20062474.54812724,\"usd_24h_change\":-6.197471926688423,\"last_updated_at\":1796456819},\"usd-coin\":{\"usd\":0.999352,\"usd_market_cap\":68851547203.44817,\"usd_24h_vol\":36781071008.12005,\"usd_24h_change\":0.01790390156919579,\"last_updated_at\":1796456812}}"
+    },
+    {
+      "id": "md.token_price.solana",
+      "family": "market",
+      "capability": "Market data",
+      "endpoint": "/simple/token_price/{id}",
+      "assetClass": "longtail+equity+stable",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/simple-token-price",
+      "classification": "OK",
+      "requestPath": "/simple/token_price/solana?contract_addresses=DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263%2CXsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh%2CEPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v&vs_currencies=usd&include_last_updated_at=true",
+      "calledAt": "2026-12-05T07:47:18.035Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 93,
+      "bytes": 277,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=20"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+      ],
+      "itemFields": [
+        "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+        "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:59.000Z",
+        "ageSeconds": 19,
+        "field": "$.EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v.last_updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\":{\"usd\":0.00000177,\"last_updated_at\":1796456812},\"Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh\":{\"usd\":134.53,\"last_updated_at\":1796456812},\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\":{\"usd\":0.999346,\"last_updated_at\":1796456819}}"
+    },
+    {
+      "id": "md.coins_markets",
+      "family": "market",
+      "capability": "Market data",
+      "endpoint": "/coins/markets",
+      "assetClass": "listed+longtail+equity+stable",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-markets",
+      "classification": "OK",
+      "requestPath": "/coins/markets?vs_currency=usd&ids=bitcoin%2Csolana%2Cbonk%2Cdogwifcoin%2Cnvidia-xstock%2Cusd-coin&price_change_percentage=1h%2C24h%2C7d",
+      "calledAt": "2026-12-05T07:47:18.329Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 134,
+      "bytes": 5658,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "per-page": "100",
+        "total": "6"
+      },
+      "items": 6,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "image",
+        "current_price",
+        "market_cap",
+        "market_cap_rank",
+        "fully_diluted_valuation",
+        "total_volume",
+        "high_24h",
+        "low_24h",
+        "price_change_24h",
+        "price_change_percentage_24h",
+        "market_cap_change_24h",
+        "market_cap_change_percentage_24h",
+        "circulating_supply",
+        "total_supply",
+        "max_supply",
+        "ath",
+        "ath_change_percentage",
+        "ath_date",
+        "atl",
+        "atl_change_percentage",
+        "atl_date",
+        "roi",
+        "last_updated",
+        "price_change_percentage_1h_in_currency",
+        "price_change_percentage_24h_in_currency",
+        "price_change_percentage_7d_in_currency"
+      ],
+      "nullFields": [
+        "roi"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:59.000Z",
+        "ageSeconds": 19,
+        "field": "$[].last_updated"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"bitcoin\",\"symbol\":\"btc\",\"name\":\"Bitcoin\",\"image\":\"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400\",\"current_price\":44916,\"market_cap\":903579625009,\"market_cap_rank\":1,\"fully_diluted_valuation\":903579625009,\"total_volume\":108710239018,\"high_24h\":52504,\"low_24h\":42615,\"price_change_24h\":-6170.828615060898,\"price_change_percentage_24h\":-12.07903,\"market_cap_change_24h\":-124344475913.47998,\"market_cap_change_percentage_24h\":-12.09666,\"circulating_supply\":20119925,\"total_supply\":20119925,\"max_supply\":21000000,\"ath\":126080,\"ath_change_percentage\":-64.37475,\"ath_date\":\"2025-10-06T10:57:42.000Z\",\"atl\":67.81,\"atl_change_percentage\":66139.40252,\"atl_date\":\"2013-07-05T16:00:00.000Z\",\"roi\":null,\"last_updated\":\"2026-12-05T07:46:59.000Z\",\"price_change_percentage_1h_in_currency\":1.5254,\"price_change_percentage_24h_in_currency\":-12.07903,\"price_change_percentage_7d_in_currency\":-24.7524}"
+    },
+    {
+      "id": "md.coin_detail.solana",
+      "family": "market",
+      "capability": "Token fundamentals",
+      "endpoint": "/coins/{id}",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id",
+      "classification": "OK",
+      "requestPath": "/coins/solana?localization=false&tickers=false&community_data=false&developer_data=true",
+      "calledAt": "2026-12-05T07:47:18.664Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 77,
+      "bytes": 31919,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "id",
+        "symbol",
+        "name",
+        "web_slug",
+        "asset_platform_id",
+        "platforms",
+        "detail_platforms",
+        "block_time_in_minutes",
+        "hashing_algorithm",
+        "categories",
+        "preview_listing",
+        "public_notice",
+        "additional_notices",
+        "description",
+        "links",
+        "image",
+        "country_origin",
+        "genesis_date",
+        "listing_price",
+        "listing_currency",
+        "listing_timestamp",
+        "listing_source",
+        "listing_source_url",
+        "has_supply_breakdown",
+        "sentiment_votes_up_percentage",
+        "sentiment_votes_down_percentage",
+        "ico_data",
+        "watchlist_portfolio_users",
+        "market_cap_rank",
+        "market_cap_rank_with_rehypothecated",
+        "market_data",
+        "status_updates",
+        "last_updated"
+      ],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "web_slug",
+        "asset_platform_id",
+        "platforms",
+        "detail_platforms",
+        "block_time_in_minutes",
+        "hashing_algorithm",
+        "categories",
+        "preview_listing",
+        "public_notice",
+        "additional_notices",
+        "description",
+        "links",
+        "image",
+        "country_origin",
+        "genesis_date",
+        "listing_price",
+        "listing_currency",
+        "listing_timestamp",
+        "listing_source",
+        "listing_source_url",
+        "has_supply_breakdown",
+        "sentiment_votes_up_percentage",
+        "sentiment_votes_down_percentage",
+        "ico_data",
+        "watchlist_portfolio_users",
+        "market_cap_rank",
+        "market_cap_rank_with_rehypothecated",
+        "market_data",
+        "status_updates",
+        "last_updated"
+      ],
+      "nullFields": [
+        "asset_platform_id",
+        "detail_platforms..decimal_place",
+        "hashing_algorithm",
+        "public_notice",
+        "links.snapshot_url",
+        "links.bitcointalk_thread_identifier",
+        "genesis_date",
+        "listing_price",
+        "listing_timestamp",
+        "ico_data.ico_start_date",
+        "ico_data.ico_end_date",
+        "ico_data.softcap_amount",
+        "ico_data.hardcap_amount",
+        "ico_data.total_raised",
+        "ico_data.base_pre_sale_amount",
+        "ico_data.quote_pre_sale_amount",
+        "ico_data.pre_sale_start_date",
+        "ico_data.pre_sale_end_date",
+        "ico_data.whitelist_start_date",
+        "ico_data.whitelist_end_date",
+        "ico_data.amount_for_sale",
+        "ico_data.pre_sale_available",
+        "market_data.total_value_locked",
+        "market_data.mcap_to_tvl_ratio",
+        "market_data.fdv_to_tvl_ratio",
+        "market_data.roi",
+        "market_data.outstanding_token_value_usd",
+        "market_data.max_supply"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:45:49.000Z",
+        "ageSeconds": 90,
+        "field": "$.market_data.last_updated"
+      },
+      "pagination": {
+        "metaKeys": [
+          "homepage",
+          "whitepaper",
+          "blockchain_site",
+          "official_forum_url",
+          "chat_url",
+          "announcement_url",
+          "snapshot_url",
+          "twitter_screen_name",
+          "facebook_username",
+          "bitcointalk_thread_identifier",
+          "telegram_channel_identifier",
+          "subreddit_url",
+          "repos_url"
+        ]
+      },
+      "sample": "{\"id\":\"solana\",\"symbol\":\"sol\",\"name\":\"Solana\",\"web_slug\":\"solana\",\"asset_platform_id\":null,\"platforms\":{\"\":\"\"},\"detail_platforms\":{\"\":{\"decimal_place\":null,\"contract_address\":\"\"}},\"block_time_in_minutes\":0,\"hashing_algorithm\":null,\"categories\":[\"Smart Contract Platform\",\"Solana Ecosystem\",\"Layer 1 (L1)\",\"FTX Holdings\",\"Multicoin Capital Portfolio\",\"Proof of Stake (PoS)\",\"Alameda Research Portfolio\",\"Andreessen Horowitz (a16z) Portfolio\",\"GMCI Layer 1 Index\",\"GMCI 30 Index\",\"Delphi Ventures Portfolio\",\"GMCI Index\",\"Polychain Capital Portfolio\",\"Made in USA\",\"Coinbase 50 Index\",\"CoinList Launchpad\"],\"preview_listing\":false,\"public_notice\":null,\"additional_notices\":[],\"description\":{\"en\":\"Solana is a high-performance Layer 1 blockchain designed for mass adoption by providing a fast, secure, and low-cost environment for decentralized applications. It distinguishes itself by scaling globally without the use of complex sharding or multiple layers, instead maintaining a single, unified ledger to avoid liquidity fragmentation. This architecture allows it to process thousands of transactions per second with sub-second finality, often at a cost of less than a penny per transaction.\\n\\nThe ne"
+    },
+    {
+      "id": "md.coin_detail.nvidia-xstock",
+      "family": "market",
+      "capability": "Token fundamentals",
+      "endpoint": "/coins/{id}",
+      "assetClass": "equity",
+      "asset": "nvidia-xstock",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id",
+      "classification": "OK",
+      "requestPath": "/coins/nvidia-xstock?localization=false&tickers=false&community_data=false&developer_data=false",
+      "calledAt": "2026-12-05T07:47:18.944Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 133,
+      "bytes": 32002,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "id",
+        "symbol",
+        "name",
+        "web_slug",
+        "asset_platform_id",
+        "platforms",
+        "detail_platforms",
+        "block_time_in_minutes",
+        "hashing_algorithm",
+        "categories",
+        "preview_listing",
+        "public_notice",
+        "additional_notices",
+        "description",
+        "links",
+        "image",
+        "country_origin",
+        "genesis_date",
+        "listing_price",
+        "listing_currency",
+        "listing_timestamp",
+        "listing_source",
+        "listing_source_url",
+        "contract_address",
+        "has_supply_breakdown",
+        "sentiment_votes_up_percentage",
+        "sentiment_votes_down_percentage",
+        "watchlist_portfolio_users",
+        "market_cap_rank",
+        "market_cap_rank_with_rehypothecated",
+        "market_data",
+        "status_updates",
+        "last_updated"
+      ],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "web_slug",
+        "asset_platform_id",
+        "platforms",
+        "detail_platforms",
+        "block_time_in_minutes",
+        "hashing_algorithm",
+        "categories",
+        "preview_listing",
+        "public_notice",
+        "additional_notices",
+        "description",
+        "links",
+        "image",
+        "country_origin",
+        "genesis_date",
+        "listing_price",
+        "listing_currency",
+        "listing_timestamp",
+        "listing_source",
+        "listing_source_url",
+        "contract_address",
+        "has_supply_breakdown",
+        "sentiment_votes_up_percentage",
+        "sentiment_votes_down_percentage",
+        "watchlist_portfolio_users",
+        "market_cap_rank",
+        "market_cap_rank_with_rehypothecated",
+        "market_data",
+        "status_updates",
+        "last_updated"
+      ],
+      "nullFields": [
+        "hashing_algorithm",
+        "public_notice",
+        "links.snapshot_url",
+        "links.bitcointalk_thread_identifier",
+        "links.subreddit_url",
+        "genesis_date",
+        "listing_price",
+        "listing_currency",
+        "listing_timestamp",
+        "listing_source",
+        "listing_source_url",
+        "market_data.total_value_locked",
+        "market_data.mcap_to_tvl_ratio",
+        "market_data.fdv_to_tvl_ratio",
+        "market_data.roi",
+        "market_data.outstanding_token_value_usd",
+        "market_data.max_supply",
+        "market_data.outstanding_supply"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:59.000Z",
+        "ageSeconds": 20,
+        "field": "$.market_data.last_updated"
+      },
+      "pagination": {
+        "metaKeys": [
+          "homepage",
+          "whitepaper",
+          "blockchain_site",
+          "official_forum_url",
+          "chat_url",
+          "announcement_url",
+          "snapshot_url",
+          "twitter_screen_name",
+          "facebook_username",
+          "bitcointalk_thread_identifier",
+          "telegram_channel_identifier",
+          "subreddit_url",
+          "repos_url"
+        ]
+      },
+      "sample": "{\"id\":\"nvidia-xstock\",\"symbol\":\"nvdax\",\"name\":\"NVIDIA xStock\",\"web_slug\":\"nvidia-xstock\",\"asset_platform_id\":\"arbitrum-one\",\"platforms\":{\"arbitrum-one\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"ethereum\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"binance-smart-chain\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"tron\":\"TNMR6r9Z4cL7eWNrNQ4e4sm2XPhhifexZU\",\"ink\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"the-open-network\":\"EQCva-Of7acQdU_piADdlcbzsFtA-xJwZoctz8ZOXBdBoaB8\",\"solana\":\"Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh\",\"mantle\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"x-layer\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"hyperliquid\":\"0x8e3a7531199e3f0d6e616a1f9edae9a3\"},\"detail_platforms\":{\"arbitrum-one\":{\"decimal_place\":18,\"contract_address\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"geckoterminal_url\":\"https://www.geckoterminal.com/arbitrum/tokens/0xc845b2894dbddd03858fd2d643b4ef725fe0849d\"},\"ethereum\":{\"decimal_place\":18,\"contract_address\":\"0xc845b2894dbddd03858fd2d643b4ef725fe0849d\",\"geckoterminal_url\":\"https://www.geckoterminal.com/eth/tokens/0xc845b2894dbddd03858fd2d643b4ef725fe0849d\"},\"binance-smart-chain\":{\"decimal_place\":18,\"contract_address\":\"0xc8"
+    },
+    {
+      "id": "md.coin_contract.wif",
+      "family": "market",
+      "capability": "Token fundamentals",
+      "endpoint": "/coins/{id}/contract/{contract_address}",
+      "assetClass": "longtail",
+      "asset": "WIF mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-contract-address",
+      "classification": "OK",
+      "requestPath": "/coins/solana/contract/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "calledAt": "2026-12-05T07:47:19.280Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 261,
+      "bytes": 98390,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 100,
+      "topLevelFields": [
+        "id",
+        "symbol",
+        "name",
+        "web_slug",
+        "asset_platform_id",
+        "platforms",
+        "detail_platforms",
+        "block_time_in_minutes",
+        "hashing_algorithm",
+        "categories",
+        "preview_listing",
+        "public_notice",
+        "additional_notices",
+        "localization",
+        "description",
+        "links",
+        "image",
+        "country_origin",
+        "genesis_date",
+        "listing_price",
+        "listing_currency",
+        "listing_timestamp",
+        "listing_source",
+        "listing_source_url",
+        "contract_address",
+        "has_supply_breakdown",
+        "sentiment_votes_up_percentage",
+        "sentiment_votes_down_percentage",
+        "watchlist_portfolio_users",
+        "market_cap_rank",
+        "market_cap_rank_with_rehypothecated",
+        "market_data",
+        "status_updates",
+        "last_updated",
+        "tickers"
+      ],
+      "itemFields": [
+        "base",
+        "target",
+        "market",
+        "last",
+        "volume",
+        "converted_last",
+        "converted_volume",
+        "trust_score",
+        "bid_ask_spread_percentage",
+        "timestamp",
+        "last_traded_at",
+        "last_fetch_at",
+        "is_anomaly",
+        "is_stale",
+        "trade_url",
+        "token_info_url",
+        "coin_id",
+        "target_coin_id",
+        "coin_mcap_usd"
+      ],
+      "nullFields": [
+        "trust_score",
+        "token_info_url"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:59.000Z",
+        "ageSeconds": 21,
+        "field": "$.market_data.last_updated"
+      },
+      "pagination": {
+        "metaKeys": [
+          "homepage",
+          "whitepaper",
+          "blockchain_site",
+          "official_forum_url",
+          "chat_url",
+          "announcement_url",
+          "snapshot_url",
+          "twitter_screen_name",
+          "facebook_username",
+          "bitcointalk_thread_identifier",
+          "telegram_channel_identifier",
+          "subreddit_url",
+          "repos_url"
+        ]
+      },
+      "sample": "{\"base\":\"WIF\",\"target\":\"USDT\",\"market\":{\"name\":\"CoinUp.io\",\"identifier\":\"coinup\",\"has_trading_incentive\":false},\"last\":0.1171,\"volume\":2142049346.7015,\"converted_last\":{\"btc\":0.00000261,\"eth\":0.00008307,\"usd\":0.116947},\"converted_volume\":{\"btc\":5584,\"eth\":177931,\"usd\":250505215},\"trust_score\":null,\"bid_ask_spread_percentage\":0.170213,\"timestamp\":\"2026-12-05T07:45:52+00:00\",\"last_traded_at\":\"2026-12-05T07:45:52+00:00\",\"last_fetch_at\":\"2026-12-05T07:46:00+00:00\",\"is_anomaly\":false,\"is_stale\":false,\"trade_url\":\"https://www.coinup.io/en_US/trade/WIF_USDT\",\"token_info_url\":null,\"coin_id\":\"dogwifcoin\",\"target_coin_id\":\"tether\",\"coin_mcap_usd\":116978502.22686023}"
+    },
+    {
+      "id": "md.coin_tickers.bonk",
+      "family": "market",
+      "capability": "Market data",
+      "endpoint": "/coins/{id}/tickers",
+      "assetClass": "longtail",
+      "asset": "bonk",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-tickers",
+      "classification": "OK",
+      "requestPath": "/coins/bonk/tickers?depth=true&page=1",
+      "calledAt": "2026-12-05T07:47:19.742Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 142,
+      "bytes": 75097,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "link": "<https://pro-api.coingecko.com/api/v3/coins/bonk/tickers?depth=true&page=2>; rel=\"last\", <https://pro-api.coingecko.com/api/v3/coins/bonk/tickers?depth=true&page=2>; rel=\"next\"",
+        "per-page": "100",
+        "total": "148"
+      },
+      "items": 100,
+      "topLevelFields": [
+        "name",
+        "tickers"
+      ],
+      "itemFields": [
+        "base",
+        "target",
+        "market",
+        "last",
+        "volume",
+        "cost_to_move_up_usd",
+        "cost_to_move_down_usd",
+        "converted_last",
+        "converted_volume",
+        "trust_score",
+        "bid_ask_spread_percentage",
+        "timestamp",
+        "last_traded_at",
+        "last_fetch_at",
+        "is_anomaly",
+        "is_stale",
+        "trade_url",
+        "token_info_url",
+        "coin_id",
+        "target_coin_id",
+        "coin_mcap_usd"
+      ],
+      "nullFields": [
+        "trust_score",
+        "token_info_url"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:45:59.000Z",
+        "ageSeconds": 81,
+        "field": "$.tickers[].timestamp"
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1
+      },
+      "sample": "{\"base\":\"BONK\",\"target\":\"USDT\",\"market\":{\"name\":\"Binance\",\"identifier\":\"binance\",\"has_trading_incentive\":false},\"last\":0.00000177,\"volume\":1925485742722,\"cost_to_move_up_usd\":100192.95151962183,\"cost_to_move_down_usd\":188601.28594665104,\"converted_last\":{\"btc\":3.9404e-11,\"eth\":1.256e-9,\"usd\":0.00000177},\"converted_volume\":{\"btc\":75.871,\"eth\":2418,\"usd\":3403643},\"trust_score\":null,\"bid_ask_spread_percentage\":0.564972,\"timestamp\":\"2026-12-05T07:45:53+00:00\",\"last_traded_at\":\"2026-12-05T07:45:53+00:00\",\"last_fetch_at\":\"2026-12-05T07:46:00+00:00\",\"is_anomaly\":false,\"is_stale\":false,\"trade_url\":\"https://www.binance.com/en/trade/BONK_USDT\",\"token_info_url\":null,\"coin_id\":\"bonk\",\"target_coin_id\":\"tether\",\"coin_mcap_usd\":155631756.06293115}"
+    },
+    {
+      "id": "md.supply_breakdown.solana",
+      "family": "market_analyst",
+      "capability": "Token fundamentals",
+      "endpoint": "/coins/{id}/supply_breakdown",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/endpoint-overview",
+      "classification": "OK",
+      "requestPath": "/coins/solana/supply_breakdown",
+      "calledAt": "2026-12-05T07:47:20.084Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 113,
+      "bytes": 259,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "id",
+        "symbol",
+        "name",
+        "supply_data",
+        "non_circulating_wallets"
+      ],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "supply_data",
+        "non_circulating_wallets"
+      ],
+      "nullFields": [
+        "supply_data.non_circulating_supply"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:00.000Z",
+        "ageSeconds": 80,
+        "field": "$.supply_data.last_updated"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"solana\",\"symbol\":\"sol\",\"name\":\"Solana\",\"supply_data\":{\"total_supply\":638710296.929534,\"circulating_supply\":593002411.8760908,\"outstanding_supply\":0,\"non_circulating_supply\":null,\"last_updated\":\"2026-12-05T07:46:00.000Z\"},\"non_circulating_wallets\":[]}"
+    },
+    {
+      "id": "md.top_gainers_losers",
+      "family": "market_analyst",
+      "capability": "Market data",
+      "endpoint": "/coins/top_gainers_losers",
+      "assetClass": "listed",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/coins-top-gainers-losers",
+      "classification": "OK",
+      "requestPath": "/coins/top_gainers_losers?vs_currency=usd&duration=24h",
+      "calledAt": "2026-12-05T07:47:20.399Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 103,
+      "bytes": 16487,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=300"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "top_gainers",
+        "top_losers"
+      ],
+      "itemFields": [
+        "top_gainers",
+        "top_losers"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"top_gainers\":[{\"id\":\"o1-exchange\",\"symbol\":\"O\",\"name\":\"o1.exchange\",\"image\":\"https://coin-images.coingecko.com/coins/images/102173974/original/o1.png?1781654491\",\"market_cap_rank\":181,\"usd\":0.8487853840867203,\"usd_24h_vol\":16995570.022766396,\"usd_24h_change\":37.48193416982515},{\"id\":\"pirate-chain\",\"symbol\":\"arrr\",\"name\":\"Pirate Chain\",\"image\":\"https://coin-images.coingecko.com/coins/images/6905/original/Pirate_Chain.png?1696507223\",\"market_cap_rank\":511,\"usd\":0.15053047856673454,\"usd_24h_vol\":475773.1208578825,\"usd_24h_change\":34.60815764921941},{\"id\":\"bitway\",\"symbol\":\"BTW\",\"name\":\"Bitway\",\"image\":\"https://coin-images.coingecko.com/coins/images/71205/original/BTW_Token_200x200.png?1786291907\",\"market_cap_rank\":25,\"usd\":3.0079148237885036,\"usd_24h_vol\":50251680.89368131,\"usd_24h_change\":31.20318888668625},{\"id\":\"starknet\",\"symbol\":\"strk\",\"name\":\"Starknet\",\"image\":\"https://coin-images.coingecko.com/coins/images/26433/original/starknet.png?1696525507\",\"market_cap_rank\":116,\"usd\":0.03951551821566883,\"usd_24h_vol\":286095819.0075085,\"usd_24h_change\":24.3171604514693},{\"id\":\"nervos-network\",\"symbol\":\"ckb\",\"name\":\"Nervos Network\",\"image\":\"https://coin-images.coingecko.com/coins/images/9"
+    },
+    {
+      "id": "md.coins_list_new",
+      "family": "market_analyst",
+      "capability": "Market data",
+      "endpoint": "/coins/list/new",
+      "assetClass": "listed",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/coins-list-new",
+      "classification": "OK",
+      "requestPath": "/coins/list/new",
+      "calledAt": "2026-12-05T07:47:20.703Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 69,
+      "bytes": 18572,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 200,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "activated_at"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"wrapped-theta\",\"symbol\":\"wtheta\",\"name\":\"Wrapped Theta\",\"activated_at\":1796370953}"
+    },
+    {
+      "id": "md.categories",
+      "family": "market",
+      "capability": "Market narratives",
+      "endpoint": "/coins/categories",
+      "assetClass": "n/a",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-categories",
+      "classification": "OK",
+      "requestPath": "/coins/categories",
+      "calledAt": "2026-12-05T07:47:20.972Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 98,
+      "bytes": 357732,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=300"
+      },
+      "items": 783,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "name",
+        "market_cap",
+        "market_cap_change_24h",
+        "content",
+        "top_3_coins_id",
+        "top_3_coins",
+        "volume_24h",
+        "updated_at"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:43:40.000Z",
+        "ageSeconds": 221,
+        "field": "$[].updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"smart-contract-platform\",\"name\":\"Smart Contract Platform\",\"market_cap\":1341081842449.1682,\"market_cap_change_24h\":-10.853123227560554,\"content\":\"Smart contract platforms are usually blockchains that host smart contracts or decentralized applications. Users can interact with different smart contracts on these platforms to perform various actions such as lending and borrowing funds, staking their assets or minting NFTs. Smart contracts are programs that are stored on the blockchain and are automatically executed when certain conditions are met.\",\"top_3_coins_id\":[\"bitcoin\",\"ethereum\",\"binancecoin\"],\"top_3_coins\":[\"https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png\",\"https://coin-images.coingecko.com/coins/images/279/small/ethereum.png\",\"https://coin-images.coingecko.com/coins/images/825/small/bnb-icon2_2x.png\"],\"volume_24h\":176577594873.2708,\"updated_at\":\"2026-12-05T07:43:40.000Z\"}"
+    },
+    {
+      "id": "md.trending",
+      "family": "market",
+      "capability": "Market narratives",
+      "endpoint": "/search/trending",
+      "assetClass": "n/a",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/trending-search",
+      "classification": "OK",
+      "requestPath": "/search/trending",
+      "calledAt": "2026-12-05T07:47:21.272Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 126,
+      "bytes": 76197,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=600"
+      },
+      "items": 15,
+      "topLevelFields": [
+        "coins",
+        "rwas",
+        "nfts",
+        "categories"
+      ],
+      "itemFields": [
+        "item"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"item\":{\"id\":\"bitcoin\",\"coin_id\":1,\"name\":\"Bitcoin\",\"symbol\":\"BTC\",\"market_cap_rank\":1,\"thumb\":\"https://coin-images.coingecko.com/coins/images/1/standard/bitcoin.png?1696501400\",\"small\":\"https://coin-images.coingecko.com/coins/images/1/small/bitcoin.png?1696501400\",\"large\":\"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400\",\"slug\":\"bitcoin\",\"price_btc\":0.9978149541322285,\"score\":0,\"data\":{\"price\":44853.82084466479,\"price_btc\":\"0.9978149541322285\",\"price_change_percentage_24h\":{\"aed\":-12.48626934193575,\"ars\":-12.30617117161612,\"aud\":-12.541778848037454,\"bch\":3.074491133578992,\"bdt\":-12.846190546962125,\"bhd\":-12.83851415738516,\"bits\":-0.035817880879619464,\"bmd\":-12.486269341935746,\"bnb\":0.6306002334581111,\"brl\":-11.82584069816908,\"btc\":-0.03581788087961915,\"cad\":-12.70572337117012,\"chf\":-12.588690359308815,\"clp\":-12.159139031693945,\"cny\":-12.49414317617553,\"czk\":-12.51111529104955,\"dkk\":-12.646366624280917,\"dot\":4.496168998750264,\"eos\":-0.42525328112913735,\"eth\":-3.822501453490421,\"eur\":-12.672025648675131,\"gbp\":-12.824094604994677,\"gel\":-12.40155130644876,\"hkd\":-12.484035409858118,\"huf\":-12.858778980427354,\"idr\":-12.615585595004855,\"ils\":-12.410533989292"
+    },
+    {
+      "id": "md.global",
+      "family": "global",
+      "capability": "Global market",
+      "endpoint": "/global",
+      "assetClass": "n/a",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/crypto-global",
+      "classification": "OK",
+      "requestPath": "/global",
+      "calledAt": "2026-12-05T07:47:21.600Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 68,
+      "bytes": 3748,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "data"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:42:06.000Z",
+        "ageSeconds": 316,
+        "field": "$.data.updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"data\":{\"active_cryptocurrencies\":21071,\"upcoming_icos\":0,\"ongoing_icos\":49,\"ended_icos\":3376,\"markets\":1526,\"total_market_cap\":{\"btc\":37613126.528266214,\"eth\":1199024459.7716222,\"ltc\":49746701574.00332,\"bch\":9972156428.744122,\"bnb\":3830238654.844177,\"eos\":34901212885417.668,\"xrp\":2270443211863.8184,\"xlm\":15986420491092.344,\"link\":223514359917.86096,\"dot\":3317157847100.67,\"yfi\":1282159437.5822167,\"sol\":29330062057.572617,\"usd\":1683211158617.775,\"aed\":6181592980023.778,\"ars\":2727944578416452,\"aud\":2556518336888.0693,\"bdt\":209178422412493.75,\"bhd\":633501767713.1787,\"bmd\":1683211158617.775,\"brl\":9597838347554.412,\"cad\":2396976850429.642,\"chf\":1433665005085.7378,\"clp\":1740103695779055.5,\"cny\":11223820326779.184,\"czk\":37926957114766.17,\"dkk\":11617860059011.602,\"eur\":1554139160552.6462,\"gbp\":1295675354302.2527,\"gel\":4351100845026.948,\"hkd\":13188211909444.059,\"huf\":574597793217349.5,\"idr\":30947857004578136,\"ils\":5538269675200.063,\"inr\":156513295324248.88,\"jpy\":270534219612137.5,\"krw\":2216856424345954,\"kwd\":523211039755.90753,\"lkr\":558811292402905.4,\"mmk\":3534659272539396,\"mxn\":33271193366818.246,\"myr\":7049288332291.239,\"ngn\":2284959147823629,\"nok\":16695266518982.121,\"nzd\":3129518762715.8"
+    },
+    {
+      "id": "hist.market_chart.bitcoin",
+      "family": "history",
+      "capability": "Historical market data",
+      "endpoint": "/coins/{id}/market_chart",
+      "assetClass": "listed",
+      "asset": "bitcoin",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-market-chart",
+      "classification": "OK",
+      "requestPath": "/coins/bitcoin/market_chart?vs_currency=usd&days=30",
+      "calledAt": "2026-12-05T07:47:21.868Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 97,
+      "bytes": 74463,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "itemFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:45:50.000Z",
+        "ageSeconds": 92,
+        "field": "$.prices[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"prices\":[[1793865600000,80297.23200678297],[1793869200000,80448.62671865348],[1793872800000,80397.1848829171],[1793876400000,80221.62219415704],[1793880000000,80332.02571637194],[1793883600000,79605.50745972029],[1793887200000,79599.71265187269],[1793890800000,78172.4947994866],[1793894400000,75959.96847076336],[1793898000000,76339.19843456255],[1793901600000,75809.71127101764],[1793905200000,76017.10805193972],[1793908800000,76269.03551557021],[1793912400000,76107.77539298809],[1793916000000,75773.44648627685],[1793919600000,75663.44783394283],[1793923200000,76005.50915811297],[1793926800000,76209.49763196529],[1793930400000,76043.52825101445],[1793934000000,76101.16583010495],[1793937600000,75810.55922100782],[1793941200000,75707.96553019638],[1793944800000,75617.38087634738],[1793948400000,75620.94128048554],[1793952000000,75538.15429637927],[1793955600000,75597.05918718294],[1793959200000,76093.33905855268],[1793962800000,76009.06068582393],[1793966400000,76055.05619223442],[1793970000000,75965.72275075832],[1793973600000,75828.2593009816],[1793977200000,75457.8859219142],[1793980800000,75757.32632769365],[1793984400000,75914.10237961625],[1793988000000,75693.57659537086],[17"
+    },
+    {
+      "id": "hist.market_chart.nvidia-xstock",
+      "family": "history",
+      "capability": "Historical market data",
+      "endpoint": "/coins/{id}/market_chart",
+      "assetClass": "equity",
+      "asset": "nvidia-xstock",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-market-chart",
+      "classification": "OK",
+      "requestPath": "/coins/nvidia-xstock/market_chart?vs_currency=usd&days=30",
+      "calledAt": "2026-12-05T07:47:22.166Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 102,
+      "bytes": 74721,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "itemFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:10.000Z",
+        "ageSeconds": 72,
+        "field": "$.prices[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"prices\":[[1793865600000,198.57248039278664],[1793869200000,199.49295930100513],[1793872800000,199.80250679828586],[1793876400000,199.65804242216333],[1793880000000,198.86224936132422],[1793883600000,196.95759883489868],[1793887200000,197.27601199353185],[1793890800000,190.21919602027234],[1793894400000,183.52353111409278],[1793898000000,186.7440232352154],[1793901600000,183.14646885571798],[1793905200000,183.54046532442626],[1793908800000,184.7003194317511],[1793912400000,182.38339430077377],[1793916000000,182.46932007610357],[1793919600000,182.36079365635308],[1793923200000,180.63214466035234],[1793926800000,184.00819508887585],[1793930400000,185.53767354132734],[1793934000000,186.71884284395244],[1793937600000,185.22802606038562],[1793941200000,185.70573559528114],[1793944800000,185.20493966144747],[1793948400000,185.79041875117014],[1793952000000,185.57846046378836],[1793955600000,187.42837679854586],[1793959200000,189.5765873896479],[1793962800000,189.47871846174775],[1793966400000,189.91719917314705],[1793970000000,189.2083218142454],[1793973600000,189.8836309393392],[1793977200000,193.20769119163134],[1793980800000,189.76002625817793],[1793984400000,188.56511938392305],[179"
+    },
+    {
+      "id": "hist.market_chart_range.bonk",
+      "family": "history",
+      "capability": "Historical market data",
+      "endpoint": "/coins/{id}/market_chart/range",
+      "assetClass": "longtail",
+      "asset": "bonk",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-market-chart-range",
+      "classification": "OK",
+      "requestPath": "/coins/bonk/market_chart/range?vs_currency=usd&from=1795852042&to=1796456842",
+      "calledAt": "2026-12-05T07:47:22.470Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 108,
+      "bytes": 18147,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=300"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "itemFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:00:00.000Z",
+        "ageSeconds": 2843,
+        "field": "$.prices[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"prices\":[[1795852800000,0.000002108224642452469],[1795856400000,0.0000021040910320535003],[1795860000000,0.0000021020863842970806],[1795863600000,0.000002103745977884304],[1795867200000,0.0000021015357033316326],[1795870800000,0.0000020878817952110866],[1795874400000,0.0000020730167008332444],[1795878000000,0.0000020827667712803447],[1795881600000,0.0000020718331210752877],[1795885200000,0.0000020687956113418916],[1795888800000,0.000002065817613971378],[1795892400000,0.000002077868935380552],[1795896000000,0.0000020701559863029844],[1795899600000,0.0000020626950402842227],[1795903200000,0.0000020666033297839975],[1795906800000,0.000002075709428409682],[1795910400000,0.00000207279761358845],[1795914000000,0.0000020620237776225807],[1795917600000,0.0000020690353416377813],[1795921200000,0.000002067583751344106],[1795924800000,0.0000020527379538944344],[1795928400000,0.000002054472021524301],[1795932000000,0.000002058546288106239],[1795935600000,0.0000020582269681228304],[1795939200000,0.000002048800922887328],[1795942800000,0.0000020300994451772046],[1795946400000,0.000002018338006505008],[1795950000000,0.0000020031071352307183],[1795953600000,0.0000020209026070059384],[17959572000"
+    },
+    {
+      "id": "hist.contract_chart.usdc",
+      "family": "history",
+      "capability": "Historical market data",
+      "endpoint": "/coins/{id}/contract/{addr}/market_chart",
+      "assetClass": "stable",
+      "asset": "USDC mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/contract-address-market-chart",
+      "classification": "OK",
+      "requestPath": "/coins/solana/contract/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/market_chart?vs_currency=usd&days=7",
+      "calledAt": "2026-12-05T07:47:22.780Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 87,
+      "bytes": 17474,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "itemFields": [
+        "prices",
+        "market_caps",
+        "total_volumes"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:00.000Z",
+        "ageSeconds": 83,
+        "field": "$.prices[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"prices\":[[1795852800000,0.9997157703645998],[1795856400000,0.9997480272942707],[1795860000000,0.9997675760538735],[1795863600000,0.9996746553492774],[1795867200000,0.9996549134459465],[1795870800000,0.9996672947791824],[1795874400000,0.9997537904476884],[1795878000000,0.9997813697675256],[1795881600000,0.9998394692143842],[1795885200000,0.9998655471554637],[1795888800000,0.9998052711062778],[1795892400000,0.9998329435593438],[1795896000000,0.999862956114364],[1795899600000,0.9998404807054583],[1795903200000,0.9998685409069197],[1795906800000,0.9998307641353179],[1795910400000,0.9997800768897084],[1795914000000,0.9997629182078924],[1795917600000,0.99980880988871],[1795921200000,0.9997516073071175],[1795924800000,0.9997808137573023],[1795928400000,0.9997498082820262],[1795932000000,0.999786751670098],[1795935600000,0.9997371921361569],[1795939200000,0.9997754451711065],[1795942800000,0.999777886746258],[1795946400000,0.9997676640179978],[1795950000000,0.9997911022877248],[1795953600000,0.9997738899111922],[1795957200000,0.9997700893012533],[1795960800000,0.9997600974926133],[1795964400000,0.9997480352509904],[1795968000000,0.9997066367670775],[1795971600000,0.9996839298123199],[179"
+    },
+    {
+      "id": "hist.ohlc.solana",
+      "family": "history",
+      "capability": "OHLC",
+      "endpoint": "/coins/{id}/ohlc",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-ohlc",
+      "classification": "OK",
+      "requestPath": "/coins/solana/ohlc?vs_currency=usd&days=1",
+      "calledAt": "2026-12-05T07:47:23.068Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 89,
+      "bytes": 1909,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=900"
+      },
+      "items": 48,
+      "topLevelFields": [],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:30:00.000Z",
+        "ageSeconds": 1043,
+        "field": "$[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "[1796371200000,67.65,67.86,66.63,66.89]"
+    },
+    {
+      "id": "hist.ohlc_range.solana",
+      "family": "history_analyst",
+      "capability": "OHLC",
+      "endpoint": "/coins/{id}/ohlc/range",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-ohlc-range",
+      "classification": "OK",
+      "requestPath": "/coins/solana/ohlc/range?vs_currency=usd&from=1793864842&to=1796456842&interval=daily",
+      "calledAt": "2026-12-05T07:47:23.356Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 112,
+      "bytes": 1231,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=900"
+      },
+      "items": 31,
+      "topLevelFields": [],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T00:00:00.000Z",
+        "ageSeconds": 28043,
+        "field": "$[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "[1793836800000,92.78,97.86,90.1,95.51]"
+    },
+    {
+      "id": "hist.history.solana",
+      "family": "history",
+      "capability": "Historical market data",
+      "endpoint": "/coins/{id}/history",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-history",
+      "classification": "OK",
+      "requestPath": "/coins/solana/history?date=01-11-2026&localization=false",
+      "calledAt": "2026-12-05T07:47:23.669Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 135,
+      "bytes": 4908,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=1800"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "id",
+        "symbol",
+        "name",
+        "image",
+        "market_data",
+        "public_interest_stats"
+      ],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "image",
+        "market_data",
+        "public_interest_stats"
+      ],
+      "nullFields": [
+        "public_interest_stats.alexa_rank",
+        "public_interest_stats.bing_matches"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"solana\",\"symbol\":\"sol\",\"name\":\"Solana\",\"image\":{\"thumb\":\"https://coin-images.coingecko.com/coins/images/4128/thumb/solana.png?1718769756\",\"small\":\"https://coin-images.coingecko.com/coins/images/4128/small/solana.png?1718769756\"},\"market_data\":{\"current_price\":{\"usd\":95.415625358939,\"aed\":350.4138841307035,\"ars\":146510.69273865083,\"aud\":135.76498501072712,\"bdt\":11830.873642587188,\"bhd\":35.980373582227664,\"bmd\":95.415625358939,\"brl\":518.9083369520538,\"cad\":133.3576487829211,\"chf\":78.60730421133367,\"clp\":94740.0827313977,\"cny\":635.2199842646005,\"czk\":2081.587282830613,\"dkk\":639.036609278958,\"eur\":85.19632563612056,\"gbp\":71.221657730425,\"gel\":247.60354780644673,\"hkd\":748.6166842224316,\"huf\":31290.600180210455,\"idr\":1729613.3532252912,\"ils\":300.0401588787052,\"inr\":9056.135637295924,\"jpy\":15035.601349663228,\"krw\":127229.10316611645,\"kwd\":29.55203207054523,\"lkr\":31697.95877746475,\"mmk\":200368.04247250393,\"mxn\":1792.4922503368318,\"myr\":387.21569083164627,\"ngn\":128474.27707705059,\"nok\":878.6347861177899,\"nzd\":169.11675352994138,\"php\":6084.248912731764,\"pkr\":26363.76951945772,\"pln\":376.6323804980834,\"rub\":7661.969845701284,\"sar\":358.22842384760054,\"sek\":937.5730179020063,\"sgd\":122.017"
+    },
+    {
+      "id": "hist.circ_supply_chart.solana",
+      "family": "history_enterprise",
+      "capability": "Historical market data",
+      "endpoint": "/coins/{id}/circulating_supply_chart",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "Enterprise",
+      "docUrl": "https://docs.coingecko.com/reference/coins-id-circulating-supply-chart",
+      "classification": "ENTITLEMENT_DENIED",
+      "requestPath": "/coins/solana/circulating_supply_chart?days=30",
+      "calledAt": "2026-12-05T07:47:24.006Z",
+      "httpStatus": 401,
+      "cgErrorCode": 10005,
+      "latencyMs": 66,
+      "bytes": 234,
+      "rateHeaders": {
+        "cache-control": "no-cache"
+      },
+      "note": "{\"status\":{\"timestamp\":\"2026-12-05T07:47:24.041+00:00\",\"error_code\":10005,\"error_message\":\"This endpoint is exclusive to Enterprise plan customers only. Contact for Enterprise plan enquiry: https://www.coingecko.com/en/api/pricing \"}}"
+    },
+    {
+      "id": "hist.global_mcap_chart",
+      "family": "global_analyst",
+      "capability": "Global market",
+      "endpoint": "/global/market_cap_chart",
+      "assetClass": "n/a",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/global-market-cap-chart",
+      "classification": "OK",
+      "requestPath": "/global/market_cap_chart?days=30&vs_currency=usd",
+      "calledAt": "2026-12-05T07:47:24.272Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 73,
+      "bytes": 2179,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "market_cap_chart"
+      ],
+      "itemFields": [
+        "market_cap_chart"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T00:00:00.000Z",
+        "ageSeconds": 28044,
+        "field": "$.market_cap_chart.market_cap[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"market_cap_chart\":{\"market_cap\":[[1793836800000,2786136402621.939],[1793923200000,2643589404396.1777],[1794009600000,2641263307677.3003],[1794096000000,2636114205331.0654],[1794182400000,2586499099303.2075],[1794268800000,2600769816639.0137],[1794355200000,2546390546049.856],[1794441600000,2549260708998.411],[1794528000000,2480834474678.452],[1794614400000,2395789358818.682],[1794700800000,2253820641607.461],[1794787200000,2301449112141.8374],[1794873600000,2285805257073.231],[1794960000000,2294756678779.931],[1795046400000,2241454235044.361],[1795132800000,2211855293075.2036],[1795219200000,2105436280202.8003],[1795305600000,2145977107387.3076],[1795392000000,2175318289618.959],[1795478400000,2179580448997.6228],[1795564800000,2136271822497.5818],[1795651200000,2155830079651.26],[1795737600000,2159054971630.249],[1795824000000,2143244886653.8962],[1795910400000,2125947802622.8215],[1795996800000,2143480893503.3752],[1796083200000,2138286062306.2405],[1796169600000,2140323953575.6836],[1796256000000,2116895750347.2183],[1796342400000,1977357584674.9263],[1796428800000,1749875474419.2078]],\"volume\":[[1793836800000,99024805845.27557],[1793923200000,103044547586.32303],[179400960000"
+    },
+    {
+      "id": "news.latest",
+      "family": "news",
+      "capability": "Cryptocurrency news",
+      "endpoint": "/news",
+      "assetClass": "n/a",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/news",
+      "classification": "OK",
+      "requestPath": "/news?per_page=5&page=1",
+      "calledAt": "2026-12-05T07:47:24.546Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 79,
+      "bytes": 2386,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 5,
+      "topLevelFields": [],
+      "itemFields": [
+        "title",
+        "url",
+        "image",
+        "author",
+        "posted_at",
+        "type",
+        "source_name",
+        "related_coin_ids"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 5
+      },
+      "sample": "{\"title\":\"巨鲸/机构7 Siblings借2000万枚USDS买入14,056枚ETH，ETH总持仓浮亏约2216万美元\",\"url\":\"https://www.panewslab.com/en/articles/01a24526-3513-71de-b555-e252cb1cd5e8\",\"image\":\"https://assets.coingecko.com/articles/images/108967079/large/open-uri20261205-1-xz79hn.?1796456536\",\"author\":\"\",\"posted_at\":\"2026-12-05T07:41:01Z\",\"type\":\"news\",\"source_name\":\"PANews (EN)\",\"related_coin_ids\":[\"usds\",\"ethereum\"]}"
+    },
+    {
+      "id": "news.coin.solana",
+      "family": "news",
+      "capability": "Cryptocurrency news",
+      "endpoint": "/news?coin_id=",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/news",
+      "classification": "OK",
+      "requestPath": "/news?coin_id=solana&per_page=5&page=1",
+      "calledAt": "2026-12-05T07:47:24.826Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 86,
+      "bytes": 2112,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 5,
+      "topLevelFields": [],
+      "itemFields": [
+        "title",
+        "url",
+        "image",
+        "author",
+        "posted_at",
+        "type",
+        "source_name",
+        "related_coin_ids"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 5
+      },
+      "sample": "{\"title\":\"Akash Releases Post-Quantum Security Upgrade Draft, Plans to Support Quantum-Resistant Account Keys by March 31, 2027\",\"url\":\"https://www.panewslab.com/en/articles/01a244ea-6a2f-732e-bf7b-b6063cefd2c3\",\"image\":\"https://assets.coingecko.com/articles/images/108966953/large/open-uri20261205-1-83fc11.?1796452861\",\"author\":\"\",\"posted_at\":\"2026-12-05T06:35:43Z\",\"type\":\"news\",\"source_name\":\"PANews (EN)\",\"related_coin_ids\":[\"solana\"]}"
+    },
+    {
+      "id": "insights.latest",
+      "family": "insights",
+      "capability": "Coin Insights AI",
+      "endpoint": "/insights",
+      "assetClass": "n/a",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/insights",
+      "classification": "OK",
+      "requestPath": "/insights?per_page=5&page=1",
+      "calledAt": "2026-12-05T07:47:25.111Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 100,
+      "bytes": 1511,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "per-page": "5",
+        "total": "147756"
+      },
+      "items": 5,
+      "topLevelFields": [],
+      "itemFields": [
+        "title",
+        "description",
+        "related_coin_ids",
+        "posted_at"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 5
+      },
+      "sample": "{\"title\":\"HoloFuel Goes Live with HoloPort Earnings and Open HOT Swap\",\"description\":\"HoloFuel is now live, enabling HoloPorts to earn through Wind Tunnel scale tests. The HOT-to-HoloFuel swap is also officially open.\",\"related_coin_ids\":[\"holotoken\"],\"posted_at\":\"2026-12-05T06:55:48.177945Z\"}"
+    },
+    {
+      "id": "insights.coin.solana",
+      "family": "insights",
+      "capability": "Coin Insights AI",
+      "endpoint": "/insights?coin_id=",
+      "assetClass": "listed",
+      "asset": "solana",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/insights",
+      "classification": "OK",
+      "requestPath": "/insights?coin_id=solana&per_page=5&page=1",
+      "calledAt": "2026-12-05T07:47:25.413Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 86,
+      "bytes": 1564,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "per-page": "5",
+        "total": "5683"
+      },
+      "items": 5,
+      "topLevelFields": [],
+      "itemFields": [
+        "title",
+        "description",
+        "related_coin_ids",
+        "posted_at"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 5
+      },
+      "sample": "{\"title\":\"Tom Lee Highlights Solana's Fast Upgrade Capability Amid Encryption Concerns\",\"description\":\"Tom Lee notes Solana developers are actively upgrading, showcasing crypto's faster system upgrade ability compared to traditional systems, addressing AI-related encryption fears.\",\"related_coin_ids\":[\"solana\"],\"posted_at\":\"2026-12-05T03:55:49.646361Z\"}"
+    },
+    {
+      "id": "insights.coin.nvidia-xstock",
+      "family": "insights",
+      "capability": "Coin Insights AI",
+      "endpoint": "/insights?coin_id=",
+      "assetClass": "equity",
+      "asset": "nvidia-xstock",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/insights",
+      "classification": "OK",
+      "requestPath": "/insights?coin_id=nvidia-xstock&per_page=5&page=1",
+      "calledAt": "2026-12-05T07:47:25.698Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 83,
+      "bytes": 1689,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "per-page": "5",
+        "total": "163"
+      },
+      "items": 5,
+      "topLevelFields": [],
+      "itemFields": [
+        "title",
+        "description",
+        "related_coin_ids",
+        "posted_at"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 5
+      },
+      "sample": "{\"title\":\"NVIDIA xStock (NVDAX) Tokenized Balance Adjustment Announced\",\"description\":\"An announcement has been made regarding a tokenized balance adjustment for NVIDIA xStock (NVDAX).\",\"related_coin_ids\":[\"nvidia-xstock\"],\"posted_at\":\"2026-12-01T22:56:27.918057Z\"}"
+    },
+    {
+      "id": "sentiment.fear_greed.30d",
+      "family": "sentiment",
+      "capability": "Global sentiment / Fear & Greed",
+      "endpoint": "/global/fear_and_greed_chart",
+      "assetClass": "n/a",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/global-fear-and-greed-chart",
+      "classification": "OK",
+      "requestPath": "/global/fear_and_greed_chart?days=30",
+      "calledAt": "2026-12-05T07:47:25.982Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 81,
+      "bytes": 976,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "fear_and_greed"
+      ],
+      "itemFields": [
+        "fear_and_greed"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-04T00:00:00.000Z",
+        "ageSeconds": 114446,
+        "field": "$.fear_and_greed[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"fear_and_greed\":[[1793836800000,41,\"fear\"],[1793923200000,40,\"fear\"],[1794009600000,39,\"fear\"],[1794096000000,37,\"fear\"],[1794182400000,37,\"fear\"],[1794268800000,35,\"fear\"],[1794355200000,34,\"fear\"],[1794441600000,33,\"fear\"],[1794528000000,27,\"extreme_fear\"],[1794614400000,21,\"extreme_fear\"],[1794700800000,19,\"extreme_fear\"],[1794787200000,22,\"extreme_fear\"],[1794873600000,23,\"extreme_fear\"],[1794960000000,22,\"extreme_fear\"],[1795046400000,22,\"extreme_fear\"],[1795132800000,20,\"extreme_fear\"],[1795219200000,18,\"extreme_fear\"],[1795305600000,20,\"extreme_fear\"],[1795392000000,19,\"extreme_fear\"],[1795478400000,20,\"extreme_fear\"],[1795564800000,22,\"extreme_fear\"],[1795651200000,22,\"extreme_fear\"],[1795737600000,17,\"extreme_fear\"],[1795824000000,19,\"extreme_fear\"],[1795910400000,19,\"extreme_fear\"],[1795996800000,17,\"extreme_fear\"],[1796083200000,22,\"extreme_fear\"],[1796169600000,19,\"extreme_fear\"],[1796256000000,12,\"extreme_fear\"],[1796342400000,15,\"extreme_fear\"]]}"
+    },
+    {
+      "id": "mf.coins",
+      "family": "megafilter",
+      "capability": "Coin megafilter",
+      "endpoint": "/coins/megafilter",
+      "assetClass": "listed",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/coins-megafilter",
+      "classification": "OK",
+      "requestPath": "/coins/megafilter?vs_currency=usd&per_page=10&page=1",
+      "calledAt": "2026-12-05T07:47:26.264Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 135,
+      "bytes": 16628,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "per-page": "20",
+        "total": "17150"
+      },
+      "items": 20,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "image",
+        "current_price",
+        "market_cap",
+        "market_cap_rank",
+        "fully_diluted_valuation",
+        "total_volume",
+        "high_24h",
+        "low_24h",
+        "price_change_24h",
+        "price_change_percentage_24h",
+        "market_cap_change_24h",
+        "market_cap_change_percentage_24h",
+        "circulating_supply",
+        "total_supply",
+        "max_supply",
+        "ath",
+        "ath_change_percentage",
+        "ath_date",
+        "atl",
+        "atl_change_percentage",
+        "atl_date",
+        "roi",
+        "last_updated",
+        "market_cap_fdv_ratio"
+      ],
+      "nullFields": [
+        "roi"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:59.000Z",
+        "ageSeconds": 27,
+        "field": "$[].last_updated"
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 10
+      },
+      "sample": "{\"id\":\"bitcoin\",\"symbol\":\"btc\",\"name\":\"Bitcoin\",\"image\":\"https://coin-images.coingecko.com/coins/images/1/large/bitcoin.png?1696501400\",\"current_price\":44916,\"market_cap\":903579625009,\"market_cap_rank\":1,\"fully_diluted_valuation\":903579625009,\"total_volume\":108710239018,\"high_24h\":52504,\"low_24h\":42615,\"price_change_24h\":-6170.828615060898,\"price_change_percentage_24h\":-12.07903,\"market_cap_change_24h\":-124344475913.47998,\"market_cap_change_percentage_24h\":-12.09666,\"circulating_supply\":20119925,\"total_supply\":20119925,\"max_supply\":21000000,\"ath\":126080,\"ath_change_percentage\":-64.37475,\"ath_date\":\"2025-10-06T10:57:42.000Z\",\"atl\":67.81,\"atl_change_percentage\":66139.40252,\"atl_date\":\"2013-07-05T16:00:00.000Z\",\"roi\":null,\"last_updated\":\"2026-12-05T07:46:59.000Z\",\"market_cap_fdv_ratio\":1}"
+    },
+    {
+      "id": "mf.pools.solana",
+      "family": "megafilter",
+      "capability": "Pool megafilter",
+      "endpoint": "/onchain/pools/megafilter",
+      "assetClass": "longtail",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/pools-megafilter",
+      "classification": "OK",
+      "requestPath": "/onchain/pools/megafilter?networks=solana&checks=good_gt_score&sort=h24_volume_usd_desc&page=1",
+      "calledAt": "2026-12-05T07:47:26.600Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 242,
+      "bytes": 33225,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 20,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "base_token_price_usd",
+        "base_token_price_native_currency",
+        "quote_token_price_usd",
+        "quote_token_price_native_currency",
+        "base_token_price_quote_token",
+        "quote_token_price_base_token",
+        "address",
+        "name",
+        "pool_created_at",
+        "fdv_usd",
+        "market_cap_usd",
+        "price_change_percentage",
+        "transactions",
+        "volume_usd",
+        "reserve_in_usd"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1
+      },
+      "sample": "{\"base_token_price_usd\":\"57.6694323956\",\"base_token_price_native_currency\":\"1.0\",\"quote_token_price_usd\":\"1.00291511187483659939765653608101539354940608\",\"quote_token_price_native_currency\":\"0.0173779155337335\",\"base_token_price_quote_token\":\"57.544300872\",\"quote_token_price_base_token\":\"0.01737791553\",\"address\":\"Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE\",\"name\":\"SOL / USDC\",\"pool_created_at\":\"2026-05-01T00:00:06Z\",\"fdv_usd\":\"800051889.993299\",\"market_cap_usd\":\"800410041.995291\",\"price_change_percentage\":{\"m5\":\"0\",\"m15\":\"-0.658\",\"m30\":\"-0.201\",\"h1\":\"0.02\",\"h6\":\"4.17\",\"h24\":\"-14.14\"},\"transactions\":{\"m5\":{\"buys\":80,\"sells\":61,\"buyers\":40,\"sellers\":23,\"unique_traders\":57},\"m15\":{\"buys\":310,\"sells\":337,\"buyers\":117,\"sellers\":102,\"unique_traders\":177},\"m30\":{\"buys\":873,\"sells\":743,\"buyers\":238,\"sellers\":170,\"unique_traders\":340},\"h1\":{\"buys\":1859,\"sells\":1549,\"buyers\":374,\"sellers\":305,\"unique_traders\":556},\"h6\":{\"buys\":22493,\"sells\":20239,\"buyers\":2151,\"sellers\":1969,\"unique_traders\":3523},\"h24\":{\"buys\":105817,\"sells\":113331,\"buyers\":8127,\"sellers\":8492,\"unique_traders\":14497}},\"volume_usd\":{\"m5\":\"120351.03551308\",\"m15\":\"437623.825307938\",\"m30\":\"1168171.81008791\",\"h1\":\"2697768.7390"
+    },
+    {
+      "id": "sec.token_info.bonk",
+      "family": "onchain",
+      "capability": "Token security & GT score",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/token-info-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/info",
+      "calledAt": "2026-12-05T07:47:27.043Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 164,
+      "bytes": 3904,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "address",
+        "name",
+        "symbol",
+        "decimals",
+        "image_url",
+        "image",
+        "banner_image_url",
+        "coingecko_coin_id",
+        "websites",
+        "discord_url",
+        "farcaster_url",
+        "zora_url",
+        "telegram_handle",
+        "twitter_handle",
+        "description",
+        "gt_score",
+        "gt_score_details",
+        "gt_verified",
+        "categories",
+        "gt_category_ids",
+        "holders",
+        "mint_authority",
+        "freeze_authority",
+        "is_honeypot",
+        "is_nsfw",
+        "developer_address",
+        "developer_holding_percentage"
+      ],
+      "nullFields": [
+        "farcaster_url",
+        "zora_url",
+        "telegram_handle"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:40:40.000Z",
+        "ageSeconds": 407,
+        "field": "$.data.attributes.holders.last_updated"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"address\":\"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\",\"name\":\"Bonk\",\"symbol\":\"Bonk\",\"decimals\":5,\"image_url\":\"https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587\",\"image\":{\"thumb\":\"https://coin-images.coingecko.com/coins/images/28600/thumb/bonk.jpg?1696527587\",\"small\":\"https://coin-images.coingecko.com/coins/images/28600/small/bonk.jpg?1696527587\",\"large\":\"https://coin-images.coingecko.com/coins/images/28600/large/bonk.jpg?1696527587\"},\"banner_image_url\":\"https://assets.geckoterminal.com/mtbrza38irdzqv8grql1hhm2zy3f\",\"coingecko_coin_id\":\"bonk\",\"websites\":[\"https://www.bonkcoin.com\"],\"discord_url\":\"https://discord.gg/ubqvDDFUhf\",\"farcaster_url\":null,\"zora_url\":null,\"telegram_handle\":null,\"twitter_handle\":\"bonk_inu\",\"description\":\"Bonk is a dog-themed memecoin on the Solana blockchain, launched on Christmas Day 2022 to revitalize the Solana community following the FTX collapse. Created by an anonymous team of 22 Solana developers and builders, Bonk distributed 50% of its total 100 trillion token supply via airdrop to community members including NFT collectors, developers, and artists. \\n\\nThe project positions itself as \\\"the first Solana dog coin for t"
+    },
+    {
+      "id": "sec.token_info.nvdax",
+      "family": "onchain",
+      "capability": "Token security & GT score",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+      "assetClass": "equity",
+      "asset": "NVDAx mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/token-info-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh/info",
+      "calledAt": "2026-12-05T07:47:27.408Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 153,
+      "bytes": 2360,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 3,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "address",
+        "name",
+        "symbol",
+        "decimals",
+        "image_url",
+        "image",
+        "banner_image_url",
+        "coingecko_coin_id",
+        "websites",
+        "discord_url",
+        "farcaster_url",
+        "zora_url",
+        "telegram_handle",
+        "twitter_handle",
+        "description",
+        "gt_score",
+        "gt_score_details",
+        "gt_verified",
+        "categories",
+        "gt_category_ids",
+        "holders",
+        "mint_authority",
+        "freeze_authority",
+        "is_honeypot",
+        "is_nsfw",
+        "developer_address",
+        "developer_holding_percentage",
+        "launchpad_details"
+      ],
+      "nullFields": [
+        "banner_image_url",
+        "discord_url",
+        "farcaster_url",
+        "zora_url",
+        "launchpad_details.graduation_percentage",
+        "launchpad_details.completed_at",
+        "launchpad_details.migrated_destination_pool_address"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:50.000Z",
+        "ageSeconds": 38,
+        "field": "$.data.attributes.holders.last_updated"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"address\":\"Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh\",\"name\":\"NVIDIA xStock\",\"symbol\":\"NVDAx\",\"decimals\":8,\"image_url\":\"https://coin-images.coingecko.com/coins/images/55633/large/Ticker_NVDA__Company_Name_NVIDIA_Corp__size_200x200_2x.png?1746862704\",\"image\":{\"thumb\":\"https://coin-images.coingecko.com/coins/images/55633/thumb/Ticker_NVDA__Company_Name_NVIDIA_Corp__size_200x200_2x.png?1746862704\",\"small\":\"https://coin-images.coingecko.com/coins/images/55633/small/Ticker_NVDA__Company_Name_NVIDIA_Corp__size_200x200_2x.png?1746862704\",\"large\":\"https://coin-images.coingecko.com/coins/images/55633/large/Ticker_NVDA__Company_Name_NVIDIA_Corp__size_200x200_2x.png?1746862704\"},\"banner_image_url\":null,\"coingecko_coin_id\":\"nvidia-xstock\",\"websites\":[\"https://xstocks.com\",\"https://backed.fi\",\"https://assets.backed.fi\"],\"discord_url\":null,\"farcaster_url\":null,\"zora_url\":null,\"telegram_handle\":\"xstocksfi\",\"twitter_handle\":\"xStocksFi\",\"description\":\"\\\"For too long, investing has come with barriers. Borders. Brokers. Limitations. It’s been complicated, costly, and — for millions — out of reach. xStocks were created to change that.\\n\\nxStocks are tokenized stocks. They’re backed 1:1 by the under"
+    },
+    {
+      "id": "sec.token_info.usdc",
+      "family": "onchain",
+      "capability": "Token security & GT score",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/info",
+      "assetClass": "stable",
+      "asset": "USDC mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/token-info-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/info",
+      "calledAt": "2026-12-05T07:47:27.762Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 121,
+      "bytes": 1739,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "address",
+        "name",
+        "symbol",
+        "decimals",
+        "image_url",
+        "image",
+        "banner_image_url",
+        "coingecko_coin_id",
+        "websites",
+        "discord_url",
+        "farcaster_url",
+        "zora_url",
+        "telegram_handle",
+        "twitter_handle",
+        "description",
+        "gt_score",
+        "gt_score_details",
+        "gt_verified",
+        "categories",
+        "gt_category_ids",
+        "holders",
+        "mint_authority",
+        "freeze_authority",
+        "is_honeypot",
+        "is_nsfw",
+        "developer_address",
+        "developer_holding_percentage"
+      ],
+      "nullFields": [
+        "banner_image_url",
+        "farcaster_url",
+        "zora_url",
+        "telegram_handle",
+        "twitter_handle",
+        "developer_address",
+        "developer_holding_percentage"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:33:19.000Z",
+        "ageSeconds": 849,
+        "field": "$.data.attributes.holders.last_updated"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"address\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"name\":\"USD Coin\",\"symbol\":\"USDC\",\"decimals\":6,\"image_url\":\"https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602\",\"image\":{\"thumb\":\"https://coin-images.coingecko.com/coins/images/6319/thumb/USDC.png?1769615602\",\"small\":\"https://coin-images.coingecko.com/coins/images/6319/small/USDC.png?1769615602\",\"large\":\"https://coin-images.coingecko.com/coins/images/6319/large/USDC.png?1769615602\"},\"banner_image_url\":null,\"coingecko_coin_id\":\"usd-coin\",\"websites\":[\"https://www.circle.com/en/usdc\"],\"discord_url\":\"https://discord.com/invite/buildoncircle\",\"farcaster_url\":null,\"zora_url\":null,\"telegram_handle\":null,\"twitter_handle\":null,\"description\":\"USDC is a fully collateralized US dollar stablecoin. USDC is the bridge between dollars and trading on cryptocurrency exchanges. The technology behind CENTRE makes it possible to exchange value between people, businesses and financial institutions just like email between mail services and texts between SMS providers. We believe by removing artificial economic borders, we can create a more inclusive global economy.\",\"gt_score\":79.22077922077922,\"gt_score_details\":{\"pool\""
+    },
+    {
+      "id": "oc.token.wif",
+      "family": "onchain",
+      "capability": "On-chain token data",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}",
+      "assetClass": "longtail",
+      "asset": "WIF mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/token-data-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm?include=top_pools",
+      "calledAt": "2026-12-05T07:47:28.083Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 313,
+      "bytes": 6014,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=10"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "data",
+        "included"
+      ],
+      "itemFields": [
+        "address",
+        "name",
+        "symbol",
+        "decimals",
+        "image_url",
+        "coingecko_coin_id",
+        "total_supply",
+        "normalized_total_supply",
+        "price_usd",
+        "fdv_usd",
+        "total_reserve_in_usd",
+        "volume_usd",
+        "market_cap_usd"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"address\":\"EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm\",\"name\":\"dogwifhat\",\"symbol\":\"$WIF\",\"decimals\":6,\"image_url\":\"https://coin-images.coingecko.com/coins/images/33566/large/dogwifhat.jpg?1702499428\",\"coingecko_coin_id\":\"dogwifcoin\",\"total_supply\":\"998836250767427.0\",\"normalized_total_supply\":\"998836250.767427\",\"price_usd\":\"0.1168955534\",\"fdv_usd\":\"116759516.291642\",\"total_reserve_in_usd\":\"2333236.430292209008676582467984275065929216121739728035589148814320005902757865298818719425677718702664\",\"volume_usd\":{\"h24\":\"1162117.11221535\"},\"market_cap_usd\":\"116770053.400908\"}"
+    },
+    {
+      "id": "oc.onchain_price.multi",
+      "family": "onchain",
+      "capability": "Market data (on-chain)",
+      "endpoint": "/onchain/simple/networks/{network}/token_price/{addresses}",
+      "assetClass": "longtail+equity+stable",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/onchain-simple-price",
+      "classification": "OK",
+      "requestPath": "/onchain/simple/networks/solana/token_price/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263,Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh,EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+      "calledAt": "2026-12-05T07:47:28.596Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 128,
+      "bytes": 404,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "token_prices"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"token_prices\":{\"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\":\"0.00000176516836828489700361280672244993519309527311\",\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\":\"1.000019592984036658306363250741200056135506\",\"Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh\":\"135.09908503099658679476900446047408580737088\"}}"
+    },
+    {
+      "id": "oc.token_pools.bonk",
+      "family": "onchain",
+      "capability": "On-chain pools",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/pools",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/top-pools-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/pools?page=1",
+      "calledAt": "2026-12-05T07:47:28.926Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 266,
+      "bytes": 32488,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 20,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "base_token_price_usd",
+        "base_token_price_native_currency",
+        "quote_token_price_usd",
+        "quote_token_price_native_currency",
+        "base_token_price_quote_token",
+        "quote_token_price_base_token",
+        "address",
+        "name",
+        "pool_created_at",
+        "token_price_usd",
+        "fdv_usd",
+        "market_cap_usd",
+        "price_change_percentage",
+        "transactions",
+        "volume_usd",
+        "reserve_in_usd"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1
+      },
+      "sample": "{\"base_token_price_usd\":\"0.000001765168368\",\"base_token_price_native_currency\":\"0.000000030606569829666\",\"quote_token_price_usd\":\"57.672457117126988694806543997\",\"quote_token_price_native_currency\":\"1.0\",\"base_token_price_quote_token\":\"0.00000003060656983\",\"quote_token_price_base_token\":\"32672723.7179885\",\"address\":\"5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9\",\"name\":\"Bonk / SOL\",\"pool_created_at\":\"2026-05-01T00:00:04Z\",\"token_price_usd\":\"0.000001765168368\",\"fdv_usd\":\"155324689.725763\",\"market_cap_usd\":\"155324689.752243\",\"price_change_percentage\":{\"m5\":\"-0.26\",\"m15\":\"-0.806\",\"m30\":\"-0.086\",\"h1\":\"0.45\",\"h6\":\"6.83\",\"h24\":\"-12.04\"},\"transactions\":{\"m5\":{\"buys\":2,\"sells\":0,\"buyers\":2,\"sellers\":0,\"unique_traders\":2},\"m15\":{\"buys\":55,\"sells\":38,\"buyers\":37,\"sellers\":22,\"unique_traders\":51},\"m30\":{\"buys\":99,\"sells\":152,\"buyers\":50,\"sellers\":65,\"unique_traders\":96},\"h1\":{\"buys\":219,\"sells\":260,\"buyers\":88,\"sellers\":109,\"unique_traders\":158},\"h6\":{\"buys\":1813,\"sells\":2758,\"buyers\":363,\"sellers\":509,\"unique_traders\":753},\"h24\":{\"buys\":10249,\"sells\":12343,\"buyers\":1444,\"sellers\":1845,\"unique_traders\":2774}},\"volume_usd\":{\"m5\":\"2.2205286317\",\"m15\":\"1099.1731959885\",\"m30\":\"3279.394686693\",\"h1\""
+    },
+    {
+      "id": "oc.token_pools.nvdax",
+      "family": "onchain",
+      "capability": "On-chain pools",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/pools",
+      "assetClass": "equity",
+      "asset": "NVDAx mint",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/top-pools-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh/pools?page=1",
+      "calledAt": "2026-12-05T07:47:29.394Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 317,
+      "bytes": 32989,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 20,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "base_token_price_usd",
+        "base_token_price_native_currency",
+        "quote_token_price_usd",
+        "quote_token_price_native_currency",
+        "base_token_price_quote_token",
+        "quote_token_price_base_token",
+        "address",
+        "name",
+        "pool_created_at",
+        "token_price_usd",
+        "fdv_usd",
+        "market_cap_usd",
+        "price_change_percentage",
+        "transactions",
+        "volume_usd",
+        "reserve_in_usd"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1
+      },
+      "sample": "{\"base_token_price_usd\":\"135.099085031\",\"base_token_price_native_currency\":\"2.34264634519414\",\"quote_token_price_usd\":\"1.00192963289623588336562454625303146189398432\",\"quote_token_price_native_currency\":\"0.0173775019159549\",\"base_token_price_quote_token\":\"134.8091547637\",\"quote_token_price_base_token\":\"0.00741789385\",\"address\":\"49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6\",\"name\":\"NVDAx / USDC\",\"pool_created_at\":\"2026-05-01T00:00:33Z\",\"token_price_usd\":\"135.099085031\",\"fdv_usd\":\"71457374.3881052\",\"market_cap_usd\":\"121956624.323992\",\"price_change_percentage\":{\"m5\":\"-0.25\",\"m15\":\"0.013\",\"m30\":\"0.503\",\"h1\":\"0.16\",\"h6\":\"1.41\",\"h24\":\"-6\"},\"transactions\":{\"m5\":{\"buys\":4,\"sells\":0,\"buyers\":3,\"sellers\":0,\"unique_traders\":3},\"m15\":{\"buys\":12,\"sells\":57,\"buyers\":11,\"sellers\":37,\"unique_traders\":40},\"m30\":{\"buys\":52,\"sells\":64,\"buyers\":28,\"sellers\":43,\"unique_traders\":56},\"h1\":{\"buys\":88,\"sells\":100,\"buyers\":53,\"sellers\":70,\"unique_traders\":93},\"h6\":{\"buys\":1379,\"sells\":1343,\"buyers\":365,\"sellers\":439,\"unique_traders\":592},\"h24\":{\"buys\":13984,\"sells\":14758,\"buyers\":2791,\"sellers\":3159,\"unique_traders\":3864}},\"volume_usd\":{\"m5\":\"533.2363894122\",\"m15\":\"6056.5788614478\",\"m30\":\"12104.9134384426\","
+    },
+    {
+      "id": "oc.trending_search_pools",
+      "family": "onchain_analyst",
+      "capability": "Market narratives",
+      "endpoint": "/onchain/pools/trending_search",
+      "assetClass": "longtail",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/trending-search-pools",
+      "classification": "OK",
+      "requestPath": "/onchain/pools/trending_search",
+      "calledAt": "2026-12-05T07:47:29.913Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 181,
+      "bytes": 2113,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 3,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "trending_rank",
+        "address",
+        "name",
+        "pool_created_at",
+        "fdv_usd",
+        "market_cap_usd",
+        "volume_usd",
+        "reserve_in_usd"
+      ],
+      "nullFields": [
+        "market_cap_usd"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"trending_rank\":0,\"address\":\"0xe6b1aaf2fda66c5b0e68e96420d5b088b64343e8f12a84177a36685c05823726\",\"name\":\"QI / ETH\",\"pool_created_at\":\"2026-12-04T01:38:11Z\",\"fdv_usd\":\"7059367.78165213\",\"market_cap_usd\":null,\"volume_usd\":{\"h24\":\"409378.699277939\"},\"reserve_in_usd\":\"793160.4759\"}"
+    },
+    {
+      "id": "oc.categories",
+      "family": "onchain_analyst",
+      "capability": "Market narratives",
+      "endpoint": "/onchain/categories",
+      "assetClass": "n/a",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/categories-list",
+      "classification": "OK",
+      "requestPath": "/onchain/categories",
+      "calledAt": "2026-12-05T07:47:30.294Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 124,
+      "bytes": 18631,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 50,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "name",
+        "description",
+        "volume_change_percentage",
+        "reserve_in_usd",
+        "fdv_usd",
+        "h24_volume_usd",
+        "h24_tx_count"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"name\":\"Wow Launchpad\",\"description\":\"Tokens that graduated from the wow.xyz launchpad. Wow.xyz is a protocol that allows users to create and interact with meme tokens.\",\"volume_change_percentage\":{\"h1\":\"0\",\"h6\":\"1977.79\",\"h12\":\"180.43\",\"h24\":\"41.65\"},\"reserve_in_usd\":\"7750.10\",\"fdv_usd\":\"13418.49\",\"h24_volume_usd\":\"143.08\",\"h24_tx_count\":7}"
+    },
+    {
+      "id": "oc.pool_ohlcv.bonk",
+      "family": "onchain",
+      "capability": "OHLC (on-chain)",
+      "endpoint": "/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}",
+      "assetClass": "longtail",
+      "asset": "BONK top pool",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/pool-ohlcv-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/pools/5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9/ohlcv/hour?aggregate=1&limit=24",
+      "calledAt": "2026-12-05T07:47:30.620Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 126,
+      "bytes": 3312,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=10"
+      },
+      "items": 24,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "ohlcv_list"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-04T08:00:00.000Z",
+        "ageSeconds": 85651,
+        "field": "$.data.attributes.ohlcv_list[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": [
+          "base",
+          "quote"
+        ]
+      },
+      "sample": "{\"ohlcv_list\":[[1796454000,0.0000017524459067031689,0.0000017798695841892482,0.0000017469365322991463,0.0000017651683682848969,5318.223596043628],[1796450400,0.0000017576583933796093,0.000001781604401583215,0.0000017478251429216374,0.0000017524459067031689,10515.081412484522],[1796446800,0.0000017344434913054968,0.0000017880329685084432,0.0000017268959860252488,0.0000017576583933796093,11664.050964883789],[1796443200,0.000001725905623584394,0.0000017503469115021934,0.0000017139712688882407,0.0000017344434913054968,13886.299915769168],[1796439600,0.0000016953941515710283,0.000001733252644232248,0.0000016884309099973245,0.000001725905623584394,12394.013096144685],[1796436000,0.0000016383643224866056,0.0000017046369758890508,0.0000016371557382597131,0.0000016953941515710283,18722.644273840757],[1796432400,0.0000016752358376572393,0.000001693110059014832,0.000001630790938108512,0.0000016383643224866056,35745.01100937907],[1796428800,0.0000016994990121334145,0.0000017155046534215609,0.0000016683869528089045,0.0000016752358376572393,42354.28730974454],[1796425200,0.0000017195993331143124,0.0000017366827515288595,0.0000015501764714296288,0.0000016994990121334145,125399.47443766754],[17964"
+    },
+    {
+      "id": "trades.pool.bonk",
+      "family": "onchain",
+      "capability": "Token trades",
+      "endpoint": "/onchain/networks/{network}/pools/{pool}/trades",
+      "assetClass": "longtail",
+      "asset": "BONK top pool",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/pool-trades-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/pools/5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9/trades",
+      "calledAt": "2026-12-05T07:47:30.947Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 485,
+      "bytes": 268549,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 300,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "block_number",
+        "block_timestamp",
+        "tx_hash",
+        "tx_from_address",
+        "kind",
+        "from_token_address",
+        "to_token_address",
+        "from_token_amount",
+        "to_token_amount",
+        "price_from_in_usd",
+        "price_to_in_usd",
+        "price_from_in_currency_token",
+        "price_to_in_currency_token",
+        "volume_in_usd",
+        "is_anomalous"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:49.000Z",
+        "ageSeconds": 42,
+        "field": "$.data[].attributes.block_timestamp"
+      },
+      "pagination": {
+        "metaKeys": [
+          "next_cursor"
+        ],
+        "nextCursor": "present"
+      },
+      "sample": "{\"block_number\":477697985,\"block_timestamp\":\"2026-12-05T07:46:49Z\",\"tx_hash\":\"4HYhL2QeFrLbuBDB8cpGQkpX4bB7Ao1py5epC7P7h7paukJXyzmTaJuvTBbbuXGFa3bTJWAEKC7iug8uoFEHeAQk\",\"tx_from_address\":\"kassMNS15tTRwejZBkrtECwEk7ZYDeC5gMHMRGhBS1M\",\"kind\":\"buy\",\"from_token_address\":\"So11111111111111111111111111111111111111112\",\"to_token_address\":\"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\",\"from_token_amount\":\"0.020672\",\"to_token_amount\":\"675405.8451\",\"price_from_in_usd\":\"57.672457117126988694806543997\",\"price_to_in_usd\":\"0.00000176516836828489700361280672244993519309527311\",\"price_from_in_currency_token\":\"1.0\",\"price_to_in_currency_token\":\"0.0000000306067827958156\",\"volume_in_usd\":\"1.192205033525249110299040877505984\",\"is_anomalous\":false}"
+    },
+    {
+      "id": "oc.token_ohlcv.bonk",
+      "family": "trades_analyst",
+      "capability": "OHLC (on-chain)",
+      "endpoint": "/onchain/networks/{network}/tokens/{token}/ohlcv/{timeframe}",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/token-ohlcv-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/ohlcv/day?limit=30",
+      "calledAt": "2026-12-05T07:47:31.634Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 185,
+      "bytes": 4034,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=10"
+      },
+      "items": 30,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "ohlcv_list"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-11-06T00:00:00.000Z",
+        "ageSeconds": 2533652,
+        "field": "$.data.attributes.ohlcv_list[-1][0]"
+      },
+      "pagination": {
+        "metaKeys": [
+          "base",
+          "quote"
+        ]
+      },
+      "sample": "{\"ohlcv_list\":[[1796428800,0.0000016994990121334145,0.0000017880329685084432,0.000001630790938108512,0.0000017651683682848969,150599.61157829015],[1796342400,0.00000205717282727,0.000002089440988918698,0.0000015501764714296288,0.0000016994990121334145,697356.8540059538],[1796256000,0.0000020911346690308706,0.0000021476287069348607,0.0000019397351424986123,0.00000205717282727,342111.08194496064],[1796169600,0.0000021278764356565058,0.00000220171465542541,0.0000020878734420861983,0.0000020911346690308706,2151297.50880083],[1796083200,0.0000021611382155727736,0.000002263913700706821,0.0000021150920161223125,0.0000021278764356565058,276195.8850297417],[1795996800,0.0000020635276441564518,0.0000021726110906890668,0.000002044358505631148,0.0000021611382155727736,110570.67407918749],[1795910400,0.0000020781333605980425,0.00000212648922205928,0.000001995523735176517,0.0000020635276441564518,111519.80416328508],[1795824000,0.0000021794094964067456,0.0000021897786928543216,0.000002047413990271212,0.0000020781333605980425,66475.34561935705],[1795737600,0.000002176648723971871,0.0000022226408146689914,0.0000020887977610708226,0.0000021794094964067456,111963.2493214077],[1795651200,0.0000021282"
+    },
+    {
+      "id": "trades.token.bonk",
+      "family": "trades_analyst",
+      "capability": "Token trades",
+      "endpoint": "/onchain/networks/{network}/tokens/{token}/trades",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/token-trades-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/trades",
+      "calledAt": "2026-12-05T07:47:32.020Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 872,
+      "bytes": 303484,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 300,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "pool_address",
+        "pool_dex",
+        "block_number",
+        "block_timestamp",
+        "tx_hash",
+        "tx_from_address",
+        "kind",
+        "from_token_address",
+        "to_token_address",
+        "from_token_amount",
+        "to_token_amount",
+        "price_from_in_usd",
+        "price_to_in_usd",
+        "price_from_in_currency_token",
+        "price_to_in_currency_token",
+        "volume_in_usd",
+        "is_anomalous"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:50.000Z",
+        "ageSeconds": 43,
+        "field": "$.data[].attributes.block_timestamp"
+      },
+      "pagination": {
+        "metaKeys": [
+          "next_cursor"
+        ],
+        "nextCursor": "present"
+      },
+      "sample": "{\"pool_address\":\"3UwfrdLTpAjxTRni1boc5HUWe6hzc4HgE5yLdvEp2Noc\",\"pool_dex\":\"raydium-clmm\",\"block_number\":477697988,\"block_timestamp\":\"2026-12-05T07:46:50Z\",\"tx_hash\":\"5oHMUJM43tALQZyDXuFhBeSLVotHRCcTRZ4esW5HGK3xkc4fUxmHL9iA66ATsJb5kuPWHFsEBnTxGP5GQN9CA2cR\",\"tx_from_address\":\"HA7t8N44QvoyGyLMYH7NhgiNFeVeUsYQGhtGgMPoQmKa\",\"kind\":\"sell\",\"from_token_address\":\"DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263\",\"to_token_address\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"from_token_amount\":\"2000.0\",\"to_token_amount\":\"0.003523\",\"price_from_in_usd\":\"0.00000176391958053871247164838558577235669644538494\",\"price_to_in_usd\":\"1.0013735909955788344987177404854612355076614\",\"price_from_in_currency_token\":\"0.0000000305857089189198\",\"price_to_in_currency_token\":\"0.0173634453130399\",\"volume_in_usd\":\"0.00352783916107742494329677117154471339289076988\",\"is_anomalous\":false}"
+    },
+    {
+      "id": "trades.token.nvdax",
+      "family": "trades_analyst",
+      "capability": "Token trades",
+      "endpoint": "/onchain/networks/{network}/tokens/{token}/trades",
+      "assetClass": "equity",
+      "asset": "NVDAx mint",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/token-trades-contract-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh/trades",
+      "calledAt": "2026-12-05T07:47:33.094Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 1206,
+      "bytes": 309801,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 300,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "pool_address",
+        "pool_dex",
+        "block_number",
+        "block_timestamp",
+        "tx_hash",
+        "tx_from_address",
+        "kind",
+        "from_token_address",
+        "to_token_address",
+        "from_token_amount",
+        "to_token_amount",
+        "price_from_in_usd",
+        "price_to_in_usd",
+        "price_from_in_currency_token",
+        "price_to_in_currency_token",
+        "volume_in_usd",
+        "is_anomalous"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:47:05.000Z",
+        "ageSeconds": 29,
+        "field": "$.data[].attributes.block_timestamp"
+      },
+      "pagination": {
+        "metaKeys": [
+          "next_cursor"
+        ],
+        "nextCursor": "present"
+      },
+      "sample": "{\"pool_address\":\"6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo\",\"pool_dex\":\"orca\",\"block_number\":477698061,\"block_timestamp\":\"2026-12-05T07:47:05Z\",\"tx_hash\":\"B5Xi76CZHwxCV5GCyMJsbWMwtGCvY9yA97fUsWuJd8ZVPqjv1exvsFi17ncW19RFdCMjkoZBc2sNNoEZ3BBFqtk\",\"tx_from_address\":\"xK95GQnx3U4GcvXiShTjhxycJFhtBUz56PgZeoVWjR7\",\"kind\":\"sell\",\"from_token_address\":\"Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh\",\"to_token_address\":\"EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v\",\"from_token_amount\":\"0.43419426\",\"to_token_amount\":\"58.482661\",\"price_from_in_usd\":\"135.09908503099658679476900446047408580737088\",\"price_to_in_usd\":\"1.00301946335360211982258837480779648102221824\",\"price_from_in_currency_token\":\"2.34264634519414\",\"price_to_in_currency_token\":\"0.0173925669403667\",\"volume_in_usd\":\"58.6592472517106400658804997626522449363079017871488\",\"is_anomalous\":false}"
+    },
+    {
+      "id": "traders.top.bonk",
+      "family": "traders",
+      "capability": "Top traders",
+      "endpoint": "/onchain/networks/{network_id}/tokens/{token}/top_traders",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "Analyst+ (beta)",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-traders-token-address",
+      "classification": "ASSET_UNSUPPORTED",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/top_traders?traders=10",
+      "calledAt": "2026-12-05T07:47:34.500Z",
+      "httpStatus": 404,
+      "cgErrorCode": 404,
+      "latencyMs": 99,
+      "bytes": 96,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "note": "{\"status\":{\"timestamp\":\"2026-12-05T07:47:34.564Z\",\"error_code\":404,\"error_message\":\"Not found\"}}"
+    },
+    {
+      "id": "traders.top.nvdax",
+      "family": "traders",
+      "capability": "Top traders",
+      "endpoint": "/onchain/networks/{network_id}/tokens/{token}/top_traders",
+      "assetClass": "equity",
+      "asset": "NVDAx mint",
+      "docTier": "Analyst+ (beta)",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-traders-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh/top_traders?traders=10",
+      "calledAt": "2026-12-05T07:47:34.800Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 1445,
+      "bytes": 7644,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 10,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "traders"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"traders\":[{\"address\":\"6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni\",\"realized_pnl_usd\":\"4268892.26591075235729602783715518026767148503262667140942\",\"unrealized_pnl_usd\":null,\"token_balance\":null,\"average_buy_price_usd\":\"212.998730420502352744848122919476123716070359806120992542102915005394896262\",\"average_sell_price_usd\":\"214.731078963750779900865747935113509168592622115063484907369997619586013342\",\"total_buy_count\":8981,\"total_sell_count\":15376,\"total_buy_token_amount\":\"18049.36759195\",\"total_sell_token_amount\":\"37783.9327546\",\"total_buy_usd\":\"3844492.38197830976147158883714758236687264915569057612803\",\"total_sell_usd\":\"8113384.64788906211876761667430276263454413418831724753745\",\"explorer_url\":\"https://solscan.io/account/6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni\"},{\"address\":\"EmDewJpfQaxWqxthX1FUyBCCPNGt8Ac5ek4M4pnGTgxC\",\"realized_pnl_usd\":\"2049717.10819057846336815822978088372839753741139008628701\",\"unrealized_pnl_usd\":null,\"token_balance\":null,\"average_buy_price_usd\":\"194.905019924112312747143835997004128362632956728469673551219894269359971347\",\"average_sell_price_usd\":\"189.356018080914177196959033787421728535324888162528648405809790278469414938\",\"total_buy_count\":3734,\"tot"
+    },
+    {
+      "id": "oc.dexes.solana",
+      "family": "onchain",
+      "capability": "On-chain pools",
+      "endpoint": "/onchain/networks/{network}/dexes",
+      "assetClass": "n/a",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/dexes-list",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/dexes?page=1",
+      "calledAt": "2026-12-05T07:47:36.446Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 92,
+      "bytes": 2888,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 40,
+      "topLevelFields": [
+        "data",
+        "links"
+      ],
+      "itemFields": [
+        "name"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [
+          "first",
+          "prev",
+          "next",
+          "last"
+        ],
+        "pageParam": 1
+      },
+      "sample": "{\"name\":\"Raydium\"}"
+    },
+    {
+      "id": "oc.dex_pools.pumpswap",
+      "family": "onchain",
+      "capability": "On-chain pools",
+      "endpoint": "/onchain/networks/{network}/dexes/{dex}/pools",
+      "assetClass": "longtail",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/top-pools-dex",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/dexes/pumpswap/pools?page=1",
+      "calledAt": "2026-12-05T07:47:36.739Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 223,
+      "bytes": 33269,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 20,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "base_token_price_usd",
+        "base_token_price_native_currency",
+        "quote_token_price_usd",
+        "quote_token_price_native_currency",
+        "base_token_price_quote_token",
+        "quote_token_price_base_token",
+        "address",
+        "name",
+        "pool_created_at",
+        "fdv_usd",
+        "market_cap_usd",
+        "price_change_percentage",
+        "transactions",
+        "volume_usd",
+        "reserve_in_usd"
+      ],
+      "nullFields": [
+        "market_cap_usd"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1
+      },
+      "sample": "{\"base_token_price_usd\":\"1.52686007120455122008750527740065734710203986610376622993829565\",\"base_token_price_native_currency\":\"0.0266133082544944\",\"quote_token_price_usd\":\"57.658243270568772433497728730677147419594864695\",\"quote_token_price_native_currency\":\"1.0\",\"base_token_price_quote_token\":\"0.02661330825\",\"quote_token_price_base_token\":\"37.575185709\",\"address\":\"BX46tros75c1U3yJTWMbiMA5PhxmC2W9wwycCPaJ89oR\",\"name\":\"VIDA / SOL\",\"pool_created_at\":\"2026-12-02T08:17:09Z\",\"fdv_usd\":\"1526857544.65885\",\"market_cap_usd\":null,\"price_change_percentage\":{\"m5\":\"-0.588\",\"m15\":\"-0.946\",\"m30\":\"-0.947\",\"h1\":\"-0.287\",\"h6\":\"4.492\",\"h24\":\"61.079\"},\"transactions\":{\"m5\":{\"buys\":28,\"sells\":3,\"buyers\":10,\"sellers\":3,\"unique_traders\":10},\"m15\":{\"buys\":156,\"sells\":15,\"buyers\":10,\"sellers\":11,\"unique_traders\":12},\"m30\":{\"buys\":347,\"sells\":30,\"buyers\":11,\"sellers\":13,\"unique_traders\":14},\"h1\":{\"buys\":736,\"sells\":63,\"buyers\":14,\"sellers\":16,\"unique_traders\":18},\"h6\":{\"buys\":4608,\"sells\":404,\"buyers\":56,\"sellers\":49,\"unique_traders\":80},\"h24\":{\"buys\":177758,\"sells\":159139,\"buyers\":3106,\"sellers\":3064,\"unique_traders\":3169}},\"volume_usd\":{\"m5\":\"193.6312324786\",\"m15\":\"925.9375352801\",\"m30\":\"1944.4638881728\",\""
+    },
+    {
+      "id": "liq.events.pumpswap",
+      "family": "liquidity",
+      "capability": "Liquidity events",
+      "endpoint": "/onchain/networks/{network}/pools/{pool}/liquidity_events",
+      "assetClass": "longtail",
+      "asset": "pumpswap top pool",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/pool-liquidity-events-contract-address",
+      "classification": "EMPTY",
+      "requestPath": "/onchain/networks/solana/pools/BX46tros75c1U3yJTWMbiMA5PhxmC2W9wwycCPaJ89oR/liquidity_events?per_page=20",
+      "calledAt": "2026-12-05T07:47:37.164Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 129,
+      "bytes": 39,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 0,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [
+          "next_cursor"
+        ],
+        "nextCursor": null,
+        "perPageParam": 20
+      },
+      "sample": "null"
+    },
+    {
+      "id": "liq.events.bonk_top_pool",
+      "family": "liquidity",
+      "capability": "Liquidity events",
+      "endpoint": "/onchain/networks/{network}/pools/{pool}/liquidity_events",
+      "assetClass": "longtail",
+      "asset": "BONK top pool (likely unsupported DEX)",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/pool-liquidity-events-contract-address",
+      "classification": "INVALID_PARAM",
+      "requestPath": "/onchain/networks/solana/pools/5zpyutJu9ee6jFymDGoK7F6S5Kczqtc9FomP3ueKuyA9/liquidity_events?per_page=20",
+      "calledAt": "2026-12-05T07:47:37.493Z",
+      "httpStatus": 400,
+      "cgErrorCode": 400,
+      "latencyMs": 101,
+      "bytes": 149,
+      "rateHeaders": {
+        "cache-control": "no-cache"
+      },
+      "note": "{\"status\":{\"timestamp\":\"2026-12-05T07:47:37.563+00:00\",\"error_code\":400,\"error_message\":\"Liquidity events are not tracked for this network or DEX.\"}}"
+    },
+    {
+      "id": "holders.top.bonk",
+      "family": "holders",
+      "capability": "Top holders",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/top_holders",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "Analyst+ (beta)",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-holders-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/top_holders?holders=20",
+      "calledAt": "2026-12-05T07:47:37.795Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 114,
+      "bytes": 3231,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 20,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "last_updated_at",
+        "holders"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:40:40.357Z",
+        "ageSeconds": 418,
+        "field": "$.data.attributes.last_updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"last_updated_at\":\"2026-12-05T07:40:40.357Z\",\"holders\":[{\"rank\":1,\"address\":\"51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j\",\"label\":null,\"amount\":\"9147095173273.732\",\"percentage\":\"10.3951\",\"value\":\"16146163.06\"},{\"rank\":2,\"address\":\"9WzDXwBbmkg8ZTbNMqUxvQRAyrZzDsGYdLVL9zYtAWWM\",\"label\":\"Wallet 3\",\"amount\":\"8346946754592.07\",\"percentage\":\"9.4858\",\"value\":\"14733766.38\"},{\"rank\":3,\"address\":\"5LnceirzvTMr1Knv2gnw71iM96q35PEGeRZ7iRiXYzA7\",\"label\":null,\"amount\":\"5310783022158.614\",\"percentage\":\"6.0354\",\"value\":\"9374426.2\"},{\"rank\":4,\"address\":\"3B7XAQrLoEMDEGvX8569F9GRb9PcXXocJmj5wvhhei9z\",\"label\":null,\"amount\":\"2666259756970.93\",\"percentage\":\"3.03\",\"value\":\"4706397.38\"},{\"rank\":5,\"address\":\"8Mm46CsqxiyAputDUp2cXHg41HE3BfynTeMBDwzrMZQH\",\"label\":null,\"amount\":\"2597511406342.3955\",\"percentage\":\"2.9519\",\"value\":\"4585044.97\"},{\"rank\":6,\"address\":\"DDrxSAP14UxBJ9Xz2EaqM9WSTuavX6SuBNtsDpiVhGr6\",\"label\":null,\"amount\":\"2205333574888.82\",\"percentage\":\"2.5062\",\"value\":\"3892785.07\"},{\"rank\":7,\"address\":\"AVPKzX2QZ8E23SWR728yhMTnnqr9UjAZdgemfaE3qHg5\",\"label\":null,\"amount\":\"1781757000604.9482\",\"percentage\":\"2.0249\",\"value\":\"3145101.1\"},{\"rank\":8,\"address\":\"2Ejnns2Fd5gsZdFJbnkZmQEwbrgoiMc2ikKcS2z2Ps3e\",\""
+    },
+    {
+      "id": "holders.top.nvdax",
+      "family": "holders",
+      "capability": "Top holders",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/top_holders",
+      "assetClass": "equity",
+      "asset": "NVDAx mint",
+      "docTier": "Analyst+ (beta)",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-holders-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh/top_holders?holders=20",
+      "calledAt": "2026-12-05T07:47:38.109Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 138,
+      "bytes": 3146,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 20,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "last_updated_at",
+        "holders"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:50.144Z",
+        "ageSeconds": 48,
+        "field": "$.data.attributes.last_updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"last_updated_at\":\"2026-12-05T07:46:50.144Z\",\"holders\":[{\"rank\":1,\"address\":\"S7vYFFWH6BjJyEsdrPQpqpYTqLTrPRK6KW3VwsJuRaS\",\"label\":null,\"amount\":\"86005.68725285\",\"percentage\":\"16.2604\",\"value\":\"11619289.66\"},{\"rank\":2,\"address\":\"3x86a8mi6ryFNYjAr822YSh6KRGq1YGBJLxoUjx2VUYh\",\"label\":null,\"amount\":\"74747.3204443\",\"percentage\":\"14.1319\",\"value\":\"10098294.6\"},{\"rank\":3,\"address\":\"42brAgAVNzMBP7aaktPvAmBSPEkehnFQejiZc53EpJFd\",\"label\":null,\"amount\":\"41000.00963005\",\"percentage\":\"7.7516\",\"value\":\"5539063.79\"},{\"rank\":4,\"address\":\"9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd\",\"label\":null,\"amount\":\"32449.57762657\",\"percentage\":\"6.135\",\"value\":\"4383908.25\"},{\"rank\":5,\"address\":\"6LY1JzAFVZsP2a2xKrtU6znQMQ5h4i7tocWdgrkZzkzF\",\"label\":null,\"amount\":\"32428.29432977\",\"percentage\":\"6.131\",\"value\":\"4381032.89\"},{\"rank\":6,\"address\":\"41Mjig92SfveWPKkqis78hF3a75cpe96n1uuVuMAdkJF\",\"label\":null,\"amount\":\"23484.31702435\",\"percentage\":\"4.44\",\"value\":\"3172709.74\"},{\"rank\":7,\"address\":\"49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6\",\"label\":\"LP\",\"amount\":\"14814.36083381\",\"percentage\":\"2.8008\",\"value\":\"2001406.59\"},{\"rank\":8,\"address\":\"7ANWqbfHRqRr4Y7KgZguXJXoPk3HFoWLqq6ET8e9HRmb\",\"label\":null,\"amount\":\"12864."
+    },
+    {
+      "id": "holders.top.usdc",
+      "family": "holders",
+      "capability": "Top holders",
+      "endpoint": "/onchain/networks/{network}/tokens/{address}/top_holders",
+      "assetClass": "stable",
+      "asset": "USDC mint",
+      "docTier": "Analyst+ (beta)",
+      "docUrl": "https://docs.coingecko.com/reference/top-token-holders-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v/top_holders?holders=10",
+      "calledAt": "2026-12-05T07:47:38.448Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 142,
+      "bytes": 1695,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 10,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "last_updated_at",
+        "holders"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:33:19.738Z",
+        "ageSeconds": 859,
+        "field": "$.data.attributes.last_updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"last_updated_at\":\"2026-12-05T07:33:19.738Z\",\"holders\":[{\"rank\":1,\"address\":\"7VHUFJHWu2CuExkJcJrzhQPJ2oygupTWkL2A2For4BmE\",\"label\":null,\"amount\":\"1658172941.700468\",\"percentage\":\"20.4714\",\"value\":\"1658205430.26\"},{\"rank\":2,\"address\":\"H8BgJgae6qhMtf7BM2JtddywSQt11WdxHHxkGLNX5hss\",\"label\":null,\"amount\":\"495688566.331\",\"percentage\":\"6.1196\",\"value\":\"495698278.35\"},{\"rank\":3,\"address\":\"DBD8hAwLDRQkTsu6EqviaYNGKPnsAMmQonxf7AH8ZcFY\",\"label\":null,\"amount\":\"149987841.468935\",\"percentage\":\"1.8517\",\"value\":\"149990780.18\"},{\"rank\":4,\"address\":\"8Vkgsarud8mSc1gkzayGA7XhNQfq4wDJRxTWDgq8RaJD\",\"label\":null,\"amount\":\"148299892.123033\",\"percentage\":\"1.8309\",\"value\":\"148302797.76\"},{\"rank\":5,\"address\":\"4Dg89gRmz8rUrTRiBP6XzfWJWtEuAxEYAWXn64AE3xvi\",\"label\":null,\"amount\":\"130889621.968277\",\"percentage\":\"1.6159\",\"value\":\"130892186.49\"},{\"rank\":6,\"address\":\"E1bQJ8eMMn3zmeSewW3HQ8zmJr7KR75JonbwAtWx2bux\",\"label\":null,\"amount\":\"121764477.162894\",\"percentage\":\"1.5033\",\"value\":\"121766862.89\"},{\"rank\":7,\"address\":\"7s1da8DduuBFqGra5bJBjpnvL5E9mGzCuMk1Qkh4or2Z\",\"label\":null,\"amount\":\"103255729.210761\",\"percentage\":\"1.2748\",\"value\":\"103257752.3\"},{\"rank\":8,\"address\":\"AVzP2GeRmqGphJsMxWoqjpUifPpCret7LqWhD8NWQK49\""
+    },
+    {
+      "id": "holders.chart.bonk",
+      "family": "holders_chart",
+      "capability": "Historical holder charts",
+      "endpoint": "/onchain/networks/{network}/tokens/{token}/holders_chart",
+      "assetClass": "longtail",
+      "asset": "BONK mint",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/token-holders-chart-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263/holders_chart?days=30",
+      "calledAt": "2026-12-05T07:47:38.791Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 134,
+      "bytes": 1145,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 24,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "token_holders_list"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [
+          "token"
+        ]
+      },
+      "sample": "{\"token_holders_list\":[[\"2026-11-06T00:00:00.000Z\",1027347],[\"2026-11-07T00:00:00.000Z\",1026817],[\"2026-11-08T00:00:00.000Z\",1026857],[\"2026-11-09T00:00:00.000Z\",1027008],[\"2026-11-14T00:00:00.000Z\",1027130],[\"2026-11-15T00:00:00.000Z\",1027259],[\"2026-11-16T00:00:00.000Z\",1027303],[\"2026-11-18T00:00:00.000Z\",1027049],[\"2026-11-19T00:00:00.000Z\",1026756],[\"2026-11-20T00:00:00.000Z\",1026779],[\"2026-11-21T00:00:00.000Z\",1025833],[\"2026-11-23T00:00:00.000Z\",1025486],[\"2026-11-24T00:00:00.000Z\",1025503],[\"2026-11-25T00:00:00.000Z\",1025682],[\"2026-11-26T00:00:00.000Z\",1025845],[\"2026-11-27T00:00:00.000Z\",1026086],[\"2026-11-28T00:00:00.000Z\",1026582],[\"2026-11-29T00:00:00.000Z\",1026749],[\"2026-11-30T00:00:00.000Z\",1026852],[\"2026-12-01T00:00:00.000Z\",1026978],[\"2026-12-02T00:00:00.000Z\",1020885],[\"2026-12-03T00:00:00.000Z\",1021312],[\"2026-12-04T00:00:00.000Z\",1021316],[\"2026-12-05T00:00:00.000Z\",1015166]]}"
+    },
+    {
+      "id": "holders.chart.nvdax",
+      "family": "holders_chart",
+      "capability": "Historical holder charts",
+      "endpoint": "/onchain/networks/{network}/tokens/{token}/holders_chart",
+      "assetClass": "equity",
+      "asset": "NVDAx mint",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/token-holders-chart-token-address",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/tokens/Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh/holders_chart?days=30",
+      "calledAt": "2026-12-05T07:47:39.126Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 159,
+      "bytes": 1211,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 26,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "token_holders_list"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [
+          "token"
+        ]
+      },
+      "sample": "{\"token_holders_list\":[[\"2026-11-05T00:00:00.000Z\",190856],[\"2026-11-06T00:00:00.000Z\",191050],[\"2026-11-07T00:00:00.000Z\",191138],[\"2026-11-08T00:00:00.000Z\",194147],[\"2026-11-09T00:00:00.000Z\",197946],[\"2026-11-14T00:00:00.000Z\",223625],[\"2026-11-15T00:00:00.000Z\",223574],[\"2026-11-16T00:00:00.000Z\",224815],[\"2026-11-17T00:00:00.000Z\",224852],[\"2026-11-18T00:00:00.000Z\",227329],[\"2026-11-19T00:00:00.000Z\",226120],[\"2026-11-20T00:00:00.000Z\",225329],[\"2026-11-21T00:00:00.000Z\",225033],[\"2026-11-23T00:00:00.000Z\",225405],[\"2026-11-24T00:00:00.000Z\",239952],[\"2026-11-25T00:00:00.000Z\",240584],[\"2026-11-26T00:00:00.000Z\",239946],[\"2026-11-27T00:00:00.000Z\",240066],[\"2026-11-28T00:00:00.000Z\",241565],[\"2026-11-29T00:00:00.000Z\",241908],[\"2026-11-30T00:00:00.000Z\",241908],[\"2026-12-01T00:00:00.000Z\",242349],[\"2026-12-02T00:00:00.000Z\",233941],[\"2026-12-03T00:00:00.000Z\",234377],[\"2026-12-04T00:00:00.000Z\",234882],[\"2026-12-05T00:00:00.000Z\",236068]]}"
+    },
+    {
+      "id": "wallet.balances.solana",
+      "family": "wallet",
+      "capability": "Wallet balances",
+      "endpoint": "/onchain/wallets/{address}/balances",
+      "assetClass": "longtail",
+      "asset": "public BONK top-holder wallet",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/wallet-token-balances",
+      "classification": "OK",
+      "requestPath": "/onchain/wallets/51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j/balances?networks=solana&per_page=10",
+      "calledAt": "2026-12-05T07:47:39.487Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 689,
+      "bytes": 4231,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=10"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "wallet_address",
+        "total_value_usd",
+        "total_holdings",
+        "networks",
+        "balances"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:47:05.000Z",
+        "ageSeconds": 35,
+        "field": "$.data.attributes.networks[].last_updated_at"
+      },
+      "pagination": {
+        "metaKeys": [],
+        "perPageParam": 10
+      },
+      "sample": "{\"wallet_address\":\"51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j\",\"total_value_usd\":\"364584309.250312\",\"total_holdings\":96,\"networks\":[{\"network\":\"solana\",\"value_usd\":\"364584309.250312\",\"holdings\":96,\"last_updated_at\":\"2026-12-05T07:47:05Z\"}],\"balances\":[{\"network\":\"solana\",\"address\":\"11111111111111111111111111111111\",\"token_type\":\"native\",\"name\":\"Solana\",\"symbol\":\"SOL\",\"decimals\":9,\"coingecko_coin_id\":\"solana\",\"balance_raw\":\"5005518086786463\",\"balance\":\"5005518.086786463\",\"price_usd\":\"55.337730583\",\"value_usd\":\"276994011.314923\",\"h24_price_change_percentage\":\"-18.3137416758803\",\"total_reserve_in_usd\":\"16041607000.0\"},{\"network\":\"solana\",\"address\":\"6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN\",\"token_type\":\"spl\",\"name\":\"OFFICIAL TRUMP\",\"symbol\":\"TRUMP\",\"decimals\":6,\"coingecko_coin_id\":\"official-trump\",\"balance_raw\":\"29778647343577\",\"balance\":\"29778647.343577\",\"price_usd\":\"0.7424569518\",\"value_usd\":\"22109363.7354393\",\"h24_price_change_percentage\":\"-10.4876706543402\",\"total_reserve_in_usd\":\"4262326.5\"},{\"network\":\"solana\",\"address\":\"EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm\",\"token_type\":\"spl\",\"name\":\"dogwifhat\",\"symbol\":\"$WIF\",\"decimals\":6,\"coingecko_coin_id\":\"dogwifcoin\",\"balance"
+    },
+    {
+      "id": "wallet.transfers.solana",
+      "family": "wallet",
+      "capability": "Wallet transfers",
+      "endpoint": "/onchain/networks/{network}/wallets/{address}/transfers",
+      "assetClass": "longtail",
+      "asset": "public BONK top-holder wallet",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/wallet-token-transfers",
+      "classification": "OK",
+      "requestPath": "/onchain/networks/solana/wallets/51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j/transfers?per_page=10",
+      "calledAt": "2026-12-05T07:47:40.375Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 390,
+      "bytes": 3678,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 6,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "itemFields": [
+        "block_number",
+        "tx_hash",
+        "direction",
+        "token_address",
+        "amount_raw",
+        "amount",
+        "block_timestamp",
+        "from_address",
+        "to_address",
+        "name",
+        "symbol",
+        "decimals"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-04T19:35:59.000Z",
+        "ageSeconds": 43902,
+        "field": "$.data[].attributes.block_timestamp"
+      },
+      "pagination": {
+        "metaKeys": [
+          "next_cursor"
+        ],
+        "nextCursor": null,
+        "perPageParam": 10
+      },
+      "sample": "{\"block_number\":477493421,\"tx_hash\":\"3pEwacfQFtxeDRfNVCZz4gtU2syorHn82wxPNk81Tb1GPtPTtNXVmovAa1hepfUQoimvqpCCREpPCwQSmGACHZux\",\"direction\":\"in\",\"token_address\":\"11111111111111111111111111111111\",\"amount_raw\":\"202802000000000\",\"amount\":\"202802.0\",\"block_timestamp\":\"2026-12-04T19:35:59Z\",\"from_address\":\"4xLpwxgYuPwPvtQjE94RLS4WZ4aD8NJYYKr2AJk99Qdg\",\"to_address\":\"51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j\",\"name\":\"Solana\",\"symbol\":\"SOL\",\"decimals\":9}"
+    },
+    {
+      "id": "wallet.trades.solana",
+      "family": "wallet",
+      "capability": "Wallet trades",
+      "endpoint": "/onchain/networks/{network}/wallets/{address}/trades",
+      "assetClass": "longtail",
+      "asset": "public BONK top-holder wallet",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/wallet-trades",
+      "classification": "EMPTY",
+      "requestPath": "/onchain/networks/solana/wallets/51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j/trades?per_page=10",
+      "calledAt": "2026-12-05T07:47:40.966Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 117,
+      "bytes": 39,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 0,
+      "topLevelFields": [
+        "data",
+        "meta"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [
+          "next_cursor"
+        ],
+        "nextCursor": null,
+        "perPageParam": 10
+      },
+      "sample": "null"
+    },
+    {
+      "id": "wallet.pnl.solana",
+      "family": "wallet",
+      "capability": "Wallet P&L",
+      "endpoint": "/onchain/wallets/{address}/pnl",
+      "assetClass": "longtail",
+      "asset": "public BONK top-holder wallet",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/wallet-pnl",
+      "classification": "EMPTY",
+      "requestPath": "/onchain/wallets/51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j/pnl?networks=solana&per_page=10",
+      "calledAt": "2026-12-05T07:47:41.282Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 448,
+      "bytes": 265,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 0,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "wallet_address",
+        "total_realized_pnl_usd",
+        "total_unrealized_pnl_usd",
+        "total_tokens",
+        "networks",
+        "token_stats"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "perPageParam": 10
+      },
+      "sample": "{\"wallet_address\":\"51yZyDSnec4xnUv7XLRVYcDyV4x3wUtzrDcRaYbmQU5j\",\"total_realized_pnl_usd\":0,\"total_unrealized_pnl_usd\":0,\"total_tokens\":0,\"networks\":[],\"token_stats\":[]}"
+    },
+    {
+      "id": "wallet.pnl.evm_doc_example",
+      "family": "wallet",
+      "capability": "Wallet P&L",
+      "endpoint": "/onchain/wallets/{address}/pnl",
+      "assetClass": "evm (docs example wallet)",
+      "asset": "docs example address",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/wallet-pnl",
+      "classification": "OK",
+      "requestPath": "/onchain/wallets/0x4b3f1048c55faa0c0873e249e541139360501f2a/pnl?networks=eth%2Cbase&per_page=10",
+      "calledAt": "2026-12-05T07:47:41.931Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 476,
+      "bytes": 5683,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 2,
+      "topLevelFields": [
+        "data"
+      ],
+      "itemFields": [
+        "wallet_address",
+        "total_realized_pnl_usd",
+        "total_unrealized_pnl_usd",
+        "total_tokens",
+        "networks",
+        "token_stats"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "perPageParam": 10
+      },
+      "sample": "{\"wallet_address\":\"0x4b3f1048c55faa0c0873e249e541139360501f2a\",\"total_realized_pnl_usd\":\"17831328.18941843\",\"total_unrealized_pnl_usd\":\"-6871504.9251486803\",\"total_tokens\":47,\"networks\":[{\"network\":\"eth\",\"realized_pnl_usd\":\"13365120.67931429\",\"unrealized_pnl_usd\":\"-2803621.4039958017\",\"tokens\":35},{\"network\":\"base\",\"realized_pnl_usd\":\"4466207.51010414\",\"unrealized_pnl_usd\":\"-4067883.5211528786\",\"tokens\":12}],\"token_stats\":[{\"network\":\"eth\",\"address\":\"0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0\",\"name\":\"Wrapped liquid staked Ether 2.0\",\"symbol\":\"wstETH\",\"decimals\":18,\"realized_pnl_usd\":\"4301337.150173959\",\"unrealized_pnl_usd\":null,\"average_buy_price_usd\":\"3948.371209968930021553881069349236062352\",\"average_sell_price_usd\":\"3711.766598724373102968109799056730691612\",\"total_buy_count\":13,\"total_sell_count\":15,\"total_buy_token_amount\":\"1999.0764297846674\",\"total_sell_token_amount\":\"3285.344767166688\",\"total_buy_usd\":\"7893095.821889256\",\"total_sell_usd\":\"12194432.972063215\"},{\"network\":\"eth\",\"address\":\"0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48\",\"name\":\"USD Coin\",\"symbol\":\"USDC\",\"decimals\":6,\"realized_pnl_usd\":\"2355509.2125112947\",\"unrealized_pnl_usd\":null,\"average_buy_price_usd\":\"0.9996"
+    },
+    {
+      "id": "deriv.tickers",
+      "family": "derivatives",
+      "capability": "Derivatives funding/basis/OI",
+      "endpoint": "/derivatives",
+      "assetClass": "listed+equity",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/derivatives-tickers",
+      "classification": "OK",
+      "requestPath": "/derivatives",
+      "calledAt": "2026-12-05T07:47:42.607Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 368,
+      "bytes": 42183,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "link": "<https://pro-api.coingecko.com/api/v3/derivatives?page=282>; rel=\"last\", <https://pro-api.coingecko.com/api/v3/derivatives?page=2>; rel=\"next\"",
+        "per-page": "100",
+        "total": "28143"
+      },
+      "items": 100,
+      "topLevelFields": [],
+      "itemFields": [
+        "market",
+        "symbol",
+        "index_id",
+        "coin_id",
+        "rwa_id",
+        "exchange_id",
+        "price",
+        "price_percentage_change_24h",
+        "contract_type",
+        "index",
+        "basis",
+        "spread",
+        "funding_rate",
+        "open_interest",
+        "volume_24h",
+        "last_traded_at",
+        "expired_at"
+      ],
+      "nullFields": [
+        "rwa_id",
+        "expired_at"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:36:04.000Z",
+        "ageSeconds": 699,
+        "field": "$[].last_traded_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"market\":\"Binance (Futures)\",\"symbol\":\"BTCUSDT\",\"index_id\":\"BTC\",\"coin_id\":\"bitcoin\",\"rwa_id\":null,\"exchange_id\":\"binance_futures\",\"price\":\"45016.73\",\"price_percentage_change_24h\":-12.43434037328858,\"contract_type\":\"perpetual\",\"index\":45079.24934783,\"basis\":0.005655577781880639,\"spread\":0.01,\"funding_rate\":-0.001936,\"open_interest\":5173182267.75,\"volume_24h\":44975482810.77618,\"last_traded_at\":1796456157,\"expired_at\":null}"
+    },
+    {
+      "id": "deriv.underlyings_list",
+      "family": "derivatives",
+      "capability": "Derivatives funding/basis/OI",
+      "endpoint": "/derivatives/underlyings/list",
+      "assetClass": "listed+equity",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/derivatives-underlyings-list",
+      "classification": "OK",
+      "requestPath": "/derivatives/underlyings/list",
+      "calledAt": "2026-12-05T07:47:43.176Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 454,
+      "bytes": 150090,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=300"
+      },
+      "items": 1707,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "underlying_type"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"0x\",\"symbol\":\"zrx\",\"name\":\"0x Protocol\",\"underlying_type\":\"coin\"}"
+    },
+    {
+      "id": "deriv.underlyings.sol_btc",
+      "family": "derivatives_analyst",
+      "capability": "Derivatives funding/basis/OI",
+      "endpoint": "/derivatives/underlyings",
+      "assetClass": "listed",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/derivatives-underlyings",
+      "classification": "OK",
+      "requestPath": "/derivatives/underlyings?coin_ids=bitcoin%2Csolana&per_page=10",
+      "calledAt": "2026-12-05T07:47:43.832Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 186,
+      "bytes": 717,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "per-page": "10",
+        "total": "2"
+      },
+      "items": 2,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "underlying_type",
+        "current_price",
+        "price_change_percentage_24h",
+        "open_interest",
+        "open_interest_change_percentage_1h",
+        "open_interest_change_percentage_24h",
+        "funding_rate",
+        "total_volume"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "perPageParam": 10
+      },
+      "sample": "{\"id\":\"bitcoin\",\"symbol\":\"btc\",\"name\":\"Bitcoin\",\"underlying_type\":\"coin\",\"current_price\":44950.88948884062,\"price_change_percentage_24h\":-12.7435,\"open_interest\":34457448700.4,\"open_interest_change_percentage_1h\":0.8651789101355103,\"open_interest_change_percentage_24h\":-13.179520392777242,\"funding_rate\":-0.0032872564493465757,\"total_volume\":747147661968.74}"
+    },
+    {
+      "id": "deriv.underlyings.rwa",
+      "family": "derivatives_analyst",
+      "capability": "Derivatives funding/basis/OI",
+      "endpoint": "/derivatives/underlyings",
+      "assetClass": "equity",
+      "docTier": "Analyst+",
+      "docUrl": "https://docs.coingecko.com/reference/derivatives-underlyings",
+      "classification": "OK",
+      "requestPath": "/derivatives/underlyings?underlying_type=rwa&per_page=10",
+      "calledAt": "2026-12-05T07:47:44.217Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 141,
+      "bytes": 3560,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "link": "<https://pro-api.coingecko.com/api/v3/derivatives/underlyings?page=86&per_page=10&underlying_type=rwa>; rel=\"last\", <https://pro-api.coingecko.com/api/v3/derivatives/underlyings?page=2&per_page=10&underlying_type=rwa>; rel=\"next\"",
+        "per-page": "10",
+        "total": "859"
+      },
+      "items": 10,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "underlying_type",
+        "current_price",
+        "price_change_percentage_24h",
+        "open_interest",
+        "open_interest_change_percentage_1h",
+        "open_interest_change_percentage_24h",
+        "funding_rate",
+        "total_volume"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "perPageParam": 10
+      },
+      "sample": "{\"id\":\"gold\",\"symbol\":\"xau\",\"name\":\"Gold\",\"underlying_type\":\"rwa\",\"current_price\":3786.8746923164313,\"price_change_percentage_24h\":3.8,\"open_interest\":2577292068.51,\"open_interest_change_percentage_1h\":-0.25842956421186625,\"open_interest_change_percentage_24h\":0.5549149366152023,\"funding_rate\":0.0008660661348208241,\"total_volume\":13363849862.79}"
+    },
+    {
+      "id": "deriv.exchanges",
+      "family": "derivatives",
+      "capability": "Derivatives funding/basis/OI",
+      "endpoint": "/derivatives/exchanges",
+      "assetClass": "n/a",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/derivatives-exchanges",
+      "classification": "OK",
+      "requestPath": "/derivatives/exchanges?per_page=10",
+      "calledAt": "2026-12-05T07:47:44.560Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 83,
+      "bytes": 6343,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "link": "<https://pro-api.coingecko.com/api/v3/derivatives/exchanges?page=12&per_page=10>; rel=\"last\", <https://pro-api.coingecko.com/api/v3/derivatives/exchanges?page=2&per_page=10>; rel=\"next\"",
+        "per-page": "10",
+        "total": "113"
+      },
+      "items": 10,
+      "topLevelFields": [],
+      "itemFields": [
+        "name",
+        "id",
+        "open_interest_btc",
+        "trade_volume_24h_btc",
+        "number_of_perpetual_pairs",
+        "number_of_futures_pairs",
+        "image",
+        "year_established",
+        "country",
+        "description",
+        "url"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "perPageParam": 10
+      },
+      "sample": "{\"name\":\"Binance (Futures)\",\"id\":\"binance_futures\",\"open_interest_btc\":516270.05,\"trade_volume_24h_btc\":\"3061780.28\",\"number_of_perpetual_pairs\":838,\"number_of_futures_pairs\":14,\"image\":\"https://coin-images.coingecko.com/markets/images/466/small/binance_futures.jpg?1706864452\",\"year_established\":2019,\"country\":\"Cayman Islands\",\"description\":\"\",\"url\":\"https://www.binance.com/\"}"
+    },
+    {
+      "id": "rwa.list",
+      "family": "rwa",
+      "capability": "RWA markets/issuers",
+      "endpoint": "/rwas/list",
+      "assetClass": "equity",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-list",
+      "classification": "OK",
+      "requestPath": "/rwas/list",
+      "calledAt": "2026-12-05T07:47:44.842Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 115,
+      "bytes": 179213,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=300"
+      },
+      "items": 1912,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "asset_type"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"1-800-flowers-com\",\"symbol\":\"flws\",\"name\":\"1-800-Flowers.Com\",\"asset_type\":\"stock\"}"
+    },
+    {
+      "id": "rwa.markets.stock",
+      "family": "rwa",
+      "capability": "RWA markets/issuers",
+      "endpoint": "/rwas/markets",
+      "assetClass": "equity",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-markets",
+      "classification": "OK",
+      "requestPath": "/rwas/markets?asset_type=stock&per_page=10&page=1",
+      "calledAt": "2026-12-05T07:47:45.159Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 207,
+      "bytes": 5277,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30",
+        "per-page": "10",
+        "total": "847"
+      },
+      "items": 10,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "asset_type",
+        "image",
+        "tokenized_market_data"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T07:46:20.000Z",
+        "ageSeconds": 85,
+        "field": "$[].tokenized_market_data.last_updated"
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1,
+        "perPageParam": 10
+      },
+      "sample": "{\"id\":\"nvidia\",\"symbol\":\"nvda\",\"name\":\"Nvidia\",\"asset_type\":\"stock\",\"image\":\"https://coin-images.coingecko.com/coins/images/102173743/large/nvidia-tokenized-bStocks-nvdab.png?1781196662\",\"tokenized_market_data\":{\"current_price\":134.35,\"market_cap\":362973847,\"total_volume\":228016531,\"high_24h\":145.25,\"low_24h\":132.01,\"price_change_24h\":-8.76356631006135,\"price_change_percentage_24h\":-6.12366,\"market_cap_change_24h\":-25181468.28180319,\"market_cap_change_percentage_24h\":-6.48747,\"last_updated\":\"2026-12-05T07:46:20Z\"}}"
+    },
+    {
+      "id": "rwa.detail.graniteshares-2x-long-nvda-daily-etf",
+      "family": "rwa",
+      "capability": "RWA markets/issuers",
+      "endpoint": "/rwas/{id}",
+      "assetClass": "equity",
+      "asset": "graniteshares-2x-long-nvda-daily-etf",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-id",
+      "classification": "OK",
+      "requestPath": "/rwas/graniteshares-2x-long-nvda-daily-etf",
+      "calledAt": "2026-12-05T07:47:45.567Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 96,
+      "bytes": 485,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "id",
+        "symbol",
+        "name",
+        "asset_type",
+        "image",
+        "web_slug",
+        "last_updated"
+      ],
+      "itemFields": [
+        "id",
+        "symbol",
+        "name",
+        "asset_type",
+        "image",
+        "web_slug",
+        "last_updated"
+      ],
+      "nullFields": [
+        "last_updated"
+      ],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"graniteshares-2x-long-nvda-daily-etf\",\"symbol\":\"nvdl\",\"name\":\"GraniteShares 2x Long NVDA Daily ETF\",\"asset_type\":\"etf\",\"image\":{\"thumb\":\"https://coin-images.coingecko.com/coins/images/102177315/thumb/NVDL.png?1789117513\",\"small\":\"https://coin-images.coingecko.com/coins/images/102177315/small/NVDL.png?1789117513\",\"large\":\"https://coin-images.coingecko.com/coins/images/102177315/large/NVDL.png?1789117513\"},\"web_slug\":\"graniteshares-2x-long-nvda-daily-etf\",\"last_updated\":null}"
+    },
+    {
+      "id": "rwa.tickers.graniteshares-2x-long-nvda-daily-etf",
+      "family": "rwa",
+      "capability": "RWA tickers",
+      "endpoint": "/rwas/{id}/tickers",
+      "assetClass": "equity",
+      "asset": "graniteshares-2x-long-nvda-daily-etf",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-id-tickers",
+      "classification": "EMPTY",
+      "requestPath": "/rwas/graniteshares-2x-long-nvda-daily-etf/tickers?page=1",
+      "calledAt": "2026-12-05T07:47:45.864Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 93,
+      "bytes": 60,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60",
+        "per-page": "100",
+        "total": "0"
+      },
+      "items": 0,
+      "topLevelFields": [
+        "name",
+        "tickers"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": [],
+        "pageParam": 1
+      },
+      "sample": "null"
+    },
+    {
+      "id": "rwa.market_chart.graniteshares-2x-long-nvda-daily-etf",
+      "family": "rwa",
+      "capability": "RWA historical data",
+      "endpoint": "/rwas/{id}/market_chart",
+      "assetClass": "equity",
+      "asset": "graniteshares-2x-long-nvda-daily-etf",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-id-market-chart",
+      "classification": "OK",
+      "requestPath": "/rwas/graniteshares-2x-long-nvda-daily-etf/market_chart?days=30",
+      "calledAt": "2026-12-05T07:47:46.158Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 89,
+      "bytes": 79,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=30"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "tokenized_prices",
+        "tokenized_market_caps",
+        "tokenized_total_volumes"
+      ],
+      "itemFields": [
+        "tokenized_prices",
+        "tokenized_market_caps",
+        "tokenized_total_volumes"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"tokenized_prices\":[],\"tokenized_market_caps\":[],\"tokenized_total_volumes\":[]}"
+    },
+    {
+      "id": "rwa.issuers_list",
+      "family": "rwa",
+      "capability": "RWA markets/issuers",
+      "endpoint": "/rwas/issuers/list",
+      "assetClass": "equity",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-issuers-list",
+      "classification": "OK",
+      "requestPath": "/rwas/issuers/list",
+      "calledAt": "2026-12-05T07:47:46.446Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 75,
+      "bytes": 1768,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=300"
+      },
+      "items": 34,
+      "topLevelFields": [],
+      "itemFields": [
+        "id",
+        "name"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"anchored-ecosystem\",\"name\":\"Anchored Capital Ltd (BVI)\"}"
+    },
+    {
+      "id": "rwa.issuer.xstocks-ecosystem",
+      "family": "rwa",
+      "capability": "RWA markets/issuers",
+      "endpoint": "/rwas/issuers/{id}",
+      "assetClass": "equity",
+      "asset": "xstocks-ecosystem",
+      "docTier": "All",
+      "docUrl": "https://docs.coingecko.com/reference/rwas-issuers-id",
+      "classification": "OK",
+      "requestPath": "/rwas/issuers/xstocks-ecosystem",
+      "calledAt": "2026-12-05T07:47:46.722Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 112,
+      "bytes": 541493,
+      "rateHeaders": {
+        "cache-control": "max-age=30, public, must-revalidate, s-maxage=60"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "id",
+        "name",
+        "market_cap",
+        "market_cap_change_24h",
+        "volume_24h",
+        "image",
+        "tokens",
+        "updated_at"
+      ],
+      "itemFields": [
+        "id",
+        "name",
+        "market_cap",
+        "market_cap_change_24h",
+        "volume_24h",
+        "image",
+        "tokens",
+        "updated_at"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": "2026-12-05T06:00:00.000Z",
+        "ageSeconds": 6467,
+        "field": "$.updated_at"
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"id\":\"xstocks-ecosystem\",\"name\":\"xStocks\",\"market_cap\":1008825325.9556696,\"market_cap_change_24h\":-36878071.522993565,\"volume_24h\":155723968.12033597,\"image\":{\"thumb\":\"https://coin-images.coingecko.com/categories/images/20712/thumb/xstock_400x400.jpg?1777808932\",\"small\":\"https://coin-images.coingecko.com/categories/images/20712/small/xstock_400x400.jpg?1777808932\",\"large\":\"https://coin-images.coingecko.com/categories/images/20712/large/xstock_400x400.jpg?1777808932\"},\"tokens\":[{\"id\":\"3m-xstock\",\"symbol\":\"mmmx\",\"name\":\"3M xStock\",\"platforms\":{\"arbitrum-one\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"binance-smart-chain\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"ethereum\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"hyperevm\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"ink\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"optimistic-ethereum\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"solana\":\"XsTEo8W2L8JprN57bmJgatDT84z57ReJYizr5f32BfP\",\"the-open-network\":\"EQA_ha51UcfVdlF9iHcW1vK0f2oXMRoy0hviYBY2sYJa4kdB\",\"x-layer\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\",\"mantle\":\"0x707c6bc22b6cf83b930b0a68c3bb20a94836de71\"}},{\"id\":\"3x-short-semiconductor-etf-xstock\",\"symbol\":\"soxsx\""
+    },
+    {
+      "id": "ws.handshake",
+      "family": "websocket",
+      "capability": "WebSocket access",
+      "endpoint": "wss://stream.coingecko.com/v1 (connect only)",
+      "assetClass": "n/a",
+      "docTier": "Basic+ (beta)",
+      "docUrl": "https://docs.coingecko.com/websocket/index",
+      "classification": "OK",
+      "calledAt": "2026-12-05T07:47:47.039Z",
+      "latencyMs": 113,
+      "note": "outcome=messages; no channel subscribed (handshake only, 0.1 credit/response applies only to streamed responses)",
+      "sample": "{\"code\":3000,\"message\":\"Connection established\",\"uuid\":\"[session-id]\"} | {\"type\":\"welcome\",\"sid\":\"[session-id]\"}"
+    },
+    {
+      "id": "usage.key.after",
+      "family": "usage",
+      "capability": "API usage and rate limits",
+      "endpoint": "/key",
+      "assetClass": "n/a",
+      "docTier": "Paid",
+      "docUrl": "https://docs.coingecko.com/reference/api-usage",
+      "classification": "OK",
+      "requestPath": "/key",
+      "calledAt": "2026-12-05T07:47:48.654Z",
+      "httpStatus": 200,
+      "cgErrorCode": null,
+      "latencyMs": 154,
+      "bytes": 279,
+      "rateHeaders": {
+        "cache-control": "max-age=0, private, must-revalidate"
+      },
+      "items": 1,
+      "topLevelFields": [
+        "plan",
+        "rate_limit_request_per_minute",
+        "monthly_call_credit",
+        "current_total_monthly_calls",
+        "current_remaining_monthly_calls",
+        "api_key_rate_limit_request_per_minute",
+        "api_key_monthly_call_credit",
+        "api_key_current_total_monthly_calls"
+      ],
+      "itemFields": [
+        "plan",
+        "rate_limit_request_per_minute",
+        "monthly_call_credit",
+        "current_total_monthly_calls",
+        "current_remaining_monthly_calls",
+        "api_key_rate_limit_request_per_minute",
+        "api_key_monthly_call_credit",
+        "api_key_current_total_monthly_calls"
+      ],
+      "nullFields": [],
+      "freshness": {
+        "newestSourceTimestamp": null,
+        "ageSeconds": null,
+        "field": null
+      },
+      "pagination": {
+        "metaKeys": []
+      },
+      "sample": "{\"plan\":\"Other\",\"rate_limit_request_per_minute\":500,\"monthly_call_credit\":500000,\"current_total_monthly_calls\":565,\"current_remaining_monthly_calls\":499435,\"api_key_rate_limit_request_per_minute\":500,\"api_key_monthly_call_credit\":500000,\"api_key_current_total_monthly_calls\":565}"
+    }
+  ]
+}

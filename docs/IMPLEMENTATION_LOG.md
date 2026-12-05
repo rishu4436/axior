@@ -50,6 +50,7 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 | 18:05 | de35911 | §10 Protection: `@axior/alerts`, bell, Protection center, channel interface |
 | 18:30 | (wrap-up) | §11 merge gating docs, §12 responsive checks, §13 full runs: 184 unit, 33 browser, 4 fork |
 | 12:40 | (this commit) | RWA premium via Pyth Hermes: Bearer auth, confidence and freshness gates, MARKET_CLOSED labelling, CoinGecko token leg, entitlement retry so one unentitled feed cannot 403 the batch. Live: TSLA $405.3150 and QQQ $647.6934 at 06:29:59 IST on 2026-12-05 (Saturday, stale — premium withheld). Key not entitled to NVDA/AAPL/SPY/GOOGL/MSFT/COIN or the xStock crypto feeds |
+| 13:19 | (this commit) | CoinGecko capability audit: `scripts/coingecko-audit.ts` (budgeted, no retries, stops a family on 401/403, key-redacted output). 153 REST calls + 2 WS handshakes, 145 credits. `docs/COINGECKO_CAPABILITY_AUDIT.md`, capability registry JSON, `docs/INTELLIGENCE_PLAN.md`. Docs only; no product behaviour change |
 
 ### Decisions (milestone 2)
 
