@@ -98,6 +98,7 @@ export function RwaView() {
                   <RwaInstrumentIntel intel={intelBy.get(i.assetId)} loading={intel.isLoading} />
                   <p className="text-[11px] text-fg-3">On-chain trading is continuous; the tokenized price can diverge from the underlying outside {session.open ? "" : "(now) "}US market hours.</p>
                   <Link href={`/trade/${i.assetId}`} className="mt-1 block rounded-md bg-brand py-2 text-center text-[12px] font-semibold text-white hover:brightness-110">Trade {i.symbol}</Link>
+                  <Link href={`/intelligence/asset/${i.assetId}`} className="block text-center text-[11px] text-brand-fg hover:underline">Research {i.symbol}: venues, holders, token security →</Link>
                 </div>
               );
             })}

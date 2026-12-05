@@ -74,6 +74,7 @@ function MarketStrip({ asset, row, onToggleWatch, starred }: { asset: AssetRecor
           <div className="flex items-center gap-1 text-[11px] text-fg-3">
             {rwa ? <Badge tone="mint">Tokenized equity</Badge> : <Badge>Spot</Badge>}
             <span>Jupiter · Solana</span>
+            <Link href={`/intelligence/asset/${asset.id}`} className="ml-1 text-brand-fg hover:underline" data-testid="terminal-research-link">Research</Link>
           </div>
         </div>
       </div>

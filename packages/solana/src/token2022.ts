@@ -20,6 +20,12 @@ export interface MintInfo {
   metadata: { updateAuthority: string | null; name: string; symbol: string; uri: string; additional: [string, string][] } | null;
   transferHookProgram: string | null;
   defaultAccountState: number | null;
+  /** TransferFeeConfig (type 1): fee authority and the older/newer fee schedules (newer applies from `newerEpoch`). */
+  transferFee: { authority: string | null; withdrawAuthority: string | null; withheldAmount: string; olderEpoch: string; olderMaxFee: string; olderBps: number; newerEpoch: string; newerMaxFee: string; newerBps: number } | null;
+  /** MintCloseAuthority (type 3). */
+  closeAuthority: string | null;
+  nonTransferable: boolean;
+  interestBearing: { authority: string | null; currentRateBps: number } | null;
 }
 
 const pk = (b: Uint8Array) => new PublicKey(b).toBase58();
@@ -35,6 +41,7 @@ export function decodeMint(data: Uint8Array): MintInfo {
     decimals: data[44]!,
     freezeAuthority: v.getUint32(46, true) === 1 ? pk(data.subarray(50, 82)) : null,
     extensions: [], permanentDelegate: null, scaledUiAmount: null, pausable: null, metadata: null, transferHookProgram: null, defaultAccountState: null,
+    transferFee: null, closeAuthority: null, nonTransferable: false, interestBearing: null,
   };
   if (data.length <= 166 || data[165] !== 1) return info;
   let o = 166;
@@ -48,6 +55,14 @@ export function decodeMint(data: Uint8Array): MintInfo {
     if (type === 12) info.permanentDelegate = optPk(d.subarray(0, 32));
     if (type === 14) info.transferHookProgram = optPk(d.subarray(32, 64));
     if (type === 6) info.defaultAccountState = d[0]!;
+    if (type === 1 && len >= 108) info.transferFee = {
+      authority: optPk(d.subarray(0, 32)), withdrawAuthority: optPk(d.subarray(32, 64)), withheldAmount: dv.getBigUint64(64, true).toString(),
+      olderEpoch: dv.getBigUint64(72, true).toString(), olderMaxFee: dv.getBigUint64(80, true).toString(), olderBps: dv.getUint16(88, true),
+      newerEpoch: dv.getBigUint64(90, true).toString(), newerMaxFee: dv.getBigUint64(98, true).toString(), newerBps: dv.getUint16(106, true),
+    };
+    if (type === 3) info.closeAuthority = optPk(d.subarray(0, 32));
+    if (type === 9) info.nonTransferable = true;
+    if (type === 10 && len >= 52) info.interestBearing = { authority: optPk(d.subarray(0, 32)), currentRateBps: dv.getInt16(50, true) };
     if (type === 25) info.scaledUiAmount = { authority: optPk(d.subarray(0, 32)), multiplier: dv.getFloat64(32, true), newMultiplierEffectiveTimestamp: Number(dv.getBigInt64(40, true)), newMultiplier: dv.getFloat64(48, true) };
     if (type === 26) info.pausable = { authority: optPk(d.subarray(0, 32)), paused: d[32] === 1 };
     if (type === 19) {

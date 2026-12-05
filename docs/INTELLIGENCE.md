@@ -90,3 +90,48 @@ Cap declared in `scripts/coingecko-ws-test.ts` before running: ≤ 2,000 credits
 Conclusion: streaming works on this plan and is cheap for a handful of held/watched assets. AXIOR does not yet keep a server-side socket
 open (Vercel Functions are request-scoped); a persistent streaming worker would need a long-running host, which is an account decision.
 REST with endpoint TTLs remains the production path. No CoinGecko webhooks are configured.
+
+## Phase 2: deterministic analytics, research workspace, smart money, historical funding
+
+All analytics are pure functions in `packages/intelligence/src/analytics/*` (unit-tested on the sanitized live captures,
+`analytics.test.ts`). Server orchestration is `apps/web/src/server/intel/research.ts`; each tab is loaded on demand
+(`GET /api/v1/intelligence/asset/{id}?tab=…`, CoinGecko calls at P1) so credits are spent only on assets someone opens.
+
+| Module | Inputs | Output (finding kinds) |
+|---|---|---|
+| Fundamentals | `/coins/{id}`, `/supply_breakdown` | `fundamentals.snapshot` (MC, FDV, FDV/MC, turnover, circulating %, ATH drawdown), `fundamentals.supply` |
+| Stablecoin peg | `/coins/{id}` | `stablecoin.peg` (deviation bps, worst 24 h, ON_PEG / MINOR / DEPEG display bands). No speculative indicators for stablecoins |
+| Technicals | `/ohlc/range` daily (two 180-day windows: CoinGecko caps a daily range at 180 days) | `technicals.daily` (SMA20/50/200, RSI14, MACD, %B, ATR%, 30d realized vol, 90d max drawdown). Descriptive, not signals |
+| On-chain flow | `/onchain/tokens/{a}/trades`, `/pools` | `onchain.flow` (buy/sell, imbalance, unique signers, anomalies excluded), `onchain.large_trades`, `onchain.recent_flow_wallets`, `onchain.pool_activity` |
+| Holders / smart money | `/top_holders`, `/info`, `/holders_chart`, `/top_traders` | `holders.concentration` (buckets, partial HHI), `holders.growth`, `holders.deltas` (needs two AXIOR snapshots), `smart.top_traders` |
+| Token security | read-only RPC mint decode (Token-2022 TLV incl. new TransferFeeConfig, MintCloseAuthority, NonTransferable, InterestBearing), registry issuer, CoinGecko info | `risk.token_security`: independent checks; regulated-issuer controls = ISSUER_CONTROL, same controls without a disclosed issuer = WARN/RISK; honeypot stays UNKNOWN; GT score is "not a safety guarantee" |
+| Derivatives | `/derivatives`, `/derivatives/underlyings` | `derivatives.positioning` (per-venue funding as reported, OI, basis; never averaged or annualized), `derivatives.underlying` |
+| Hyperliquid funding | Hyperliquid `POST /info` `fundingHistory`, `metaAndAssetCtxs` | `funding.hyperliquid.current`, `funding.hyperliquid.history` (hourly; annualized on the 1 h interval for this venue only; coverage %) |
+| Liquidity / venues | `/pools`, `/coins/{id}/tickers` | `liquidity.dex` (reserves ≠ executable depth), `liquidity.venues` (spread, ±2 % depth, dispersion) |
+| RWA venues | `/rwas/{id}/tickers` | `rwa.venues` grouped by tokenized product; never used as the underlying price |
+
+**Research workspace** `/intelligence/asset/{id}`: tabs depend on the category (stablecoins: overview, venues, holders, on-chain,
+risk; tokenized equities add technicals and, where CoinGecko has an RWA derivatives underlying, derivatives; the overview reuses the
+issuer / controls / Pyth reference / collateral panel). Linked from Markets rows, the Trade terminal header, RWA cards and `/intelligence`;
+the workspace links back to Trade. Every card shows availability, and a provenance drawer with source, endpoint, fetch time, data
+timestamp, method and caveats.
+
+**Smart money rules.** Labels only from CoinGecko; unlabelled = unknown. Top traders come only from CoinGecko where covered (BONK and
+wSOL return 404 → "Not covered"). The self-computed wallet ranking is explicitly a recent-flow window, never a historical top-trader list.
+
+**Funding backtest (Strategy Lab).** `backtestFundingCarry`: short Hyperliquid perp + equal spot while the trailing mean funding APR ≥
+entry; exits ≤ exit; fees per side on both legs; decisions use rates up to hour t, accrual from t+1 (a perturbation test proves no
+look-ahead). Not applicable to Jupiter Perps (borrow fee, no funding).
+
+**Collection** (`/api/cron/intel-collect`, `apps/web/vercel.json` daily 00:20 UTC): Hyperliquid funding + OI contexts, Jupiter Perps
+custody borrow rates (on-chain), CoinGecko aggregate OI (1 call), supply snapshots (1 call), DEX liquidity and top holders for the 19
+verified registry tokens (38 calls, P2) ≈ 40 credits/day. Refuses with 503 unless `CRON_SECRET` and a persistent store exist.
+`GET /api/v1/intelligence/coverage` reports start date, last observation and count per series.
+
+### External data sources and terms (checked 2026-12-05)
+| Source | Use in AXIOR | Terms / status |
+|---|---|---|
+| Hyperliquid public info API | Funding history (from May 2023, 500 rows/page), current funding/OI/mark | Free, no key. Hyperliquid's published Terms cover the app interface and prohibit abusive automation; they grant no explicit data licence. AXIOR displays derived analytics with attribution, fetches on demand with caching, and stores only its own daily snapshots; it does not redistribute raw bulk data. **Owner/legal review recommended before commercial launch.** No OI history endpoint exists, so OI history is AXIOR-collected only |
+| Drift data API (`data.api.drift.trade`) | Candidate for funding history | Unreachable from AXIOR's environment on 2026-12-05 (connection failed); not integrated |
+| Jupiter Perps | Borrow rates from on-chain custody accounts | On-chain public state; no history API, so history is AXIOR-collected |
+| CoinGecko Pro | Everything else | Existing subscription; attribution shown on every finding |

@@ -7,6 +7,7 @@ import { fmtPct, fmtUsd } from "@/lib/format";
 import { ErrorNote, Panel, SourceTag } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import { JupiterPerpsPanel } from "@/components/perps/JupiterPerpsPanel";
+import { HyperliquidFundingPanel } from "@/components/intel/HyperliquidFundingPanel";
 
 const DIR = { LONGS_PAY_SHORTS: "Longs pay shorts", SHORTS_PAY_LONGS: "Shorts pay longs", NEUTRAL: "Neutral" } as const;
 
@@ -56,6 +57,7 @@ export function FundingView() {
           {rows.length === 0 && !q.isLoading && !q.error && <p className="p-4 text-fg-3">CoinGecko lists no perpetuals for {asset} right now.</p>}
         </div>
       </Panel>
+      <div className="mt-3"><HyperliquidFundingPanel asset={asset.toLowerCase()} /></div>
       <div className="mt-3"><JupiterPerpsPanel /></div>
     </div>
   );

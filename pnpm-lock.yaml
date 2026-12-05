@@ -216,6 +216,9 @@ importers:
       '@axior/financial-engine':
         specifier: workspace:*
         version: link:../financial-engine
+      '@axior/solana':
+        specifier: workspace:*
+        version: link:../solana
 
   packages/lending:
     dependencies:
