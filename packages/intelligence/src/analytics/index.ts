@@ -7,3 +7,5 @@ export * from "./risk";
 export * from "./derivatives";
 export * from "./funding";
 export * from "./rwa";
+export * from "./narratives";
+export * from "./radar";

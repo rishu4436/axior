@@ -135,3 +135,36 @@ verified registry tokens (38 calls, P2) ≈ 40 credits/day. Refuses with 503 unl
 | Drift data API (`data.api.drift.trade`) | Candidate for funding history | Unreachable from AXIOR's environment on 2026-12-05 (connection failed); not integrated |
 | Jupiter Perps | Borrow rates from on-chain custody accounts | On-chain public state; no history API, so history is AXIOR-collected |
 | CoinGecko Pro | Everything else | Existing subscription; attribution shown on every finding |
+
+## Phase 3: market context, narratives and Market Radar
+
+### Market context (`/api/v1/intelligence/context`, `analytics/narratives.ts`)
+Global market (cap, volume, dominance), Fear & Greed (CoinGecko), sector rotation (category 24h moves), trending assets, on-chain categories (GeckoTerminal), top gainers/losers. About 6 calls per request, cached by endpoint TTL. Each block is a finding with source, timestamp and method; a missing input is shown with its availability status, never filled in.
+
+### News and insights (Research → News tab)
+CoinGecko news and coin insights per asset, listed with publisher, time and link. Headlines are shown verbatim; AXIOR adds no sentiment score or interpretation.
+
+### Market Radar (`/api/v1/intelligence/radar?scope=&off=&t.<rule>=`, `analytics/radar.ts`)
+11 deterministic rules, each measured against the asset's own baseline:
+
+| Rule | Measurement | Default | Needs |
+|---|---|---|---|
+| abnormal_volume | 24h volume ÷ 30-day median daily volume | ≥ 2.5× | markets + 31-day chart (cached 6 h) |
+| price_move | \|24h change\| ÷ 30-day daily σ | ≥ 3σ | same |
+| liquidity_drop | DEX reserves vs last stored snapshot | ≥ 25 % | persistent store (NOT_COLLECTED without it) |
+| holder_change | 7-day holder-count change | ≥ 5 % | holders chart (scope assets; not applied to native SOL, whose registry mint is wrapped SOL) |
+| flow_imbalance | buy share of 24h DEX transactions (≥ 200 tx) away from 50 % | ≥ 0.15 | token pools (scope) |
+| oi_change | aggregate OI 24h change | ≥ 15 % | CoinGecko derivatives underlyings |
+| funding_divergence | share of OI on venues paying funding opposite to the OI majority | ≥ 25 % of OI | CoinGecko /derivatives |
+| funding_shift | Hyperliquid 24h vs 7d mean funding (APR) | ≥ 20 pp | Hyperliquid public API |
+| stablecoin_deviation | \|price − 1\| | ≥ 30 bps | markets |
+| rwa_divergence | tokenized-equity price vs other products on the same underlying (CoinGecko RWA tickers, venue analysis only) | ≥ 150 bps | RWA tickers (scope) |
+| borrow_rate_change | Jupiter Perps hourly borrow rate vs stored observation | ≥ 50 % relative | persistent store |
+
+- Scope: per-asset scanners cover held, watched and recently researched assets (max 8); market-wide rules use one `/coins/markets` call. A run costs roughly 1 + baselines (cached) + 2 + 2–3 per scope asset credits.
+- Every alert carries the caveat "Unusual measurement only: not evidence of manipulation or insider activity, and not a trading opportunity." Coverage shows, per rule, how many assets were evaluated and why a rule could not run.
+- Each alert cites the request for its own subject (per-subject sources).
+- Thresholds and on/off are user-configurable (stored locally, `axior.radar.v1`). Radar never trades and never feeds execution.
+
+### Live check (local, CoinGecko Pro, 2026-12-05 ~15:08 IST)
+Context: all 6 blocks AVAILABLE. Radar (scope SOL, JUP, BONK, NVDAX): 17 alerts during a broad sell-off (SOL −15 % in 24 h = 3.6σ; aggregate SOL OI −17.9 %); liquidity_drop and borrow_rate_change reported NOT_COLLECTED (no persistent store); Hyperliquid RAY temporarily unavailable.

@@ -1,13 +1,18 @@
 import { RoadmapPage } from "@/components/RoadmapPage";
 import { ProtectionCenter } from "@/components/alerts/ProtectionCenter";
 import { ResearchIndex } from "@/components/intel/ResearchIndex";
+import { MarketRadar } from "@/components/intel/MarketRadar";
+import { MarketContext } from "@/components/intel/MarketContext";
 export const metadata = { title: "Intelligence" };
 export default function Page() {
   return (
     <div>
       <div className="mx-auto max-w-6xl space-y-3 p-4 lg:p-6">
         <ResearchIndex />
+        <MarketRadar />
         <ProtectionCenter />
+        <h2 className="pt-2 text-[13px] font-semibold text-fg">Market context</h2>
+        <MarketContext />
       </div>
       <RoadmapPage
         title="AXIOR Intelligence"
@@ -20,6 +25,8 @@ export default function Page() {
           { name: "Execution-quality receipts", status: "VERIFIED_FORK", note: "Quoted vs actual vs minimum out reconciled for fork swaps; no mainnet settlement." },
           { name: "Asset Research Workspace", status: "READ_ONLY", note: "Category-aware tabs (fundamentals, technicals, on-chain flow, holders & smart money, derivatives, token security, venues) with source, timestamp, method and availability on every finding." },
           { name: "Hyperliquid funding history + carry backtest", status: "VERIFIED_PAPER", note: "Hourly settled funding from Hyperliquid's public info API; venue-specific annualization; no look-ahead backtest in Strategy Lab." },
+          { name: "Market Radar", status: "READ_ONLY", note: "Configurable scanners (volume, price σ, liquidity, holders, flow, OI, funding divergence and regime, stablecoin peg, RWA token divergence, financing cost) against asset baselines; never claims manipulation or opportunity." },
+          { name: "Narratives and context", status: "READ_ONLY", note: "Fear & Greed history, sector rotation, trending, on-chain categories, movers; asset news and attributed CoinGecko Insights in the research workspace." },
           { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Optional by design. No model provider is configured, and every number comes from deterministic code." },
         ]}
       />
