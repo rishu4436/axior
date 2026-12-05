@@ -10,4 +10,4 @@ regexes = ['''"ammKey":\s*"[1-9A-HJ-NP-Za-km-z]{32,44}"''']
 # Captured public API responses (Jupiter, Jupiter Lend, Kamino) and local-fork evidence: base58 account
 # addresses and signatures trip the generic high-entropy rule. These paths never hold credentials;
 # the secrets job's .env check and the default rules still apply everywhere else.
-paths = ['''packages/[a-z-]+/src/__fixtures__/[A-Za-z0-9._-]+\.json$''', '''docs/evidence/fork/[A-Za-z0-9._-]+\.json$''']
+paths = ['''packages/[a-z-]+/src/__fixtures__/([a-z0-9-]+/)?[A-Za-z0-9._-]+\.json$''', '''docs/evidence/fork/[A-Za-z0-9._-]+\.json$''']
