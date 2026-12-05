@@ -205,7 +205,7 @@ export function MarketsView() {
           {tab === "watchlist" && watchlist.length === 0 ? (
             <EmptyState title="Your watchlist is empty" body="Star any market to pin it here and in the trading terminal." />
           ) : active.isLoading ? (
-            <div className="flex justify-center py-16"><AxiorLoader /></div>
+            <div className="flex justify-center py-16"><AxiorLoader variant="lockup" size={48} /></div>
           ) : active.error ? (
             <ErrorNote error={active.error} />
           ) : tab === "crypto" || tab === "solana" || tab === "watchlist" ? (

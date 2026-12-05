@@ -9,7 +9,7 @@ import { useApp } from "@/store/app";
 import { useAlerts } from "@/store/alerts";
 import { AlertItem, useActiveAlerts } from "@/components/alerts/AlertList";
 import { WalletButton } from "./WalletButton";
-import { AxiorMark } from "./Brand";
+import { AxiorLogo } from "./Brand";
 
 interface Health {
   coingecko: { ok: boolean; plan: string; latencyMs: number; restricted: string[] };
@@ -83,7 +83,7 @@ export function TopBar() {
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 lg:px-4">
       <Link href="/trade/sol" className="mr-1 lg:hidden" aria-label="AXIOR home">
-        <AxiorMark size={20} />
+        <AxiorLogo variant="mark" height={20} />
       </Link>
       <button
         onClick={() => setPaletteOpen(true)}

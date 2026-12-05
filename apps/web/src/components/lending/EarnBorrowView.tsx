@@ -70,7 +70,7 @@ export function EarnBorrowView() {
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Panel className="flex min-h-0 flex-col" title={tab === "borrow" ? `Borrow markets (${borrow.length})` : tab === "earn" ? `Earn markets (${earn.length})` : "Lending activity on the local fork"}>
           <div className="min-h-0 flex-1 overflow-auto">
-            {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader /></div> : q.error ? <ErrorNote error={q.error} /> : tab === "borrow" ? (
+            {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader variant="lockup" size={48} /></div> : q.error ? <ErrorNote error={q.error} /> : tab === "borrow" ? (
               <table className="w-full min-w-[860px] text-[12px]" data-testid="borrow-table">
                 <thead className="sticky top-0 bg-surface text-fg-3"><tr className="border-b border-line">{["Venue", "Collateral → Debt", "Max LTV", "Liq. LTV", "Borrow rate", "Collateral yield", "Borrowable", "Collateral TVL"].map((h, i) => <th key={h} className={`px-3 py-2 font-medium ${i < 2 ? "text-left" : "text-right"}`}>{h}</th>)}</tr></thead>
                 <tbody>
