@@ -5,7 +5,7 @@ type Variant = "gradient" | "mono";
 type LogoVariant = "mark" | "lockup";
 
 /** AXIOR mark rendered from the same geometry as /public/brand SVGs. */
-export function AxiorMark({ size = 24, variant = "gradient", className, title = "AXIOR" }: { size?: number; variant?: Variant; className?: string; title?: string }) {
+export function AxiorMark({ size = 24, variant = "gradient", className, title = "AXIOR", animated = false }: { size?: number; variant?: Variant; className?: string; title?: string; animated?: boolean }) {
   const id = useId().replace(/:/g, "");
   const [x, y, w, h] = geo.markViewBox as [number, number, number, number];
   const fillA = variant === "gradient" ? `url(#${id}ga)` : "currentColor";
@@ -33,8 +33,19 @@ export function AxiorMark({ size = 24, variant = "gradient", className, title = 
           </g>
         </mask>
       </defs>
-      <path d={geo.aPath} fill={fillA} mask={`url(#${id}k)`} />
-      <path d={geo.swoosh} fill={fillS} />
+      <path className="axior-mark-a" d={geo.aPath} fill={fillA} mask={`url(#${id}k)`} />
+      <path className="axior-swoosh-fill" d={geo.swoosh} fill={fillS} />
+      {animated && (
+        <path
+          className="axior-swoosh-draw"
+          d={geo.swoosh}
+          fill="none"
+          stroke="#2563FF"
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      )}
     </svg>
   );
 }
@@ -49,30 +60,31 @@ export function AxiorWordmark({ height = 14, className }: { height?: number; cla
   );
 }
 
-export function AxiorLockup({ height = 22, className }: { height?: number; className?: string }) {
+export function AxiorLockup({ height = 22, className, animated = false }: { height?: number; className?: string; animated?: boolean }) {
   return (
     <span className={`inline-flex items-end gap-[0.42em] ${className ?? ""}`} style={{ fontSize: height }}>
-      <AxiorMark size={height} />
+      <AxiorMark size={height} animated={animated} />
       <AxiorWordmark height={height * 0.62} className="text-fg" />
     </span>
   );
 }
 
 /** Shared logo entry point. Use lockup where there is room, mark where space is tight. */
-export function AxiorLogo({ variant = "lockup", height = 22, className, title = "AXIOR" }: { variant?: LogoVariant; height?: number; className?: string; title?: string }) {
-  if (variant === "mark") return <AxiorMark size={height} className={className} title={title} />;
-  return <AxiorLockup height={height} className={className} />;
+export function AxiorLogo({ variant = "lockup", height = 22, className, title = "AXIOR", animated = false }: { variant?: LogoVariant; height?: number; className?: string; title?: string; animated?: boolean }) {
+  if (variant === "mark") return <AxiorMark size={height} className={className} title={title} animated={animated} />;
+  return <AxiorLockup height={height} className={className} animated={animated} />;
 }
 
 /**
- * Loading indicator built from the real brand mark (or lockup), never a ghost outline.
- * A soft glow/scale pulse is allowed; the complete mark stays fully opaque.
+ * Loading indicator built from the real brand mark (or lockup).
+ * The A and wordmark stay fully opaque; only the Electric Blue swoosh
+ * draws and retracts with the original stroke-dash animation.
  */
 export function AxiorLoader({ size = 40, label = "Loading", variant = "lockup" }: { size?: number; label?: string; variant?: LogoVariant }) {
   return (
     <span role="status" aria-label={label} data-testid="axior-loader" className="inline-flex flex-col items-center gap-2 text-fg-3">
       <span className="axior-loader">
-        <AxiorLogo variant={variant} height={size} />
+        <AxiorLogo variant={variant} height={size} animated />
       </span>
     </span>
   );

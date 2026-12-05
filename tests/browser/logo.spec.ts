@@ -17,13 +17,15 @@ test.describe("brand logo", () => {
     await openLoadingMarkets(page);
     const loader = page.getByTestId("axior-loader");
     await expect(loader.getByRole("img", { name: "AXIOR" })).toHaveCount(2);
+    await expect(loader.locator(".axior-swoosh-draw")).toBeVisible();
+    await expect(loader.locator(".axior-mark-a")).toBeVisible();
     const box = await loader.boundingBox();
     expect(box).toBeTruthy();
-    const shot = await loader.screenshot();
+    const shot = await loader.getByRole("img", { name: "AXIOR" }).first().screenshot();
     const { hasBrandBlue, tooCloseToBackground } = inspectContrast(shot);
     expect(tooCloseToBackground, "loader mark must not collapse into the charcoal background").toBe(false);
     expect(hasBrandBlue, "loader mark must include Electric Blue #2563FF").toBe(true);
-    await page.screenshot({ path: `${SHOTS}/logo-fix-after-desktop.png` });
+    await page.screenshot({ path: `${SHOTS}/logo-swoosh-desktop.png` });
   });
 });
 
@@ -34,11 +36,12 @@ test.describe("brand logo mobile", () => {
     await openLoadingMarkets(page);
     const loader = page.getByTestId("axior-loader");
     await expect(loader.getByRole("img", { name: "AXIOR" })).toHaveCount(2);
-    const shot = await loader.screenshot();
+    await expect(loader.locator(".axior-swoosh-draw")).toBeVisible();
+    const shot = await loader.getByRole("img", { name: "AXIOR" }).first().screenshot();
     const { hasBrandBlue, tooCloseToBackground } = inspectContrast(shot);
     expect(tooCloseToBackground).toBe(false);
     expect(hasBrandBlue).toBe(true);
-    await page.screenshot({ path: `${SHOTS}/logo-fix-after-mobile.png` });
+    await page.screenshot({ path: `${SHOTS}/logo-swoosh-mobile.png` });
   });
 
   test("mobile header uses the full-contrast A mark", async ({ page }) => {
