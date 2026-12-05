@@ -80,4 +80,22 @@ describe("entitlement handling", () => {
     expect(r.prices.get(ok)?.price).toBe("100");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
+  it("keeps retrying past a dozen unentitled feeds so a later entitled quote is still returned", async () => {
+    const key = "test-key-not-a-real-secret";
+    const denied = Array.from({ length: 15 }, (_, i) => (i + 1).toString(16).padStart(2, "0").repeat(32));
+    const ok = "cc".repeat(32);
+    let n = 0;
+    const fetchImpl = vi.fn(async (url: string) => {
+      n += 1;
+      const still = denied.filter((id) => String(url).includes(id));
+      if (still.length) {
+        return { ok: false, status: 403, text: async () => `Not entitled: feed ${still[0]} (no grant)`, json: async () => ({}) } as Response;
+      }
+      return { ok: true, status: 200, json: async () => ({ parsed: [{ id: ok, price: { price: "7", conf: "1", expo: 0, publish_time: 1_733_000_000 } }] }) } as Response;
+    });
+    const r = await fetchHermesLatest([...denied, ok], key, fetchImpl as unknown as typeof fetch);
+    expect(r.notEntitled).toHaveLength(15);
+    expect(r.prices.get(ok)?.price).toBe("7");
+    expect(n).toBe(16);
+  });
 });

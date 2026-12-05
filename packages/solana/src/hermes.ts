@@ -84,7 +84,8 @@ export async function fetchHermesLatest(
   const notEntitled: string[] = [];
   if (!pending.length) return { prices: new Map(), fetchedAt: Date.now(), notEntitled };
   // A single unentitled id 403s the whole batch; drop those ids and retry. Never log the key or the raw body.
-  for (let attempt = 0; attempt < 12 && pending.length; attempt++) {
+  const maxAttempts = pending.length + 2;
+  for (let attempt = 0; attempt < maxAttempts && pending.length; attempt++) {
     const qs = pending.map((id) => `ids[]=${id}`).join("&") + "&parsed=true";
     const r = await fetchImpl(`${HERMES_BASE}/v2/updates/price/latest?${qs}`, {
       headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json", "User-Agent": HERMES_USER_AGENT },
