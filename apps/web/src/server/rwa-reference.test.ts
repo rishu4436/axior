@@ -44,7 +44,9 @@ describe("RWA reference policy", () => {
     expect(r.reason).toMatch(/Hermes unavailable \(Hermes HTTP 502\)/);
   });
   it("explains when the Hermes key is not entitled to a feed", () => {
-    const r = buildReference({ underlyingId: "NASDAQ:NVDA", now: T_OPEN, hermesConfigured: true, hermesError: null, hermesNotEntitled: true, equity: null, token: token(T_OPEN), shares, redemption: null });
+    const stale = equity(T_OPEN - 100 * 86_400_000, "Pyth on-chain Equity.US.NVDA/USD");
+    const r = buildReference({ underlyingId: "NASDAQ:NVDA", now: T_OPEN, hermesConfigured: true, hermesError: null, hermesNotEntitled: true, equity: stale, token: token(T_OPEN), shares, redemption: null });
+    expect(r.underlying?.price).toBe(180);
     expect(r.status).toBe("BLOCKED");
     expect(r.premiumPct).toBeNull();
     expect(r.reason).toMatch(/^NOT_ENTITLED:/);

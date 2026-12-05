@@ -72,10 +72,10 @@ export function buildReference(input: {
       reason = "MISSING_PRICE: no underlying price (Pyth Hermes API key not configured; on-chain push account unavailable)";
     } else if (input.hermesError && !input.equity) {
       reason = `MISSING_PRICE: Hermes unavailable (${input.hermesError}); no usable on-chain fallback`;
+    } else if (input.hermesNotEntitled) {
+      reason = "NOT_ENTITLED: the configured Pyth Hermes API key is not granted access to this equity feed. Crypto feeds work; TSLA and QQQ are the entitled US equity feeds today. Any on-chain push quote is shown only as context and is not used as a reference when stale.";
     } else if (assess.reason === "STALE_REFERENCE" && !sessionOpen) {
       reason = `MARKET_CLOSED: ${assess.detail}. US regular session is Mon–Fri 09:30–16:00 America/New_York (holidays not modeled). The last close is not used as a reference.`;
-    } else if (input.hermesNotEntitled && !input.equity) {
-      reason = "NOT_ENTITLED: the configured Pyth Hermes API key is not granted access to this equity feed. Crypto feeds work; TSLA and QQQ are the entitled US equity feeds today. The last on-chain push (if any) is shown only as context and is not used as a reference when stale.";
     } else if (input.equity === null && input.hermesConfigured) {
       reason = assess.reason === "MISSING_PRICE"
         ? "MISSING_PRICE: no acceptable Pyth equity quote (missing or confidence wider than 2%)"
