@@ -1,0 +1,71 @@
+name: Rollback production
+# Manual, owner-approved rollback (docs/DEPLOYMENT.md "Rollback"). Runs `vercel promote <previous deployment>`
+# (instant, no rebuild) and verifies the result. Same one-time setup as promote.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      deployment:
+        description: "Deployment id (dpl_...) or URL to restore, e.g. the rollback point printed by the last promote run"
+        required: true
+        type: string
+      reason:
+        description: "Why (recorded in the run summary)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-promotion
+  cancel-in-progress: false
+
+env:
+  VERCEL_SCOPE: rishu4436s-projects
+  VERCEL_PROJECT_ID: prj_40JKHgKq79jRjNI4MubATaICAnlF
+  VERCEL_ORG_ID: team_Mm31qim1mKCv6lrM0YfTPlVQ
+  PRODUCTION_URL: https://axior-app.vercel.app
+
+jobs:
+  rollback:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production-promotion
+      url: ${{ env.PRODUCTION_URL }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      TARGET: ${{ inputs.deployment }}
+      REASON: ${{ inputs.reason }}
+    steps:
+      - name: Refuse to run without the environment secret
+        run: |
+          [ -n "$VERCEL_TOKEN" ] || { echo "::error::VERCEL_TOKEN is not set on the production-promotion environment"; exit 1; }
+      - name: Validate the target
+        run: |
+          [[ "$TARGET" =~ ^(dpl_[A-Za-z0-9]+|axior-[a-z0-9]+-rishu4436s-projects\.vercel\.app)$ ]] || { echo "::error::deployment must be a dpl_ id or an axior-*-rishu4436s-projects.vercel.app URL"; exit 1; }
+      - run: npm install --global vercel@62
+      - name: Inspect the restore target
+        id: t
+        run: |
+          set -euo pipefail
+          vercel inspect "$TARGET" --scope "$VERCEL_SCOPE" --format json > target.json
+          [ "$(jq -r .readyState target.json)" = "READY" ] || { echo "::error::target is not READY"; exit 1; }
+          [ "$(jq -r .target target.json)" = "production" ] || { echo "::error::target was not a production build"; exit 1; }
+          url=$(jq -r .url target.json)
+          echo "sha=$(curl -fsS "https://$url/api/v1/version" | jq -r '.data.commit')" >> "$GITHUB_OUTPUT"
+      - name: Promote the previous deployment
+        run: vercel promote "$TARGET" --scope "$VERCEL_SCOPE" --yes --timeout 5m
+      - name: Verify
+        env:
+          WANT_SHA: ${{ steps.t.outputs.sha }}
+        run: |
+          set -euo pipefail
+          want="$WANT_SHA"
+          for i in $(seq 1 30); do
+            got=$(curl -fsS "$PRODUCTION_URL/api/v1/version" | jq -r '.data.commit' || true)
+            [ "$got" = "$want" ] && break; sleep 10
+          done
+          [ "$got" = "$want" ] || { echo "::error::production serves '$got', expected $want"; exit 1; }
+          { echo "### Rolled back production to \`$TARGET\` (commit \`$want\`)"; echo "Reason: $REASON"; } >> "$GITHUB_STEP_SUMMARY"

@@ -42,4 +42,5 @@ export const CAPABILITIES: Capability[] = [
   { area: "Intelligence", name: "AI assistant", status: "NOT_IMPLEMENTED", evidence: "No model provider configured" },
   { area: "Persistence", name: "Server-side Postgres persistence", status: "IMPLEMENTED_UNVERIFIED", evidence: "Schema + migration verified on PGlite; app uses local storage for demo" },
   { area: "Deploy", name: "Public deployment (Vercel, GitHub-linked)", status: "READ_ONLY", evidence: "https://axior-app.vercel.app; deployed commit shown in rail footer + /api/v1/version" },
+  { area: "Deploy", name: "Controlled production promotion (promote and rollback workflows)", status: "IMPLEMENTED_UNVERIFIED", evidence: "Workflows written and actionlint-clean; gate queries checked read-only against a real commit; never run, and inert until the owner approves the environment, secret and auto-assign change (docs/DEPLOYMENT.md)" },
 ];
