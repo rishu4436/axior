@@ -46,7 +46,20 @@ export interface Finding<T = unknown> {
   caveats: string[];
   /** Optional plain-language statement derived only from `value`. */
   summary?: string;
+  /** Display helpers derived deterministically from `value` (the UI renders these generically). */
+  metrics?: Metric[];
+  table?: { columns: string[]; rows: (string | number | null)[][]; note?: string };
+  series?: { label: string; unit?: MetricUnit; points: [number, number][] }[];
 }
+export type MetricUnit = "usd" | "pct" | "bps" | "x" | "count" | "ratio" | "days" | "date" | "text" | "price";
+export interface Metric { label: string; value: number | string | null; unit: MetricUnit; hint?: string }
+export const m = (label: string, value: number | string | null | undefined, unit: MetricUnit, hint?: string): Metric => ({ label, value: value ?? null, unit, ...(hint ? { hint } : {}) });
+export const src = (provider: SourceRef["provider"], endpoint: string, fetchedAt: string | null, sourceTimestamp?: string | null, url?: string): SourceRef => ({ provider, endpoint, fetchedAt, ...(sourceTimestamp !== undefined ? { sourceTimestamp } : {}), ...(url ? { url } : {}) });
+/** PARTIAL when any listed required field is missing. */
+export const completeness = (vals: Record<string, unknown>): { availability: Availability; missing: string[] } => {
+  const missing = Object.entries(vals).filter(([, v]) => v == null || (typeof v === "number" && !Number.isFinite(v))).map(([k]) => k);
+  return { availability: missing.length ? "PARTIAL" : "AVAILABLE", missing };
+};
 
 /** FNV-1a 64-bit over a stable JSON serialisation (isomorphic, no crypto dependency). */
 export function stableHash(v: unknown): string {
@@ -64,7 +77,7 @@ export function stableStringify(v: unknown): string {
 export function finding<T>(f: Omit<Finding<T>, "id" | "computedAt" | "caveats"> & { caveats?: string[]; computedAt?: string }): Finding<T> {
   const caveats = f.caveats ?? [];
   const computedAt = f.computedAt ?? new Date().toISOString();
-  const id = stableHash({ k: f.kind, s: f.subject, m: f.method, v: f.value, src: f.sources.map((s) => [s.provider, s.endpoint, s.sourceTimestamp ?? s.fetchedAt]), a: f.availability });
+  const id = stableHash({ k: f.kind, s: f.subject, m: f.method, v: f.value ?? null, src: f.sources.map((s) => [s.provider, s.endpoint, s.sourceTimestamp ?? s.fetchedAt]), a: f.availability });
   return { ...f, caveats, computedAt, id };
 }
 

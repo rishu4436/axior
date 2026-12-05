@@ -1,10 +1,12 @@
 import { RoadmapPage } from "@/components/RoadmapPage";
 import { ProtectionCenter } from "@/components/alerts/ProtectionCenter";
+import { ResearchIndex } from "@/components/intel/ResearchIndex";
 export const metadata = { title: "Intelligence" };
 export default function Page() {
   return (
     <div>
-      <div className="mx-auto max-w-6xl p-4 lg:p-6">
+      <div className="mx-auto max-w-6xl space-y-3 p-4 lg:p-6">
+        <ResearchIndex />
         <ProtectionCenter />
       </div>
       <RoadmapPage
@@ -16,6 +18,8 @@ export default function Page() {
           { name: "RWA premium/discount engine", status: "READ_ONLY", note: "Live Hermes equity quotes for TSLAx and QQQx; premium withheld outside US regular hours (MARKET_CLOSED). Other registry xStocks stay blocked: the current key is not entitled to those equity feeds." },
           { name: "Position refinancing check", status: "READ_ONLY", note: "Spec §16 benefit over live spot / Jupiter Lend / Jupiter Perps costs. Estimate only, never auto-migrates." },
           { name: "Execution-quality receipts", status: "VERIFIED_FORK", note: "Quoted vs actual vs minimum out reconciled for fork swaps; no mainnet settlement." },
+          { name: "Asset Research Workspace", status: "READ_ONLY", note: "Category-aware tabs (fundamentals, technicals, on-chain flow, holders & smart money, derivatives, token security, venues) with source, timestamp, method and availability on every finding." },
+          { name: "Hyperliquid funding history + carry backtest", status: "VERIFIED_PAPER", note: "Hourly settled funding from Hyperliquid's public info API; venue-specific annualization; no look-ahead backtest in Strategy Lab." },
           { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Optional by design. No model provider is configured, and every number comes from deterministic code." },
         ]}
       />

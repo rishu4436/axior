@@ -95,7 +95,10 @@ function WatchStar({ id }: { id: string }) {
 }
 
 const TradeLink = ({ assetId }: { assetId: string }) => (
-  <Link href={`/trade/${assetId}`} onClick={(e) => e.stopPropagation()} className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-fg hover:bg-brand hover:text-white">Trade</Link>
+  <span className="inline-flex items-center gap-1">
+    <Link href={`/intelligence/asset/${assetId}`} onClick={(e) => e.stopPropagation()} className="rounded px-1.5 py-0.5 text-[11px] text-fg-3 hover:bg-hover hover:text-fg-2" title="Research this asset">Research</Link>
+    <Link href={`/trade/${assetId}`} onClick={(e) => e.stopPropagation()} className="rounded bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-brand-fg hover:bg-brand hover:text-white">Trade</Link>
+  </span>
 );
 
 function useMarkets(view: "crypto" | "solana", enabled: boolean, ids?: string) {
