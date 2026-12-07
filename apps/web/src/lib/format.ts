@@ -1,6 +1,7 @@
 /** Display formatting only. Accounting never uses these. */
 export function fmtUsd(v: number | null | undefined, opts: { compact?: boolean; dp?: number } = {}): string {
   if (v == null || !Number.isFinite(v)) return "—";
+  if (v < 0) return "−" + fmtUsd(-v, opts);
   if (opts.compact && Math.abs(v) >= 1e3) {
     return "$" + Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(v);
   }

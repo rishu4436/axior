@@ -18,13 +18,39 @@ export function newsFeed(subject: string, raw: any, source: SourceRef): Finding 
 export function coingeckoInsights(subject: string, raw: any, source: SourceRef): Finding {
   const list: any[] = Array.isArray(raw) ? raw : raw?.data ?? [];
   if (!list.length) return unavailable("context.insights", subject, "CoinGecko Insights", "EMPTY", "CoinGecko /insights", "No CoinGecko insights for this asset.", [source]);
-  const rows = list.slice(0, 10).map((n) => ({ title: String(n.title ?? ""), description: String(n.description ?? ""), postedAt: n.posted_at ?? null }));
+  const rows = list.slice(0, 10).map((n) => ({ title: String(n.title ?? ""), description: String(n.description ?? ""), postedAt: n.posted_at ?? null, relatedCoinIds: Array.isArray(n.related_coin_ids) ? n.related_coin_ids.map(String).slice(0, 8) : [] }))
+    .sort((a, b) => (Date.parse(b.postedAt ?? "") || 0) - (Date.parse(a.postedAt ?? "") || 0));
   return finding({
     kind: "context.insights", subject, title: "CoinGecko Insights", value: { items: rows, attribution: "CoinGecko" }, availability: "AVAILABLE", sources: [{ ...source, sourceTimestamp: rows[0]?.postedAt ?? null }],
     method: "CoinGecko /insights (editorial summaries by CoinGecko), shown verbatim with attribution.",
     caveats: ["Written by CoinGecko, not by AXIOR. Verify material claims at the original source."],
     table: { columns: ["Posted (UTC)", "Insight (by CoinGecko)", "Summary"], rows: rows.map((r) => [r.postedAt ? String(r.postedAt).slice(0, 16).replace("T", " ") : null, r.title, r.description]) },
   });
+}
+
+export interface LatestInsight {
+  availability: Finding["availability"];
+  /** Why there is no insight to show (verbatim from the finding), when availability is not AVAILABLE. */
+  reason: string | null;
+  item: { title: string; excerpt: string; truncated: boolean; postedAt: string | null; relatedCoinIds: string[] } | null;
+  attribution: "CoinGecko";
+  source: Finding["sources"][number] | null;
+}
+
+/**
+ * Newest CoinGecko Insight from an existing `context.insights` finding (no extra request, no generated text).
+ * The excerpt is a verbatim prefix of CoinGecko's own description, cut at a word boundary.
+ */
+export function latestInsight(f: Finding | null | undefined, maxChars = 220): LatestInsight {
+  if (!f) return { availability: "NOT_COLLECTED", reason: "Insights were not requested for this asset.", item: null, attribution: "CoinGecko", source: null };
+  const items = ((f.value as { items?: { title: string; description: string; postedAt: string | null; relatedCoinIds?: string[] }[] } | null)?.items ?? [])
+    .slice().sort((a, b) => (Date.parse(b.postedAt ?? "") || 0) - (Date.parse(a.postedAt ?? "") || 0));
+  const top = f.availability === "AVAILABLE" || f.availability === "PARTIAL" || f.availability === "STALE" ? items[0] : undefined;
+  if (!top) return { availability: items.length ? f.availability : f.availability === "AVAILABLE" ? "EMPTY" : f.availability, reason: f.summary ?? f.caveats[0] ?? null, item: null, attribution: "CoinGecko", source: f.sources[0] ?? null };
+  const d = top.description.trim();
+  let excerpt = d, truncated = false;
+  if (d.length > maxChars) { const cut = d.slice(0, maxChars); const sp = cut.lastIndexOf(" "); excerpt = (sp > maxChars * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:.-]+$/, ""); truncated = true; }
+  return { availability: f.availability, reason: null, item: { title: top.title, excerpt, truncated, postedAt: top.postedAt, relatedCoinIds: top.relatedCoinIds ?? [] }, attribution: "CoinGecko", source: f.sources[0] ?? null };
 }
 
 /** Market-wide sentiment history: CoinGecko Fear & Greed index (0–100). */

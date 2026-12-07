@@ -22,7 +22,7 @@ export function fmtMetric(m: Metric): string {
   switch (m.unit) {
     case "usd": return fmtUsd(v, { compact: Math.abs(v) >= 100_000 });
     case "price": return Math.abs(v) >= 1 ? fmtUsd(v) : `$${v.toPrecision(4)}`;
-    case "pct": return `${v >= 0 ? "" : "−"}${fmtNum(Math.abs(v), Math.abs(v) < 1 ? 3 : 2)}%`;
+    case "pct": if (v !== 0 && Math.abs(v) < 0.001) return `${v > 0 ? "<" : ">−"}0.001%`; return `${v >= 0 ? "" : "−"}${fmtNum(Math.abs(v), Math.abs(v) < 1 ? 3 : 2)}%`;
     case "bps": return `${fmtNum(v, 1)} bps`;
     case "x": return `${fmtNum(v, 2)}×`;
     case "count": return Math.abs(v) >= 100_000 ? fmtCompact(v) : fmtNum(v, 0);
