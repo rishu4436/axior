@@ -6,6 +6,16 @@
 2. **Non-custodial.** AXIOR stores no keys and reads only the wallet's public key.
 3. **Secrets stay server-side.** Provider keys are server env only. The CSP `connect-src 'self'` means the browser can only call AXIOR's own API. Tests check that client bundles contain no key or env names, that client components never read non-`NEXT_PUBLIC_` env, and that no `.env` file is tracked. CI runs gitleaks.
 
+### Restricted mainnet QA (added 2026-12-05)
+
+Guarantee 1 above still holds for every deployed build: there is no signing or broadcast path on public production. One narrowly
+scoped exception exists in the code, default **off**: the restricted QA broadcaster (`apps/web/src/server/qa/send.ts`,
+route `POST /api/v1/qa/submit`). It cannot boot on Vercel or with `APP_ENV` other than `qa`, requires an owner wallet allowlist,
+server-enforced USD caps (hard ceiling $50), a kill switch and a single-use owner authorization per transaction, and signs
+nothing (the owner's own wallet extension signs). `safety.test.ts` pins `sendTransaction` to exactly `fork.ts` and `qa/send.ts`, and
+`qa-isolation.test.ts` proves Intelligence code cannot import or call it. Design and limits: [MAINNET_QA_PLAN.md](./MAINNET_QA_PLAN.md).
+Release controls: [RELEASE_POLICY.md](./RELEASE_POLICY.md).
+
 ## Threats and mitigations
 
 | Threat | Mitigation |
