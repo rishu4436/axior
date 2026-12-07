@@ -9,7 +9,7 @@ interface Health {
   flags: { appEnv: string; coingeckoPlan: string; jupiterKeyConfigured: boolean; customRpcConfigured: boolean; broadcastEnabled: boolean };
   coingecko: { ok: boolean; latencyMs: number; plan: string; restricted: string[]; error?: string };
   solanaRpc: { ok?: boolean; latencyMs?: number; publicEndpoint: boolean; error?: string; at?: number };
-  broadcast: { enabled: boolean; reason: string };
+  broadcast: { enabled: boolean; reason: string; maxTxUsd?: string };
   checkedAt: number;
 }
 interface Usage { coingecko: { requests: number; cacheHits: number; errors: number; rateLimited: number; windowCount: number; restrictedEndpoints: string[]; [k: string]: unknown } }
@@ -46,7 +46,9 @@ export function StatusView() {
         </Panel>
         <Panel title={<span className="flex items-center gap-1.5"><Lock size={14} className="text-warn" />Execution safety</span>}>
           <div className="space-y-1 p-3 text-[12px]">
-            <div className="flex justify-between"><span className="text-fg-3">Mainnet broadcast</span><span className="text-warn">Disabled</span></div>
+            <div className="flex justify-between"><span className="text-fg-3">Mainnet broadcast</span>{d?.broadcast.enabled ? <span className="text-pos" data-testid="status-broadcast">Enabled · user-signed only</span> : <span className="text-warn" data-testid="status-broadcast">Disabled</span>}</div>
+            {d?.broadcast.enabled && <div className="flex justify-between"><span className="text-fg-3">Live flows</span><span>Jupiter spot (incl. RWA/xStocks) · Jupiter Lend. Off: perps, Kamino</span></div>}
+            {d?.broadcast.enabled && d.broadcast.maxTxUsd && <div className="flex justify-between"><span className="text-fg-3">Per-transaction limit</span><span>${d.broadcast.maxTxUsd}</span></div>}
             <div className="flex justify-between"><span className="text-fg-3">Jupiter API key</span><span>{d ? (d.flags.jupiterKeyConfigured ? "Configured" : "Keyless (0.5 RPS)") : "—"}</span></div>
             <div className="flex justify-between"><span className="text-fg-3">Environment</span><span>{d?.flags.appEnv ?? "—"}</span></div>
             <div className="flex justify-between"><span className="text-fg-3">Deployed commit</span><a className="num text-brand-fg" data-testid="status-build-sha" href={`https://github.com/rishu4436/axior/commit/${process.env.NEXT_PUBLIC_BUILD_SHA}`} target="_blank" rel="noreferrer">{(process.env.NEXT_PUBLIC_BUILD_SHA ?? "unknown").slice(0, 7)}</a></div>

@@ -9,6 +9,7 @@ import { requireVerifiedMint } from "@axior/asset-registry";
 import { ctx } from "./context";
 import { jupiterBuild } from "./jupiter";
 import { evaluatePrepared, type QaPrepared } from "./qa/service";
+import { evaluateLive, type LivePrepared } from "./live/policy";
 
 export type ExecTarget = "mainnet" | "fork";
 
@@ -29,6 +30,8 @@ export interface PreparedExecution {
   policy: { canSign: boolean; reasons: string[] };
   /** Restricted mainnet QA evaluation (mainnet target only). Absent for fork. */
   qa?: QaPrepared;
+  /** Public user-signed mainnet execution evaluation (mainnet target only). Carries the submit ticket when eligible. */
+  live?: LivePrepared;
   preparedAt: number;
   expiresAt: number;
 }
@@ -38,6 +41,8 @@ type AnyPrepared = PreparedExecution | import("./lending").PreparedLending;
 const g = globalThis as unknown as { __axiorPrepared?: Map<string, AnyPrepared> };
 const store = (g.__axiorPrepared ??= new Map());
 export const PREPARED_TTL_MS = 60_000;
+/** Live-policy reasons that duplicate the inspection/simulation reasons already listed. */
+export const GENERIC = new Set(["Transaction inspection did not pass", "Mainnet simulation did not succeed"]);
 
 export function putPrepared(p: AnyPrepared) {
   store.set(p.id, p);
@@ -94,9 +99,20 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
   // Mainnet is simulate-only unless the restricted QA gate (default OFF, never on public production) is enabled and
   // evaluates this exact transaction as eligible. Evaluation only; nothing is reserved or signed here.
   let qa: QaPrepared | undefined;
+  let live: LivePrepared | undefined;
   if (req.target === "mainnet") {
+    const minOk = !(sim.ok && outDiff !== null && BigInt(outDiff) < BigInt(build.otherAmountThreshold));
     qa = await evaluatePrepared({ wallet: req.wallet, diffs: sim.diffs, simulatedOk: inspection.ok && sim.ok });
-    if (!qa.eligible) reasons.push(qa.enabled ? `Mainnet QA gate: ${qa.reasons.join("; ")}` : "Mainnet signing and broadcast are disabled in this build (security release gate). Use the local fork target to execute.");
+    if (qa.enabled) {
+      if (!qa.eligible) reasons.push(`Mainnet QA gate: ${qa.reasons.join("; ")}`);
+    } else {
+      // Public user-signed execution: every guardrail is evaluated server-side; a ticket is issued only when all pass.
+      live = await evaluateLive({
+        diffs: sim.diffs, inspectionOk: inspection.ok, simulationOk: sim.ok && minOk, slippageBps: build.slippageBps, ttlMs: PREPARED_TTL_MS,
+        ticket: { kind: "swap", wallet: req.wallet, messageHash: inspection.messageHash, swap: { inputMint: req.inputMint, outputMint: req.outputMint, inAmount: build.inAmount, outAmount: build.outAmount, minimumOut: build.otherAmountThreshold } },
+      });
+      reasons.push(...live.reasons.filter((r) => !GENERIC.has(r)));
+    }
   }
   const now = Date.now();
   const p: PreparedExecution = {
@@ -114,6 +130,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
     simulatedOutAtomic: outDiff,
     policy: { canSign: reasons.length === 0, reasons },
     qa,
+    live,
     preparedAt: now,
     expiresAt: now + PREPARED_TTL_MS,
   };

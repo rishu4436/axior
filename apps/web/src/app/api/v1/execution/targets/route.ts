@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
 import { assertForkTarget } from "@axior/solana";
+import { resolveLive } from "@axior/config";
 import { ctx } from "@/server/context";
 
 export const dynamic = "force-dynamic";
 
-/** Which execution targets this server offers. Mainnet is always simulate-only. */
+/** Which execution targets this server offers. Mainnet signing is user-signed only and switchable (MAINNET_BROADCAST_ENABLED). */
 export async function GET() {
   const c = ctx();
+  const live = resolveLive(c.env);
   let fork: { available: boolean; reason: string; slot?: number } = { available: false, reason: "FORK_RPC_URL is not configured (fork execution runs only locally next to a Surfpool node)" };
   if (c.env.FORK_RPC_URL) {
     try {
@@ -16,5 +18,5 @@ export async function GET() {
       fork = { available: false, reason: (e as Error).message };
     }
   }
-  return NextResponse.json({ ok: true, data: { mainnet: { simulate: true, sign: false, broadcast: false, reason: "Mainnet broadcast is disabled by the security release gate" }, fork } }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ ok: true, data: { mainnet: { simulate: true, sign: live.enabled, broadcast: live.enabled, reason: live.reason, maxTxUsd: live.maxTxUsd, maxSlippageBps: live.maxSlippageBps, flows: live.enabled ? ["jupiter-spot", "jupiter-lend-earn", "jupiter-lend-borrow"] : [] }, fork } }, { headers: { "cache-control": "no-store" } });
 }

@@ -26,6 +26,12 @@ export const serverEnvSchema = z.object({
   DEVNET_RPC_URL: optionalUrl,
   MAINNET_BROADCAST_ENABLED: boolFlag,
   AUTONOMOUS_EXECUTION_ENABLED: boolFlag,
+  // Public user-signed mainnet execution (docs/SECURITY.md "Live mainnet execution"). MAINNET_BROADCAST_ENABLED is the
+  // kill switch; it only takes effect together with a ticket secret. Guardrails default conservative.
+  EXECUTION_TICKET_SECRET: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  LIVE_MAX_TX_USD: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)).pipe(z.string().regex(/^\d{1,6}(\.\d{1,2})?$/, "LIVE_MAX_TX_USD must be a USD amount").optional()),
+  LIVE_MAX_SLIPPAGE_BPS: optionalInt,
+  LIVE_SUBMIT_PER_MIN: optionalInt,
   // Restricted mainnet QA environment (docs/MAINNET_QA_PLAN.md). Every flag defaults OFF; see resolveQa().
   QA_MODE: boolFlag,
   QA_WALLET_ALLOWLIST: z.string().optional(),
@@ -154,9 +160,9 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     throw new Error(`Invalid AXIOR environment: ${issues}`);
   }
   const env = parsed.data;
-  // Hard safety rule for this milestone: broadcasting is not implemented and must remain disabled.
-  if (env.MAINNET_BROADCAST_ENABLED) {
-    throw new Error("MAINNET_BROADCAST_ENABLED=true is not permitted: live broadcasting has not passed the security release gate.");
+  // Public mainnet broadcast is user-signed only and never mixed with the restricted QA environment.
+  if (env.MAINNET_BROADCAST_ENABLED && env.QA_MODE) {
+    throw new Error("MAINNET_BROADCAST_ENABLED=true and QA_MODE=true are not permitted together (the QA gate is a separate, local environment).");
   }
   if (env.AUTONOMOUS_EXECUTION_ENABLED) {
     throw new Error("AUTONOMOUS_EXECUTION_ENABLED=true is not permitted until scoped permissions are security-reviewed.");
@@ -170,12 +176,44 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
   return env;
 }
 
+/** Default per-transaction notional ceiling for public mainnet execution (USD). */
+export const LIVE_DEFAULT_MAX_TX_USD = "100";
+/** Hard ceilings no configuration can raise. */
+export const LIVE_HARD_MAX_TX_USD = 10_000;
+export const LIVE_HARD_MAX_SLIPPAGE_BPS = 500;
+
+export interface LiveConfig {
+  /** Effective: the flag is on AND a ticket secret of >= 32 characters is configured. */
+  enabled: boolean;
+  reason: string;
+  maxTxUsd: string;
+  maxSlippageBps: number;
+  submitPerMin: number;
+}
+
+/**
+ * Resolve public user-signed mainnet execution. MAINNET_BROADCAST_ENABLED=false (or unset) is the kill switch.
+ * Without a ticket secret the server cannot bind a signed transaction to the inspected one, so it stays off (fail closed).
+ */
+export function resolveLive(env: ServerEnv): LiveConfig {
+  const maxTx = env.LIVE_MAX_TX_USD ?? LIVE_DEFAULT_MAX_TX_USD;
+  const base = {
+    maxTxUsd: Number(maxTx) > 0 && Number(maxTx) <= LIVE_HARD_MAX_TX_USD ? maxTx : LIVE_DEFAULT_MAX_TX_USD,
+    maxSlippageBps: Math.min(env.LIVE_MAX_SLIPPAGE_BPS ?? 300, LIVE_HARD_MAX_SLIPPAGE_BPS),
+    submitPerMin: Math.min(env.LIVE_SUBMIT_PER_MIN ?? 6, 60),
+  };
+  if (!env.MAINNET_BROADCAST_ENABLED) return { enabled: false, reason: "Mainnet broadcast is switched off (MAINNET_BROADCAST_ENABLED is not true).", ...base };
+  if (!env.EXECUTION_TICKET_SECRET || env.EXECUTION_TICKET_SECRET.length < 32) return { enabled: false, reason: "Mainnet broadcast is off: EXECUTION_TICKET_SECRET (>= 32 chars) is not configured.", ...base };
+  return { enabled: true, reason: "User-signed mainnet execution is on: every transaction is built, inspected and simulated by AXIOR and signed in the user's own wallet.", ...base };
+}
+
 /** Public, browser-safe runtime flags. Never include secrets here. */
 export function publicFlags(env: ServerEnv) {
   return {
     appEnv: env.APP_ENV,
     defaultTradingMode: env.DEFAULT_TRADING_MODE,
-    broadcastEnabled: env.MAINNET_BROADCAST_ENABLED,
+    broadcastEnabled: resolveLive(env).enabled,
+    liveMaxTxUsd: resolveLive(env).maxTxUsd,
     qaMode: env.QA_MODE,
     coingeckoPlan: resolveCoinGecko(env).plan,
     jupiterKeyConfigured: Boolean(env.JUPITER_API_KEY),
