@@ -29,6 +29,7 @@ Refusals (no transaction sent, from [ledger.jsonl](./ledger.jsonl)):
 - Supply #1 was refused: `USD value could not be determined`. The jlUSDC share token had no price. This is a real bug, fixed in PR #26 and released before the retry.
 - Withdraw of exactly 2,000,000: simulation failed (`Custom 1`, rounding), so the gates refused it. It was retried with 1,999,000. 931 jlUSDC (about $0.001) remain supplied.
 - Borrow (vault 1, SOL→USDC): production prepare failed with 502, because the `@jup-ag/lend/borrow` SDK fails to load on Vercel (`ERR_REQUIRE_ESM`). Nothing was signed.
+  - Re-run 2026-12-07 18:16 IST on production `65f3cf5`, after #29 pinned `rpc-websockets@9.3.8`: prepare succeeded (inspection OK), but pre-sign simulation failed with `InstructionError [2, Custom 1]` (insufficient funds). The vault takes wSOL collateral and the adapter adds no SOL→wSOL wrap. The gates refused the transaction and nothing was signed. Follow-up: add wrap/unwrap instructions, fork-verify them, then retest.
 - Perps: skipped, nothing attempted. Jupiter Perps transactions need 3 signers (user, keeper, Jupiter executor via `/transaction/execute`). The JLP markets need at least $10 of collateral, and with the 0.03 SOL reserve that exceeds the wallet.
 
 Production negative tests (no funds moved), in [00-production-negative-tests.json](./00-production-negative-tests.json):
