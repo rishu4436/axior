@@ -18,8 +18,17 @@ const WSOL_MINT = "So11111111111111111111111111111111111111112";
 
 /** Market context for /intelligence: breadth, sentiment, sectors, trending, on-chain categories, movers (≈ 6 calls, long TTLs). */
 export async function marketContext(): Promise<Finding[]> {
-  const { cg, cgi } = ctx();
+  const { cg, cgi, env } = ctx();
   const solanaIds = new Set(verifiedAssets().map((a) => a.coingeckoId).filter(Boolean) as string[]);
+  // Public API (no key): 2 calls only, so page views never exhaust the shared public rate limit.
+  if (!env.COINGECKO_API_KEY) {
+    const off = (kind: string, title: string) => unavailable(kind, "market", title, "NOT_CONFIGURED", "CoinGecko", "Needs a CoinGecko API key on this deployment (kept off on the public API to stay within its rate limit).");
+    const [g1, t1] = await Promise.all([
+      safe("context.global", "Crypto market", async () => { const e = await cgi.global(P1); return globalMarket(e.data, cgSrc(e)); }),
+      safe("context.trending", "Trending on CoinGecko", async () => { const e = await cg.trending(); return trendingAssets(e.data, cgSrc(e), solanaIds); }),
+    ]);
+    return [g1, off("context.fear_greed", "Fear & Greed"), off("context.sectors", "Sector rotation (24h)"), t1, off("context.onchain_categories", "On-chain categories"), off("context.movers", "Biggest movers (24h)")];
+  }
   return Promise.all([
     safe("context.global", "Crypto market", async () => { const e = await cgi.global(P1); return globalMarket(e.data, cgSrc(e)); }),
     safe("context.fear_greed", "Fear & Greed", async () => { const e = await cgi.fearGreed("90", P1); return fearGreed(e.data, cgSrc(e)); }),
@@ -71,16 +80,17 @@ export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ 
     catch (e) { note(`baseline ${a.id}`, e); }
   };
   const inScope = inp.markets.filter((mk) => mk.category !== "stablecoin" && scope.includes(mk.assetId));
-  if (keyless) { for (const mk of inScope) await baselineFor(mk); } else await Promise.all(inScope.map(baselineFor));
+  if (!keyless) await Promise.all(inScope.map(baselineFor));
+  else errors.push("baselines, OI, cross-venue funding, holders, pools, RWA tickers: NOT_CONFIGURED (no CoinGecko key on this deployment)");
 
-  try {
+  if (!keyless) try {
     const ids = assets.filter((a) => categoryOf(a) === "crypto" && a.coingeckoId).map((a) => a.coingeckoId!).join(",");
     const e = await cgi.derivativesUnderlyings({ coin_ids: ids, underlying_type: "coin" }, P2);
     for (const u of e.data as any[]) { const a = byCg.get(u.id); if (a) inp.oi[a.id] = { change24hPct: toNum(u.open_interest_change_percentage_24h), openInterestUsd: toNum(u.open_interest) }; }
     inp.sources.oi_change = [cgSrc(e)];
   } catch (e) { note("oi", e); }
 
-  try {
+  if (!keyless) try {
     const e = await cg.derivatives();
     for (const t of e.data as any[]) {
       if (t.contract_type !== "perpetual") continue;
@@ -100,7 +110,7 @@ export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ 
   }));
   inp.sources.funding_shift = [{ provider: "hyperliquid", endpoint: "POST /info fundingHistory", fetchedAt: at }];
 
-  await Promise.all(scope.map(async (id) => {
+  if (!keyless) await Promise.all(scope.map(async (id) => {
     const a = assets.find((x) => x.id === id)!;
     const ss = (inp.subjectSources![id] ??= {});
     // Native SOL's registry mint is wrapped SOL: its token-account count is not a SOL holder count, so skip it.
@@ -147,7 +157,7 @@ export async function runRadar(scopeIds: string[], cfg: RadarConfig): Promise<{ 
   } catch (e) { note("jupiter borrow", e); }
 
   const r = evaluateRadar(inp, cfg);
-  const v = { ...r, scope, at, errors, ...(keyless ? { limited: "No CoinGecko key on this deployment: scope limited to 3 assets and calls run sequentially." } : {}) };
+  const v = { ...r, scope, at, errors, ...(keyless ? { limited: "No CoinGecko key on this deployment: only stablecoin, Hyperliquid funding and Jupiter borrow-rate rules run (one CoinGecko call)." } : {}) };
   g.__axiorRadar.set(cacheKey, { at: Date.now(), v });
   if (g.__axiorRadar.size > 50) g.__axiorRadar.delete(g.__axiorRadar.keys().next().value!);
   return v;
