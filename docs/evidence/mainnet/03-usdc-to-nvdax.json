@@ -1,0 +1,89 @@
+{
+  "step": "03-usdc-to-nvdax",
+  "classification": "MAINNET_SETTLED",
+  "httpStatus": 200,
+  "error": null,
+  "signature": "5a7DQd4uvshheZPG6vS2KCegQMhfsE2szVrJCF7cbWoc5PAgoZYvjvLkXN196JFSSKHTDJD7zp3r4yX1JdHRBG6t",
+  "solscan": "https://solscan.io/tx/5a7DQd4uvshheZPG6vS2KCegQMhfsE2szVrJCF7cbWoc5PAgoZYvjvLkXN196JFSSKHTDJD7zp3r4yX1JdHRBG6t",
+  "slot": 478579148,
+  "blockTime": 1796644867,
+  "blockTimeIst": "7/12/2026, 17:31:07 IST",
+  "confirmation": {
+    "status": "finalized",
+    "slot": 478579148,
+    "err": null
+  },
+  "timeline": [
+    {
+      "stage": "SIGNED",
+      "at": 1796644866882,
+      "note": "signature verified over the inspected message"
+    },
+    {
+      "stage": "SUBMITTED",
+      "at": 1796644866882,
+      "note": "5a7DQd4uvshheZPG6vS2KCegQMhfsE2szVrJCF7cbWoc5PAgoZYvjvLkXN196JFSSKHTDJD7zp3r4yX1JdHRBG6t"
+    },
+    {
+      "stage": "CONFIRMED",
+      "at": 1796644867719
+    },
+    {
+      "stage": "SETTLED",
+      "at": 1796644867737
+    }
+  ],
+  "prepared": {
+    "inspectionOk": true,
+    "simulationOk": true,
+    "policy": {
+      "canSign": true,
+      "reasons": []
+    },
+    "notionalUsd": "1.67",
+    "programs": [
+      "Compute Budget",
+      "Associated Token Account",
+      "Jupiter Swap (v6 program)"
+    ],
+    "quote": {
+      "inAmount": "1500000",
+      "outAmount": "1119265",
+      "minimumOut": "1108073",
+      "slippageBps": 100,
+      "priceImpactPct": "0",
+      "route": [
+        "Meteora DLMM 45.84%",
+        "GoonFi V2 54.16%"
+      ]
+    },
+    "description": null
+  },
+  "receipt": {
+    "classification": "MAINNET_SETTLED",
+    "cluster": "mainnet-beta",
+    "signature": "5a7DQd4uvshheZPG6vS2KCegQMhfsE2szVrJCF7cbWoc5PAgoZYvjvLkXN196JFSSKHTDJD7zp3r4yX1JdHRBG6t",
+    "slot": 478579148,
+    "blockTime": 1796644867,
+    "err": null,
+    "feeLamports": "12647",
+    "computeUnitsConsumed": 144192,
+    "wallet": "6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY",
+    "inputMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+    "outputMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "quotedInAtomic": "1500000",
+    "quotedOutAtomic": "1119265",
+    "minimumOutAtomic": "1108073",
+    "actualInAtomic": "1500000",
+    "actualOutAtomic": "1119239",
+    "shortfallBps": "0.23",
+    "minimumRespected": true,
+    "walletLamportDelta": "-1572207",
+    "rentLockedLamports": "1559560",
+    "messageHash": "d9491faae4dd237d85268b1da61277eff4d9f23865e45e82860b2f2773dc5dd2",
+    "reconciledAt": 1796644867737
+  },
+  "recordedAt": "2026-12-07T12:01:07.990Z",
+  "wallet": "6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY",
+  "via": "https://axior-app.vercel.app"
+}
