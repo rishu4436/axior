@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { detectCapabilities } from "@axior/intelligence";
+import { detectCapabilities, resolveAiConfig, USER_AI_HOSTS } from "@axior/intelligence";
 import { ctx } from "@/server/context";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export async function GET() {
       plan,
       capabilities: detectCapabilities(plan, (k) => c.cg.client.isRestricted(k)),
       stores: c.stores.info,
-      ai: { configured: !!(c.env.AI_PROVIDER && c.env.AI_API_KEY && c.env.AI_MODEL) },
+      ai: { serverConfigured: !!resolveAiConfig(c.env, null).config, userKeysSupported: true, userHosts: USER_AI_HOSTS },
     },
     meta: { source: "axior:capabilities", fetchedAt: Date.now(), notes: ["Audit: docs/COINGECKO_CAPABILITY_AUDIT.md (2026-12-05)"] },
   }, { headers: { "cache-control": "no-store" } });

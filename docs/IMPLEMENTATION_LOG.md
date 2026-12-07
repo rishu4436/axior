@@ -64,3 +64,4 @@ Rollback point: production deployment `axior-cczmiawb9-rishu4436s-projects.verce
 - **Shares per token from the mint**: xStocks reinvest dividends through the Token-2022 ScaledUiAmount multiplier; AXIOR reads it from the mint (always current) and shows Pyth's redemption-rate feed only as a cross-check.
 - 2026-12-05: Intelligence Phase 3: market context, news tab, Market Radar (11 rules, per-subject provenance, coverage).
 - 2026-12-07: P3 fix: on a deployment without a CoinGecko key, context and radar make 2 calls instead of the full fan-out (the #18 preview e2e timeouts and rate-limit cascade). Phase 4: wallet intelligence and pre-trade check (on request only). P3 addendum (owner t26u): Latest insight card on research Overview.
+- 2026-12-07: Phase 5: optional AI explanations (off by default, bring-your-own key, grounded + verified, withheld on ungrounded numbers). /status matrix gains the intelligence rows.
