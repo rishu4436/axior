@@ -1,0 +1,219 @@
+name: Promote to production
+# Controlled manual production promotion (docs/RELEASE_POLICY.md, docs/DEPLOYMENT.md).
+#
+# Nothing here runs automatically. An owner starts it with "Run workflow" on branch `main`:
+#   job 1 `gate`     (no secrets)    verifies every required check for the exact commit, read-only
+#   job 2 `promote`  (environment `production-promotion`: owner approval + VERCEL_TOKEN secret)
+#                     smoke-tests the exact candidate deployment, records the rollback point,
+#                     runs `vercel promote`, then verifies production serves the commit.
+#
+# This workflow is INERT until the owner completes the one-time setup in docs/DEPLOYMENT.md
+# ("Settings that need owner authorization"): the `production-promotion` environment with a required
+# reviewer, the VERCEL_TOKEN environment secret, and disabling auto-assignment of production domains.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Full 40-character commit SHA on main to promote (blank = current tip of main)"
+        required: false
+        type: string
+      dry_run:
+        description: "Run the gate and the candidate smoke test but do NOT promote"
+        required: true
+        default: true
+        type: boolean
+      reason:
+        description: "Why this release (recorded in the run summary)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  statuses: read
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: production-promotion
+  cancel-in-progress: false
+
+env:
+  VERCEL_SCOPE: rishu4436s-projects
+  # Public identifiers (not secrets). Project `axior`, team rishu4436s-projects.
+  VERCEL_PROJECT_ID: prj_40JKHgKq79jRjNI4MubATaICAnlF
+  VERCEL_ORG_ID: team_Mm31qim1mKCv6lrM0YfTPlVQ
+  PRODUCTION_URL: https://axior-app.vercel.app
+
+jobs:
+  gate:
+    # The workflow definition that runs must be the one on main, never a branch's modified copy.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      deployment_id: ${{ steps.vercel.outputs.deployment_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Resolve and validate the commit
+        id: resolve
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          set -euo pipefail
+          sha="${INPUT_SHA:-$(git rev-parse origin/main)}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha must be a full 40-character lowercase hex SHA"; exit 1; }
+          git cat-file -e "$sha^{commit}" || { echo "::error::$sha is not a commit in this repository"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main || { echo "::error::$sha is not on main; only commits on main can be promoted"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Promotion candidate: $sha ($(git log -1 --format=%s "$sha"))"
+      - name: Require every required check on this exact commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # Latest conclusion per check name for a commit.
+          conclusion() { # sha name
+            gh api "repos/$GITHUB_REPOSITORY/commits/$1/check-runs?filter=latest&per_page=100" \
+              --jq "[.check_runs[] | select(.name==\"$2\")] | sort_by(.completed_at) | last | .conclusion // \"missing\""
+          }
+          fail=0
+          for name in verify secrets; do
+            c=$(conclusion "$SHA" "$name"); echo "$name on $SHA: $c"
+            [ "$c" = "success" ] || { echo "::error::required check '$name' is '$c' on $SHA"; fail=1; }
+          done
+          # `e2e-preview` runs on pull requests (against the PR's own Vercel preview), so it lives on the PR head
+          # commit, not on the merge commit. Accept success on this SHA, or on the head of the merged PR that produced it.
+          e2e=$(conclusion "$SHA" e2e-preview); echo "e2e-preview on $SHA: $e2e"
+          if [ "$e2e" != "success" ]; then
+            prs=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null and .merge_commit_sha == "'"$SHA"'") | .head.sha] | unique | .[]')
+            [ -n "$prs" ] || { echo "::error::no e2e-preview success on $SHA and no merged pull request produced it"; fail=1; }
+            for head in $prs; do
+              c=$(conclusion "$head" e2e-preview); echo "e2e-preview on merged PR head $head: $c"
+              [ "$c" = "success" ] || { echo "::error::e2e-preview is '$c' on merged PR head $head"; fail=1; }
+            done
+          fi
+          [ "$fail" = 0 ] || exit 1
+      - name: Locate the Vercel deployment built from this commit
+        id: vercel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          # Vercel posts a commit status named "Vercel" whose target_url ends in the deployment id.
+          line=$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/status" --jq '.statuses[] | select(.context=="Vercel") | "\(.state) \(.target_url)"' | head -1)
+          [ -n "$line" ] || { echo "::error::no Vercel deployment status on $SHA (was a production build created?)"; exit 1; }
+          state=${line%% *}; url=${line#* }
+          [ "$state" = "success" ] || { echo "::error::Vercel deployment status for $SHA is '$state'"; exit 1; }
+          id="dpl_${url##*/}"
+          echo "deployment_id=$id" >> "$GITHUB_OUTPUT"
+          echo "Candidate deployment: $id"
+      - name: Gate summary
+        env:
+          SHA: ${{ steps.resolve.outputs.sha }}
+          DPL: ${{ steps.vercel.outputs.deployment_id }}
+          REASON: ${{ inputs.reason }}
+          DRY: ${{ inputs.dry_run }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          {
+            echo "### Promotion gate passed"
+            echo "- Commit: \`$SHA\`"
+            echo "- Candidate deployment: \`$DPL\`"
+            echo "- dry_run: \`$DRY\`"
+            echo "- Reason: $REASON"
+            echo "- Requested by: @$ACTOR"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  promote:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    # Required reviewer + VERCEL_TOKEN secret + deployment-branch restriction (main only) are configured on this
+    # environment by the owner. See docs/DEPLOYMENT.md.
+    environment:
+      name: production-promotion
+      url: ${{ env.PRODUCTION_URL }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      SHA: ${{ needs.gate.outputs.sha }}
+      DPL: ${{ needs.gate.outputs.deployment_id }}
+    steps:
+      - name: Refuse to run without the environment secret
+        run: |
+          [ -n "$VERCEL_TOKEN" ] || { echo "::error::VERCEL_TOKEN is not set on the production-promotion environment. Setup incomplete (docs/DEPLOYMENT.md)."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install Vercel CLI
+        run: npm install --global vercel@62
+      - name: Inspect the candidate deployment
+        id: cand
+        run: |
+          set -euo pipefail
+          vercel inspect "$DPL" --scope "$VERCEL_SCOPE" --format json > candidate.json
+          state=$(jq -r '.readyState' candidate.json); target=$(jq -r '.target' candidate.json); url=$(jq -r '.url' candidate.json)
+          [ "$state" = "READY" ] || { echo "::error::candidate deployment is $state"; exit 1; }
+          [ "$target" = "production" ] || { echo "::error::candidate deployment target is '$target', not production"; exit 1; }
+          served=$(curl -fsS "https://$url/api/v1/version" | jq -r '.data.commit')
+          [ "$served" = "$SHA" ] || { echo "::error::candidate serves $served, expected $SHA"; exit 1; }
+          echo "url=https://$url" >> "$GITHUB_OUTPUT"
+      - name: Record the current production deployment (rollback point)
+        id: rollback
+        run: |
+          set -euo pipefail
+          vercel inspect "$PRODUCTION_URL" --scope "$VERCEL_SCOPE" --format json > previous.json
+          pid=$(jq -r '.id' previous.json); purl=$(jq -r '.url' previous.json)
+          psha=$(curl -fsS "$PRODUCTION_URL/api/v1/version" | jq -r '.data.commit')
+          echo "id=$pid" >> "$GITHUB_OUTPUT"; echo "url=$purl" >> "$GITHUB_OUTPUT"; echo "sha=$psha" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Rollback point (current production before this promotion)"
+            echo "- Deployment: \`$pid\` (\`$purl\`)"
+            echo "- Commit: \`$psha\`"
+            echo "- Roll back: run the **Rollback production** workflow, or \`vercel rollback $pid --scope $VERCEL_SCOPE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Browser suite against the exact candidate deployment
+        env:
+          AXIOR_BASE_URL: ${{ steps.cand.outputs.url }}
+        run: pnpm test:browser
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: promote-playwright-results
+          path: test-results/
+      - name: Promote
+        if: ${{ !inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          vercel promote "$DPL" --scope "$VERCEL_SCOPE" --yes --timeout 5m
+      - name: Verify production now serves the commit
+        if: ${{ !inputs.dry_run }}
+        env:
+          ROLLBACK_ID: ${{ steps.rollback.outputs.id }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            got=$(curl -fsS "$PRODUCTION_URL/api/v1/version" | jq -r '.data.commit' || true)
+            [ "$got" = "$SHA" ] && { echo "Production serves $SHA"; break; }
+            echo "attempt $i: production serves '${got:-none}'"; sleep 10
+          done
+          [ "$got" = "$SHA" ] || { echo "::error::production does not serve $SHA after promotion. Roll back: vercel rollback $ROLLBACK_ID --scope $VERCEL_SCOPE"; exit 1; }
+          # Safety invariants of public production: no broadcasting, no QA mode, production environment.
+          curl -fsS "$PRODUCTION_URL/api/v1/health" | jq -e '.data.flags.broadcastEnabled == false and (.data.flags.qaMode // false) == false and .data.flags.appEnv == "production"' >/dev/null \
+            || { echo "::error::production health violates a safety invariant (broadcastEnabled/qaMode/appEnv). Roll back immediately: vercel rollback $ROLLBACK_ID --scope $VERCEL_SCOPE"; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$PRODUCTION_URL/api/v1/qa/submit" -H 'content-type: application/json' -d '{}')
+          [ "$code" = "404" ] || [ "$code" = "405" ] || { echo "::error::/api/v1/qa/submit answered $code on production (expected 404: QA mode off)"; exit 1; }
+          echo "### Promoted \`$SHA\` to production" >> "$GITHUB_STEP_SUMMARY"

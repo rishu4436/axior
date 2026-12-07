@@ -21,11 +21,35 @@ export interface CgEnvelope<T> {
   plan: CoinGeckoConfig["plan"];
 }
 
+/**
+ * PLAN_RESTRICTED: endpoint not in the subscription (401 keyless / 403 / error_code 10005).
+ * AUTH_FAILURE: key missing or wrong type for the base URL (10002 / 10010 / 10011).
+ * NOT_FOUND: entitled endpoint but no coverage for the requested asset (404).
+ * BUDGET: refused locally by the credit gate (priority below the remaining budget).
+ */
+export type CgErrorCode = "PLAN_RESTRICTED" | "AUTH_FAILURE" | "NOT_FOUND" | "RATE_LIMITED" | "UPSTREAM" | "BAD_REQUEST" | "NETWORK" | "LOCAL_BUDGET" | "BUDGET" | "SCHEMA_MISMATCH";
+
+/** Request priority for the credit gate: P0 user holdings/explicit action, P1 watched/viewed, P2 background collection. */
+export type CgPriority = "P0" | "P1" | "P2";
+
+export interface SharedCacheEntry { data: unknown; fetchedAt: number; expiresAt: number }
+/** Optional distributed layer (Redis/Postgres) so serverless instances share cache, rate limit and usage accounting. */
+export interface CgSharedLayer {
+  getCache?(key: string): Promise<SharedCacheEntry | null>;
+  setCache?(key: string, entry: SharedCacheEntry, ttlMs: number): Promise<void>;
+  /** Global per-minute limiter; return false when the shared window is full. */
+  acquire?(limitPerMinute: number): Promise<boolean>;
+  /** Credit gate consulted before an upstream call. */
+  gate?(endpointKey: string, priority: CgPriority): Promise<{ allow: boolean; reason?: string }>;
+  /** Called after every upstream response (success or failure) for usage accounting. */
+  record?(event: { endpointKey: string; status: number; ok: boolean; at: number; priority: CgPriority }): Promise<void>;
+}
+
 export class CoinGeckoError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly code: "PLAN_RESTRICTED" | "RATE_LIMITED" | "UPSTREAM" | "BAD_REQUEST" | "NETWORK" | "LOCAL_BUDGET",
+    readonly code: CgErrorCode,
     readonly endpoint: string,
   ) {
     super(message);
@@ -69,6 +93,8 @@ export interface ClientOptions {
   timeoutMs?: number;
   /** Max cache entries before oldest-first eviction. */
   maxEntries?: number;
+  /** Distributed cache / limiter / accounting. Absent = process-local behaviour (unchanged). */
+  shared?: CgSharedLayer;
 }
 
 /**
@@ -90,6 +116,7 @@ export class CoinGeckoClient {
   private maxRetries: number;
   private timeoutMs: number;
   private maxEntries: number;
+  private shared?: CgSharedLayer;
 
   constructor(readonly config: CoinGeckoConfig, opts: ClientOptions = {}) {
     this.fetchImpl = opts.fetch ?? (globalThis.fetch as unknown as FetchLike);
@@ -98,6 +125,7 @@ export class CoinGeckoClient {
     this.maxRetries = opts.maxRetries ?? 2;
     this.timeoutMs = opts.timeoutMs ?? 12_000;
     this.maxEntries = opts.maxEntries ?? 2_000;
+    this.shared = opts.shared;
     this.stats = {
       upstreamRequests: 0, upstreamSuccess: 0, upstreamErrors: 0, rateLimited: 0, cacheHits: 0, staleServed: 0, inflightDeduped: 0,
       restrictedEndpoints: [], windowCount: 0, ratePerMinute: config.ratePerMinute, monthlyCreditBudget: config.monthlyCreditBudget, startedAt: this.now(),
@@ -124,7 +152,7 @@ export class CoinGeckoClient {
    * GET an endpoint. `path` like "/coins/markets"; params are sorted into the cache key.
    * `endpointKey` groups paths for restriction tracking (defaults to path).
    */
-  async get<T = unknown>(path: string, params: Record<string, string | number | boolean | undefined> = {}, ttlMs = 60_000, endpointKey = path): Promise<CgEnvelope<T>> {
+  async get<T = unknown>(path: string, params: Record<string, string | number | boolean | undefined> = {}, ttlMs = 60_000, endpointKey = path, opts: { priority?: CgPriority } = {}): Promise<CgEnvelope<T>> {
     const qs = Object.entries(params)
       .filter(([, v]) => v !== undefined && v !== "")
       .sort(([a], [b]) => a.localeCompare(b))
@@ -145,9 +173,26 @@ export class CoinGeckoClient {
       this.stats.inflightDeduped++;
       return existing as Promise<CgEnvelope<T>>;
     }
-    const p = this.fetchWithPolicy<T>(key, path, ttlMs, endpointKey).finally(() => this.inflight.delete(key));
+    const p = this.fetchShared<T>(key, path, ttlMs, endpointKey, opts.priority ?? "P1").finally(() => this.inflight.delete(key));
     this.inflight.set(key, p as Promise<CgEnvelope<unknown>>);
     return p;
+  }
+
+  /** Shared-cache lookup and credit gate before the upstream call (both optional). */
+  private async fetchShared<T>(key: string, path: string, ttlMs: number, endpointKey: string, priority: CgPriority): Promise<CgEnvelope<T>> {
+    if (this.shared?.getCache) {
+      const hit = await this.shared.getCache(key).catch(() => null);
+      if (hit && hit.expiresAt > this.now()) {
+        this.stats.cacheHits++;
+        this.cache.set(key, hit);
+        return { data: hit.data as T, source: "coingecko", endpoint: path, fetchedAt: hit.fetchedAt, cacheStatus: "HIT", plan: this.config.plan };
+      }
+    }
+    if (this.shared?.gate) {
+      const d = await this.shared.gate(endpointKey, priority).catch(() => ({ allow: true }));
+      if (!d.allow) return this.serveStale<T>(key, path, new CoinGeckoError(`CoinGecko request deferred by the credit budget (${(d as { reason?: string }).reason ?? "budget"})`, 429, "BUDGET", path));
+    }
+    return this.fetchWithPolicy<T>(key, path, ttlMs, endpointKey, priority);
   }
 
   private pruneWindow() {
@@ -159,6 +204,10 @@ export class CoinGeckoClient {
     for (let i = 0; i < 50; i++) {
       this.pruneWindow();
       if (this.window.length < this.config.ratePerMinute) {
+        if (this.shared?.acquire && !(await this.shared.acquire(this.config.ratePerMinute).catch(() => true))) {
+          await this.sleep(1000);
+          continue;
+        }
         this.window.push(this.now());
         return;
       }
@@ -178,7 +227,8 @@ export class CoinGeckoClient {
     throw err;
   }
 
-  private async fetchWithPolicy<T>(key: string, path: string, ttlMs: number, endpointKey: string): Promise<CgEnvelope<T>> {
+  private async fetchWithPolicy<T>(key: string, path: string, ttlMs: number, endpointKey: string, priority: CgPriority = "P1"): Promise<CgEnvelope<T>> {
+    const record = (status: number, ok: boolean) => { void this.shared?.record?.({ endpointKey, status, ok, at: this.now(), priority }).catch(() => undefined); };
     const url = `${this.config.baseUrl}${key}`;
     const headers: Record<string, string> = { accept: "application/json" };
     if (this.config.authHeader && this.config.apiKey) headers[this.config.authHeader] = this.config.apiKey;
@@ -203,6 +253,7 @@ export class CoinGeckoClient {
         }
       } catch (e) {
         this.stats.upstreamErrors++;
+        record(0, false);
         if (attempt < this.maxRetries) {
           await this.sleep(backoff(attempt++));
           continue;
@@ -214,7 +265,9 @@ export class CoinGeckoClient {
         const data = (await res.json()) as T;
         const fetchedAt = this.now();
         this.stats.upstreamSuccess++;
+        record(res.status, true);
         this.cache.set(key, { data, fetchedAt, expiresAt: fetchedAt + ttlMs });
+        void this.shared?.setCache?.(key, { data, fetchedAt, expiresAt: fetchedAt + ttlMs }, ttlMs).catch(() => undefined);
         if (this.cache.size > this.maxEntries) {
           const oldest = this.cache.keys().next().value;
           if (oldest !== undefined) this.cache.delete(oldest);
@@ -223,7 +276,12 @@ export class CoinGeckoClient {
       }
 
       this.stats.upstreamErrors++;
+      record(res.status, false);
       const bodyText = await res.text().catch(() => "");
+      const cgCode = Number(/"error_code"\s*:\s*(\d+)/.exec(bodyText)?.[1] ?? NaN);
+      if ((res.status === 401 || res.status === 403) && this.config.apiKey && (cgCode === 10002 || cgCode === 10010 || cgCode === 10011)) {
+        return Promise.reject(new CoinGeckoError(`CoinGecko rejected the API key (error ${cgCode})`, res.status, "AUTH_FAILURE", path));
+      }
       if (res.status === 429) {
         this.stats.rateLimited++;
         if (attempt < this.maxRetries) {
@@ -250,7 +308,7 @@ export class CoinGeckoClient {
         await this.sleep(backoff(attempt++));
         continue;
       }
-      const err = new CoinGeckoError(`CoinGecko ${res.status}: ${bodyText.slice(0, 200)}`, res.status, res.status >= 500 ? "UPSTREAM" : "BAD_REQUEST", path);
+      const err = new CoinGeckoError(`CoinGecko ${res.status}: ${bodyText.slice(0, 200)}`, res.status, res.status >= 500 ? "UPSTREAM" : res.status === 404 ? "NOT_FOUND" : "BAD_REQUEST", path);
       return res.status >= 500 ? this.serveStale<T>(key, path, err) : Promise.reject(err);
     }
   }

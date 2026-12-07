@@ -196,7 +196,7 @@ export function StrategyLab() {
           <ul className="list-disc space-y-0.5 pl-4 text-[11px] text-fg-3">
             <li>Signals use closes up to the decision day only; orders fill at the <em>next</em> day’s close.</li>
             <li>Every fill pays the fee and slippage above; buys never exceed cash.</li>
-            <li>Funding strategies: not backtestable. CoinGecko serves current funding only, with no history or interval.</li>
+            <li>Funding strategies: see the Hyperliquid funding-carry backtest below (CoinGecko serves current funding only, with no history or interval).</li>
           </ul>
         </div>
       </Panel>

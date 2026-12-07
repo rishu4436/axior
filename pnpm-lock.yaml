@@ -62,6 +62,9 @@ importers:
       '@axior/financial-engine':
         specifier: workspace:*
         version: link:../../packages/financial-engine
+      '@axior/intelligence':
+        specifier: workspace:*
+        version: link:../../packages/intelligence
       '@axior/lending':
         specifier: workspace:^
         version: link:../../packages/lending
@@ -119,6 +122,9 @@ importers:
       next:
         specifier: 16.5.0
         version: 16.5.0(@babel/core@7.29.17)(@playwright/test@1.57.0)(@types/node@22.20.7)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
+      postgres:
+        specifier: ^3.4.7
+        version: 3.4.10
       react:
         specifier: 19.2.9
         version: 19.2.9
@@ -198,6 +204,21 @@ importers:
         version: 0.31.11
 
   packages/financial-engine: {}
+
+  packages/intelligence:
+    dependencies:
+      '@axior/asset-registry':
+        specifier: workspace:*
+        version: link:../asset-registry
+      '@axior/coingecko':
+        specifier: workspace:*
+        version: link:../coingecko
+      '@axior/financial-engine':
+        specifier: workspace:*
+        version: link:../financial-engine
+      '@axior/solana':
+        specifier: workspace:*
+        version: link:../solana
 
   packages/lending:
     dependencies:

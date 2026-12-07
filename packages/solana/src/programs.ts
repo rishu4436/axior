@@ -35,6 +35,8 @@ export const PROGRAM_LABELS: Record<string, string> = {
   [PROGRAMS.JUP_LEND_VAULTS]: "Jupiter Lend · Vaults",
   [PROGRAMS.JUP_LEND_LIQUIDITY]: "Jupiter Lend · Liquidity",
   [PROGRAMS.KAMINO_LEND]: "Kamino Lend",
+  // Not part of PROGRAMS/DEFAULT_ALLOWLIST: decoded and policy-checked instruction by instruction in semantics.ts.
+  AddressLookupTab1e1111111111111111111111111: "Address Lookup Table",
 };
 
 export const DEFAULT_ALLOWLIST: ReadonlySet<string> = new Set(Object.values(PROGRAMS));

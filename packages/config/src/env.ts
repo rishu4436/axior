@@ -18,7 +18,7 @@ const optionalInt = z
   .pipe(z.number().int().positive().optional());
 
 export const serverEnvSchema = z.object({
-  APP_ENV: z.enum(["development", "test", "staging", "production"]).default("development"),
+  APP_ENV: z.enum(["development", "test", "staging", "qa", "production"]).default("development"),
   DEFAULT_TRADING_MODE: z.enum(["demo", "live"]).default("demo"),
   LIVE_SOLANA_CLUSTER: z.literal("mainnet-beta").default("mainnet-beta"),
   SOLANA_MAINNET_RPC_URL: optionalUrl,
@@ -26,6 +26,15 @@ export const serverEnvSchema = z.object({
   DEVNET_RPC_URL: optionalUrl,
   MAINNET_BROADCAST_ENABLED: boolFlag,
   AUTONOMOUS_EXECUTION_ENABLED: boolFlag,
+  // Restricted mainnet QA environment (docs/MAINNET_QA_PLAN.md). Every flag defaults OFF; see resolveQa().
+  QA_MODE: boolFlag,
+  QA_WALLET_ALLOWLIST: z.string().optional(),
+  QA_TOTAL_CAP_USD: z.string().optional(),
+  QA_PER_TX_CAP_USD: z.string().optional(),
+  QA_MAX_TX_COUNT: optionalInt,
+  QA_KILL_SWITCH: boolFlag,
+  QA_KILL_FILE: z.string().optional(),
+  QA_LEDGER_PATH: z.string().optional(),
   COINGECKO_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
   COINGECKO_API_PLAN: z.enum(["keyless", "demo", "pro", ""]).optional().transform((v) => (v ? v : undefined)),
   COINGECKO_API_BASE_URL: optionalUrl,
@@ -35,6 +44,17 @@ export const serverEnvSchema = z.object({
   PYTH_HERMES_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
   DATABASE_URL: optionalUrl,
   REDIS_URL: optionalUrl,
+  POSTGRES_URL: optionalUrl,
+  KV_REST_API_URL: optionalUrl,
+  KV_REST_API_TOKEN: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  UPSTASH_REDIS_REST_URL: optionalUrl,
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  CRON_SECRET: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  /** Optional AI interpretation (phase 5). Absent = disabled; core intelligence never depends on it. */
+  AI_PROVIDER: z.enum(["openai-compatible", ""]).optional().transform((v) => (v ? v : undefined)),
+  AI_BASE_URL: optionalUrl,
+  AI_API_KEY: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
+  AI_MODEL: z.string().optional().transform((v) => (v && v.trim() ? v.trim() : undefined)),
   DEFAULT_DEMO_BALANCE: z
     .string()
     .optional()
@@ -76,6 +96,57 @@ export function resolveCoinGecko(env: ServerEnv): CoinGeckoConfig {
   };
 }
 
+/** Hard ceiling on the owner's mainnet QA allocation (USD). No configuration can raise it. */
+export const QA_HARD_TOTAL_CAP_USD = 50;
+
+export interface QaConfig {
+  enabled: boolean;
+  allowlist: string[];
+  totalCapUsd: string;
+  perTxCapUsd: string;
+  maxTxCount: number;
+  killSwitch: boolean;
+  killFile: string;
+  ledgerPath: string;
+}
+
+const BASE58_ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+const USD = /^\d{1,3}(\.\d{1,2})?$/;
+
+/**
+ * Resolve the restricted QA configuration. Disabled unless QA_MODE=true, and then it only boots when ALL hold:
+ * APP_ENV=qa, not on Vercel (a serverless deployment has no strongly consistent spend ledger, and the public
+ * production deployment must never broadcast), a non-empty wallet allowlist, a total cap <= QA_HARD_TOTAL_CAP_USD
+ * and a per-transaction cap <= the total cap, and no fork RPC configured (classifications are never mixed).
+ */
+export function resolveQa(env: ServerEnv, source: Record<string, string | undefined> = process.env): QaConfig {
+  const off: QaConfig = { enabled: false, allowlist: [], totalCapUsd: "0", perTxCapUsd: "0", maxTxCount: 0, killSwitch: true, killFile: ".qa/KILL", ledgerPath: ".qa/ledger.jsonl" };
+  if (!env.QA_MODE) return off;
+  const fail = (m: string): never => {
+    throw new Error(`QA_MODE=true refused: ${m}`);
+  };
+  if (env.APP_ENV !== "qa") fail("APP_ENV must be 'qa'");
+  if (source.VERCEL || source.VERCEL_ENV) fail("QA broadcasting is not supported on Vercel (serverless has no globally consistent spend ledger, and public production must never broadcast). Run it locally.");
+  if (env.FORK_RPC_URL) fail("a QA environment must not also configure FORK_RPC_URL (FORK and MAINNET_SETTLED results are never mixed)");
+  const allowlist = (env.QA_WALLET_ALLOWLIST ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (allowlist.length === 0 || allowlist.length > 4) fail("QA_WALLET_ALLOWLIST must list 1 to 4 owner wallet addresses");
+  for (const a of allowlist) if (!BASE58_ADDR.test(a)) fail(`QA_WALLET_ALLOWLIST contains an invalid address`);
+  const total = env.QA_TOTAL_CAP_USD ?? String(QA_HARD_TOTAL_CAP_USD);
+  const perTx = env.QA_PER_TX_CAP_USD ?? "6";
+  if (!USD.test(total) || Number(total) <= 0 || Number(total) > QA_HARD_TOTAL_CAP_USD) fail(`QA_TOTAL_CAP_USD must be a positive USD amount <= ${QA_HARD_TOTAL_CAP_USD}`);
+  if (!USD.test(perTx) || Number(perTx) <= 0 || Number(perTx) > Number(total)) fail("QA_PER_TX_CAP_USD must be positive and <= QA_TOTAL_CAP_USD");
+  return {
+    enabled: true,
+    allowlist: [...new Set(allowlist)],
+    totalCapUsd: total,
+    perTxCapUsd: perTx,
+    maxTxCount: env.QA_MAX_TX_COUNT ?? 20,
+    killSwitch: env.QA_KILL_SWITCH,
+    killFile: env.QA_KILL_FILE?.trim() || ".qa/KILL",
+    ledgerPath: env.QA_LEDGER_PATH?.trim() || ".qa/ledger.jsonl",
+  };
+}
+
 export function loadServerEnv(source: Record<string, string | undefined> = process.env): ServerEnv {
   const parsed = serverEnvSchema.safeParse(source);
   if (!parsed.success) {
@@ -95,6 +166,7 @@ export function loadServerEnv(source: Record<string, string | undefined> = proce
     const h = new URL(env.FORK_RPC_URL).hostname;
     if (!["127.0.0.1", "localhost", "[::1]", "::1"].includes(h)) throw new Error("FORK_RPC_URL must point at a loopback Surfpool node (127.0.0.1/localhost)");
   }
+  resolveQa(env, source); // throws on an unsafe QA configuration; a no-op when QA_MODE is off
   return env;
 }
 
@@ -104,6 +176,7 @@ export function publicFlags(env: ServerEnv) {
     appEnv: env.APP_ENV,
     defaultTradingMode: env.DEFAULT_TRADING_MODE,
     broadcastEnabled: env.MAINNET_BROADCAST_ENABLED,
+    qaMode: env.QA_MODE,
     coingeckoPlan: resolveCoinGecko(env).plan,
     jupiterKeyConfigured: Boolean(env.JUPITER_API_KEY),
     pythHermesConfigured: Boolean(env.PYTH_HERMES_API_KEY),

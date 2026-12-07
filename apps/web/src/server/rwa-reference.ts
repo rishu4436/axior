@@ -1,6 +1,6 @@
 import { Dec, assessTrackerPremium } from "@axior/financial-engine";
 import { usEquitySessionOpen } from "@axior/alerts";
-import { acceptConfidence, MAX_CONF_BPS, type HermesPrice } from "@axior/solana";
+import { acceptConfidence, MAX_CONF_BPS, type HermesPrice } from "@axior/solana/hermes";
 
 export { usEquitySessionOpen };
 

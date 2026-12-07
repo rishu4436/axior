@@ -1,0 +1,731 @@
+{
+ "capturedAt": "2026-12-05T08:38:00.172Z",
+ "endpoint": "/onchain/networks/solana/wallets/6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni/transfers",
+ "data": {
+  "data": [
+   {
+    "id": "solana_477582328_9Rh3ydo19duXvdiaQKPF2hKPMYQyvEdiYZcgKxfPSk48dbCBTVXQvM29Qu8BmdXrRb3UuExKEQNEPE6abBXQNZY_2_-1_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:54:13Z",
+     "tx_hash": "9Rh3ydo19duXvdiaQKPF2hKPMYQyvEdiYZcgKxfPSk48dbCBTVXQvM29Qu8BmdXrRb3UuExKEQNEPE6abBXQNZY",
+     "direction": "in",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.0",
+     "from_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582328,
+     "amount_raw": "400000000",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582328_9Rh3ydo19duXvdiaQKPF2hKPMYQyvEdiYZcgKxfPSk48dbCBTVXQvM29Qu8BmdXrRb3UuExKEQNEPE6abBXQNZY_1_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:54:13Z",
+     "tx_hash": "9Rh3ydo19duXvdiaQKPF2hKPMYQyvEdiYZcgKxfPSk48dbCBTVXQvM29Qu8BmdXrRb3UuExKEQNEPE6abBXQNZY",
+     "direction": "out",
+     "token_address": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+     "amount": "0.98776496",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "symbol": "TSLAx",
+     "name": "Tesla xStock",
+     "block_number": 477582328,
+     "amount_raw": "98776496",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582328_R2mghq9pmtRXgeVD5KpsXDiohpSzoTgxyB1ACVdVZaG57ttx5YtWkZ9Cd5ZLNkHZwFmHB9Ypz3XmxwMx2NXwtCj_1_2_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:54:13Z",
+     "tx_hash": "R2mghq9pmtRXgeVD5KpsXDiohpSzoTgxyB1ACVdVZaG57ttx5YtWkZ9Cd5ZLNkHZwFmHB9Ypz3XmxwMx2NXwtCj",
+     "direction": "in",
+     "token_address": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+     "amount": "0.98777109",
+     "from_address": "HxNaPy1oYA8xkyg2GSSzcF3VwEX5bH6Mo6BLLAHF3Ack",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "TSLAx",
+     "name": "Tesla xStock",
+     "block_number": 477582328,
+     "amount_raw": "98777109",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582328_R2mghq9pmtRXgeVD5KpsXDiohpSzoTgxyB1ACVdVZaG57ttx5YtWkZ9Cd5ZLNkHZwFmHB9Ypz3XmxwMx2NXwtCj_1_1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:54:13Z",
+     "tx_hash": "R2mghq9pmtRXgeVD5KpsXDiohpSzoTgxyB1ACVdVZaG57ttx5YtWkZ9Cd5ZLNkHZwFmHB9Ypz3XmxwMx2NXwtCj",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.002113",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "HxNaPy1oYA8xkyg2GSSzcF3VwEX5bH6Mo6BLLAHF3Ack",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582328,
+     "amount_raw": "400002113",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582328_R2mghq9pmtRXgeVD5KpsXDiohpSzoTgxyB1ACVdVZaG57ttx5YtWkZ9Cd5ZLNkHZwFmHB9Ypz3XmxwMx2NXwtCj_0_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:54:13Z",
+     "tx_hash": "R2mghq9pmtRXgeVD5KpsXDiohpSzoTgxyB1ACVdVZaG57ttx5YtWkZ9Cd5ZLNkHZwFmHB9Ypz3XmxwMx2NXwtCj",
+     "direction": "out",
+     "token_address": "11111111111111111111111111111111",
+     "amount": "0.000010768",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "Cw8CFyM9FkoMi7K7Crf6HNQqf4uEMzpKw6QNghXLvLkY",
+     "symbol": "SOL",
+     "name": "Solana",
+     "block_number": 477582328,
+     "amount_raw": "10768",
+     "decimals": 9
+    }
+   },
+   {
+    "id": "solana_477582255_hCjsSRw4RmLdnABQBk2gFMprpcVA5Q4CBASVKLvNCGJWM6df85gsELh5UZAunmxfx72LDpSwy1dJKDjbJNK2UW7_2_-1_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "hCjsSRw4RmLdnABQBk2gFMprpcVA5Q4CBASVKLvNCGJWM6df85gsELh5UZAunmxfx72LDpSwy1dJKDjbJNK2UW7",
+     "direction": "in",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.0",
+     "from_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582255,
+     "amount_raw": "400000000",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582255_hCjsSRw4RmLdnABQBk2gFMprpcVA5Q4CBASVKLvNCGJWM6df85gsELh5UZAunmxfx72LDpSwy1dJKDjbJNK2UW7_1_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "hCjsSRw4RmLdnABQBk2gFMprpcVA5Q4CBASVKLvNCGJWM6df85gsELh5UZAunmxfx72LDpSwy1dJKDjbJNK2UW7",
+     "direction": "out",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.68643992",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582255,
+     "amount_raw": "68643992",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_1_8_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.04250519",
+     "from_address": "2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582255,
+     "amount_raw": "4250519",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_1_7_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "24.761571",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582255,
+     "amount_raw": "24761571",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_1_5_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.58161403",
+     "from_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582255,
+     "amount_raw": "58161403",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_1_4_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "338.821487",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582255,
+     "amount_raw": "338821487",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_1_2_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.06255612",
+     "from_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582255,
+     "amount_raw": "6255612",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_1_1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "36.442311",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582255,
+     "amount_raw": "36442311",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582255_oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8_0_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:58Z",
+     "tx_hash": "oUNRJgb9MGQ552cedu1mxgdEswkHPyDcxth3WxewMtnAWixdPZuYbYrn8k1SdGf6a1f2n3gLL8DQyMtjqZ71JQ8",
+     "direction": "out",
+     "token_address": "11111111111111111111111111111111",
+     "amount": "0.000010768",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+     "symbol": "SOL",
+     "name": "Solana",
+     "block_number": 477582255,
+     "amount_raw": "10768",
+     "decimals": 9
+    }
+   },
+   {
+    "id": "solana_477582225_3iHKMF2aD9ZEdEvFR5pj9AKqdWCqAWRpKfAaFTjSapz5eK14McVahBLycvTvRhLuZNBcoibV61EV8zKv4BEDM5Lr_2_-1_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "3iHKMF2aD9ZEdEvFR5pj9AKqdWCqAWRpKfAaFTjSapz5eK14McVahBLycvTvRhLuZNBcoibV61EV8zKv4BEDM5Lr",
+     "direction": "in",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.0",
+     "from_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582225,
+     "amount_raw": "400000000",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582225_3iHKMF2aD9ZEdEvFR5pj9AKqdWCqAWRpKfAaFTjSapz5eK14McVahBLycvTvRhLuZNBcoibV61EV8zKv4BEDM5Lr_1_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "3iHKMF2aD9ZEdEvFR5pj9AKqdWCqAWRpKfAaFTjSapz5eK14McVahBLycvTvRhLuZNBcoibV61EV8zKv4BEDM5Lr",
+     "direction": "out",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.68643992",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582225,
+     "amount_raw": "68643992",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_1_8_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.01908918",
+     "from_address": "2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582225,
+     "amount_raw": "1908918",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_1_7_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "11.119905",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "2xF9iz2aNXKE8TYDsZBtWi8777XMF1ZZRFd6gAqNWSd4",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582225,
+     "amount_raw": "11119905",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_1_5_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.60276398",
+     "from_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582225,
+     "amount_raw": "60276398",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_1_4_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "351.11699",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582225,
+     "amount_raw": "351116990",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_1_2_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.06482219",
+     "from_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582225,
+     "amount_raw": "6482219",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_1_1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "37.759676",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582225,
+     "amount_raw": "37759676",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582225_2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E_0_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:51Z",
+     "tx_hash": "2VSyoBXg2Jfrc2kJKLEq7wmiKZxJ5RDyhiWCXQaiBghJJjKBskx89c83FRevt6igJQxSxwhvpZ3wpvVzMqmBcs7E",
+     "direction": "out",
+     "token_address": "11111111111111111111111111111111",
+     "amount": "0.000010768",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "3AVi9Tg9Uo68tJfuvoKvqKNWKkC5wPdSSdeBnizKZ6jT",
+     "symbol": "SOL",
+     "name": "Solana",
+     "block_number": 477582225,
+     "amount_raw": "10768",
+     "decimals": 9
+    }
+   },
+   {
+    "id": "solana_477582211_5QAiwco7e5rengFEV5sZKxjxa7DGUMDG5LoboV6eJXexjd8gvdfsPPJ4FWQXjjVVfez8PoF9krdFSdGwQnuvM26C_2_-1_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "5QAiwco7e5rengFEV5sZKxjxa7DGUMDG5LoboV6eJXexjd8gvdfsPPJ4FWQXjjVVfez8PoF9krdFSdGwQnuvM26C",
+     "direction": "in",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.0",
+     "from_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582211,
+     "amount_raw": "400000000",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582211_5QAiwco7e5rengFEV5sZKxjxa7DGUMDG5LoboV6eJXexjd8gvdfsPPJ4FWQXjjVVfez8PoF9krdFSdGwQnuvM26C_1_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "5QAiwco7e5rengFEV5sZKxjxa7DGUMDG5LoboV6eJXexjd8gvdfsPPJ4FWQXjjVVfez8PoF9krdFSdGwQnuvM26C",
+     "direction": "out",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.68643992",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582211,
+     "amount_raw": "68643992",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582211_4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N_1_5_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.66188701",
+     "from_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582211,
+     "amount_raw": "66188701",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582211_4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N_1_4_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "385.526965",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582211,
+     "amount_raw": "385526965",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582211_4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N_1_2_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.02478834",
+     "from_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477582211,
+     "amount_raw": "2478834",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477582211_4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N_1_1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "14.438762",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477582211,
+     "amount_raw": "14438762",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477582211_4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N_0_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:53:48Z",
+     "tx_hash": "4FEZHtdYvy1ANHmHShxavmARri3GmxCqhS5anVAK3Z6yxNUdVdo9vBvCc46WpF6tbwa8JzZvyxRX1LH72AUh6E2N",
+     "direction": "out",
+     "token_address": "11111111111111111111111111111111",
+     "amount": "0.00005",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "HFqU5x63VTqvQss8hp11i4wVV8bD44PvwucfZ2bU7gRe",
+     "symbol": "SOL",
+     "name": "Solana",
+     "block_number": 477582211,
+     "amount_raw": "50000",
+     "decimals": 9
+    }
+   },
+   {
+    "id": "solana_477580659_sNQVHtpkfMBDq9jBNK6FDMwZSkasdbLd2QGQr7p5CKkyLBiKaTFQR7nxMa4imp6tnbEpHqpF45J1YBd8zkZi7YU_2_-1_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "sNQVHtpkfMBDq9jBNK6FDMwZSkasdbLd2QGQr7p5CKkyLBiKaTFQR7nxMa4imp6tnbEpHqpF45J1YBd8zkZi7YU",
+     "direction": "in",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.0",
+     "from_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477580659,
+     "amount_raw": "400000000",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477580659_sNQVHtpkfMBDq9jBNK6FDMwZSkasdbLd2QGQr7p5CKkyLBiKaTFQR7nxMa4imp6tnbEpHqpF45J1YBd8zkZi7YU_1_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "sNQVHtpkfMBDq9jBNK6FDMwZSkasdbLd2QGQr7p5CKkyLBiKaTFQR7nxMa4imp6tnbEpHqpF45J1YBd8zkZi7YU",
+     "direction": "out",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.68655762",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477580659,
+     "amount_raw": "68655762",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477580659_4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs_1_5_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.63116325",
+     "from_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477580659,
+     "amount_raw": "63116325",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477580659_4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs_1_4_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "367.614412",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477580659,
+     "amount_raw": "367614412",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477580659_4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs_1_2_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.05562988",
+     "from_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477580659,
+     "amount_raw": "5562988",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477580659_4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs_1_1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs",
+     "direction": "out",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "32.40127",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "B4UdLnvzCrnfRndLdgGTYZjcKTDsaFKB54cmKb2GoSne",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477580659,
+     "amount_raw": "32401270",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477580659_4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs_0_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:15Z",
+     "tx_hash": "4HcUC3fVPzSZ66avA5aNadxsZWHjCDidccS2EpxwStMAChfXuoAMrqx5iKQePBHksBQYjWr1PaZBouq5i7JmYMXs",
+     "direction": "out",
+     "token_address": "11111111111111111111111111111111",
+     "amount": "0.00001",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "96gYZGLnJYVFmbjzopPSU6QiEV5fGqZNyN9nmNhvrZU5",
+     "symbol": "SOL",
+     "name": "Solana",
+     "block_number": 477580659,
+     "amount_raw": "10000",
+     "decimals": 9
+    }
+   },
+   {
+    "id": "solana_477580636_31yXFaeNPSQeza1SM9wVzrvw8gR2yCcTxMqKENR6KqziJG1ngfhsPKwQChJncV86na9TQaRuQu65jc4DNHqLBYZj_2_-1_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:10Z",
+     "tx_hash": "31yXFaeNPSQeza1SM9wVzrvw8gR2yCcTxMqKENR6KqziJG1ngfhsPKwQChJncV86na9TQaRuQu65jc4DNHqLBYZj",
+     "direction": "in",
+     "token_address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "amount": "400.0",
+     "from_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "USDC",
+     "name": "USD Coin",
+     "block_number": 477580636,
+     "amount_raw": "400000000",
+     "decimals": 6
+    }
+   },
+   {
+    "id": "solana_477580636_31yXFaeNPSQeza1SM9wVzrvw8gR2yCcTxMqKENR6KqziJG1ngfhsPKwQChJncV86na9TQaRuQu65jc4DNHqLBYZj_1_-1_out",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:10Z",
+     "tx_hash": "31yXFaeNPSQeza1SM9wVzrvw8gR2yCcTxMqKENR6KqziJG1ngfhsPKwQChJncV86na9TQaRuQu65jc4DNHqLBYZj",
+     "direction": "out",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.68655762",
+     "from_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "to_address": "9U76mo3WuP28s4kYJ9CMH1CiQh6Ph3r5Zg5awZM5vMQd",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477580636,
+     "amount_raw": "68655762",
+     "decimals": 8
+    }
+   },
+   {
+    "id": "solana_477580636_2ubGUvNgsiraPmHXr9TD7B3ttWhgQijBBbeSfPFGveRQJv6BYY1MhNraQe7CaHiXrNfrALfd4JWTNPjU21F6XKwA_1_5_in",
+    "type": "transfer",
+    "attributes": {
+     "block_timestamp": "2026-12-05T00:48:10Z",
+     "tx_hash": "2ubGUvNgsiraPmHXr9TD7B3ttWhgQijBBbeSfPFGveRQJv6BYY1MhNraQe7CaHiXrNfrALfd4JWTNPjU21F6XKwA",
+     "direction": "in",
+     "token_address": "Xs6B6zawENwAbWVi7w92rjazLuAr5Az59qgWKcNb45x",
+     "amount": "0.62003684",
+     "from_address": "411qosogNzsx5UoRMwSgfXZV8actjDbC29M8SpJjXZzw",
+     "to_address": "6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni",
+     "symbol": "BRK.Bx",
+     "name": "Berkshire Hathaway xStock",
+     "block_number": 477580636,
+     "amount_raw": "62003684",
+     "decimals": 8
+    }
+   }
+  ],
+  "meta": {
+   "next_cursor": "eyJzbG90Ijo0Nzc1ODA2MTAsInR4X2luZGV4Ijo2OTUsIml4X2luZGV4IjoxLCJpbm5lcl9peF9pbmRleCI6MSwiZGlyZWN0aW9uIjoib3V0IiwiZnJvbSI6MTc5NTg1NTA3OSwidG8iOjE3OTY0NTk4Nzl9"
+  }
+ }
+}

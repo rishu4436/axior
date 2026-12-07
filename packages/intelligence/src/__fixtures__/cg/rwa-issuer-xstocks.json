@@ -1,0 +1,631 @@
+{
+ "capturedAt": "2026-12-05T08:37:58.001Z",
+ "endpoint": "/rwas/issuers/xstocks-ecosystem",
+ "data": {
+  "id": "xstocks-ecosystem",
+  "name": "xStocks",
+  "market_cap": 1010203430.5570782,
+  "market_cap_change_24h": -40861099.83268118,
+  "volume_24h": 154343332.2764576,
+  "updated_at": "2026-12-05T07:00:00Z",
+  "tokens": [
+   {
+    "id": "3m-xstock",
+    "symbol": "mmmx",
+    "name": "3M xStock",
+    "platforms": {
+     "arbitrum-one": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "binance-smart-chain": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "ethereum": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "hyperevm": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "ink": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "optimistic-ethereum": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "solana": "XsTEo8W2L8JprN57bmJgatDT84z57ReJYizr5f32BfP",
+     "the-open-network": "EQA_ha51UcfVdlF9iHcW1vK0f2oXMRoy0hviYBY2sYJa4kdB",
+     "x-layer": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71",
+     "mantle": "0x707c6bc22b6cf83b930b0a68c3bb20a94836de71"
+    }
+   },
+   {
+    "id": "3x-short-semiconductor-etf-xstock",
+    "symbol": "soxsx",
+    "name": "3x Short Semiconductor ETF xStock",
+    "platforms": {
+     "arbitrum-one": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "binance-smart-chain": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "ethereum": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "hyperevm": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "ink": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "mantle": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "optimistic-ethereum": "0x0782a5fae365eba67a6f6b688e415211c618f8d4",
+     "solana": "XsCucuUESBi3ZjRxmjwUzGYuf6ZrtZDUvK6XhRA4RR3",
+     "the-open-network": "EQBtK-4mVklU1q_aI8sPxa5t11O-293mrb8M1bhnnDrWxB6t",
+     "x-layer": "0x0782a5fae365eba67a6f6b688e415211c618f8d4"
+    }
+   },
+   {
+    "id": "abbott-xstock",
+    "symbol": "abtx",
+    "name": "Abbott xStock",
+    "platforms": {
+     "arbitrum-one": "0x89233399708c18ac6887f90a2b4cd8ba5fedd06e",
+     "binance-smart-chain": "0x89233399708c18ac6887f90a2b4cd8ba5fedd06e",
+     "ethereum": "0x89233399708c18ac6887f90a2b4cd8ba5fedd06e",
+     "solana": "XsHtf5RpxsQ7jeJ9ivNewouZKJHbPxhPoEy6yYvULr7"
+    }
+   },
+   {
+    "id": "abbvie-xstock",
+    "symbol": "abbvx",
+    "name": "AbbVie xStock",
+    "platforms": {
+     "arbitrum-one": "0xfbf2398df672cee4afcc2a4a733222331c742a6a",
+     "ethereum": "0xfbf2398df672cee4afcc2a4a733222331c742a6a",
+     "binance-smart-chain": "0xfbf2398df672cee4afcc2a4a733222331c742a6a",
+     "mantle": "0xfbf2398df672cee4afcc2a4a733222331c742a6a",
+     "solana": "XswbinNKyPmzTa5CskMbCPvMW6G5CMnZXZEeQSSQoie",
+     "the-open-network": "EQBlBbYzAecI_SDSxLq77Inz4kbHfK5adAt_bW4SraykaQt-"
+    }
+   },
+   {
+    "id": "abrdn-physical-palladium-shares-xstock",
+    "symbol": "pallx",
+    "name": "abrdn Physical Palladium Shares xStock",
+    "platforms": {
+     "ethereum": "0x05473cea3774d898c7b6dda21e1876d6bca7277b",
+     "solana": "XsTTtPA5V19YwHKDv4xeVXNM6kdsQNJvg3MyWkRUckt",
+     "the-open-network": "EQAukbVQBoFo1HBWYXAR0bOLIMmztKczGfB9ypTSV45emzw3"
+    }
+   },
+   {
+    "id": "abrdn-physical-platinum-shares-xstock",
+    "symbol": "ppltx",
+    "name": "abrdn Physical Platinum Shares xStock",
+    "platforms": {
+     "ethereum": "0x8e9e4a8d7f1c65dcb42d9103832b27e75946055d",
+     "solana": "Xst6eFD4YT6sz9RLMysN9SyvaZWtraSdVJQGu5ZkAme",
+     "the-open-network": "EQDCSrwrZPe4ZW-OBU1vxxalRxDeozKl_mU9Onhj-amUwHD-"
+    }
+   },
+   {
+    "id": "accenture-xstock",
+    "symbol": "acnx",
+    "name": "Accenture xStock",
+    "platforms": {
+     "arbitrum-one": "0x03183ce31b1656b72a55fa6056e287f50c35bbeb",
+     "binance-smart-chain": "0x03183ce31b1656b72a55fa6056e287f50c35bbeb",
+     "ethereum": "0x03183ce31b1656b72a55fa6056e287f50c35bbeb",
+     "solana": "Xs5UJzmCRQ8DWZjskExdSQDnbE6iLkRu2jjrRAB1JSU"
+    }
+   },
+   {
+    "id": "adobe-xstock",
+    "symbol": "adbex",
+    "name": "Adobe xStock",
+    "platforms": {
+     "ethereum": "0x16e0b579be45baae54ceddd52e742b6457a7fe12",
+     "solana": "XsDZMGEU8zadWFCkTtPBoPWYcUX3JHVmghnwf2Mve2q"
+    }
+   },
+   {
+    "id": "advanced-drainage-systems-xstock",
+    "symbol": "wmsx",
+    "name": "Advanced Drainage Systems xStock",
+    "platforms": {
+     "arbitrum-one": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "binance-smart-chain": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "ethereum": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "hyperevm": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "ink": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "mantle": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "optimistic-ethereum": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b",
+     "solana": "Xs6debZjNw2y4JX8ryFWUhZgXCSjfbWdWe9r72jNjU1",
+     "the-open-network": "EQDgF53J1VGPXGLOgFflKYWVuUi_5Y9A32gRroP6HVsF_7Ib",
+     "x-layer": "0x81f87eaf62c1ac8e5e55c5c5e014e1b7d99fec1b"
+    }
+   },
+   {
+    "id": "advanced-energy-industries-xstock",
+    "symbol": "aeisx",
+    "name": "Advanced Energy Industries xStock",
+    "platforms": {
+     "arbitrum-one": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "binance-smart-chain": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "ethereum": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "hyperevm": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "ink": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "mantle": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "optimistic-ethereum": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534",
+     "solana": "XsiXtK4niZXG2MFkDmgRcZskNYoetURTV9XhgRf1ESL",
+     "the-open-network": "EQDgRjD3D-1zSnAXT_VBCxhFB8mOc3jk-WknmPg6-Eu5pONd",
+     "x-layer": "0xf90653ea8c2f1dbd69c8ce6d4360a4c31d867534"
+    }
+   },
+   {
+    "id": "affirm-xstock",
+    "symbol": "afrmx",
+    "name": "Affirm xStock",
+    "platforms": {
+     "arbitrum-one": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "binance-smart-chain": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "ethereum": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "hyperevm": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "ink": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "mantle": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "optimistic-ethereum": "0xdb0245163fda906f27dc5813d2d2b51673c33bde",
+     "solana": "XsKfV36es7HHpJFKrDqaaXSFC1dwsrwLit4N67JH5LV",
+     "the-open-network": "EQBXZHjacH2isjcTkG2bGiEZyjvrGdgOMVYpPB6VWW9J5_ug",
+     "x-layer": "0xdb0245163fda906f27dc5813d2d2b51673c33bde"
+    }
+   },
+   {
+    "id": "aflac-xstock",
+    "symbol": "aflx",
+    "name": "Aflac xStock",
+    "platforms": {
+     "arbitrum-one": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "binance-smart-chain": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "ethereum": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "hyperevm": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "ink": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "optimistic-ethereum": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "solana": "XsQ2JJPzG5EMvkRPSshA1mmpVvGPKBNYQmvuEnzpJhZ",
+     "the-open-network": "EQDxFLlTvM0GroSd7JWf4gvZfeOBCGnJoBmS7OkyICVJsZa1",
+     "x-layer": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f",
+     "mantle": "0xfbcda977c2991ecfb3bf4d7af2848e5510081b8f"
+    }
+   },
+   {
+    "id": "agilent-technologies-xstock",
+    "symbol": "ax",
+    "name": "Agilent Technologies xStock",
+    "platforms": {
+     "arbitrum-one": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "binance-smart-chain": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "ethereum": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "hyperevm": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "ink": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "optimistic-ethereum": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "solana": "Xs5drDwMFxkcChq5cU49EX2oTQUVWQ64qsSL5bVQoS3",
+     "the-open-network": "EQAjI4-RPY9MsYo0CYAM1EQfM8wfROKxb-1grh8s9GgvDEpJ",
+     "x-layer": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f",
+     "mantle": "0x933b254aed47bdc03b19cadcd0b0d4ca038d974f"
+    }
+   },
+   {
+    "id": "agnc-investment-xstock",
+    "symbol": "agncx",
+    "name": "AGNC Investment xStock",
+    "platforms": {
+     "arbitrum-one": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "binance-smart-chain": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "ethereum": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "hyperevm": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "ink": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "mantle": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "optimistic-ethereum": "0xc9fa9d22fd52a634f395260e921aa06044e19d09",
+     "solana": "XsycyYwi9Kekp26jyGg3x5Fo1JDRr3XnTJmVaf5CRUb",
+     "the-open-network": "EQBRvh7clQEkY085rkr8k0eOmcIiTUVVwiYinIh3H0YeFQzH",
+     "x-layer": "0xc9fa9d22fd52a634f395260e921aa06044e19d09"
+    }
+   },
+   {
+    "id": "aia-xstock",
+    "symbol": "aiagrx",
+    "name": "AIA xStock",
+    "platforms": {
+     "arbitrum-one": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "binance-smart-chain": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "ethereum": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "hyperevm": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "ink": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "optimistic-ethereum": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "solana": "XsQk7zRMNmbgSr4ZnvANH4enGH7zkUAtahKuckYy7x7",
+     "the-open-network": "EQDvypZOs-DyCjuOO-JTPm-CWJVs37O2cfcDtht9I9AifkXe",
+     "x-layer": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329",
+     "mantle": "0x8658e84fc8b5c21710902cdfe50f1385ff28b329"
+    }
+   },
+   {
+    "id": "airbnb-xstock",
+    "symbol": "abnbx",
+    "name": "Airbnb xStock",
+    "platforms": {
+     "arbitrum-one": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "mantle": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "binance-smart-chain": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "ethereum": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "hyperevm": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "ink": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "optimistic-ethereum": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3",
+     "solana": "XscSc1zjbVizEnhCzzehJ9fzztm3WRKdn9pjmriKDuN",
+     "the-open-network": "EQAVcYgsbbGFhGn-rGUAVCShJUcBy0_qSu62lEgIqrGTL0vN",
+     "x-layer": "0xc1566b43ee3d9f507c75435c5eea81de7e7515f3"
+    }
+   },
+   {
+    "id": "air-products-and-chemicals-xstock",
+    "symbol": "apdx",
+    "name": "Air Products and Chemicals xStock",
+    "platforms": {
+     "arbitrum-one": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "binance-smart-chain": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "ethereum": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "hyperevm": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "ink": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "optimistic-ethereum": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "solana": "XsdeDQyocwoXYq4rvm3eAxN4uDUqww78i9nKLABhp6h",
+     "the-open-network": "EQAvIJSKtiHDTj9cQQLias1JbYdrnSaV019FH11kZ71kmVKa",
+     "x-layer": "0x2488583fd85de034571f84609b978018dc72d3c2",
+     "mantle": "0x2488583fd85de034571f84609b978018dc72d3c2"
+    }
+   },
+   {
+    "id": "akamai-technologies-xstock",
+    "symbol": "akamx",
+    "name": "Akamai Technologies xStock",
+    "platforms": {
+     "arbitrum-one": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "binance-smart-chain": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "ethereum": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "hyperevm": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "ink": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "optimistic-ethereum": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "solana": "XsJW9EhZBVQawVj1aGFweU2LwQjZCvyHVYb3vXq8s99",
+     "the-open-network": "EQCkLkHTGlLfRcFiN_fBEb9BAVTPKCmuPKdWlKAvNnWM35CO",
+     "x-layer": "0x9d651601f24d162800b816b22bde370e9b277e7f",
+     "mantle": "0x9d651601f24d162800b816b22bde370e9b277e7f"
+    }
+   },
+   {
+    "id": "albemarle-xstock",
+    "symbol": "albx",
+    "name": "Albemarle xStock",
+    "platforms": {
+     "arbitrum-one": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "binance-smart-chain": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "ethereum": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "hyperevm": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "ink": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "optimistic-ethereum": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "solana": "XsGea4488p7ydWQTQMYxtvCXDJiAJwgt4HsoKiKrGa3",
+     "the-open-network": "EQD1MTBDCxOUdlF1pqYwv9bUbJDGk-wPOyKtEYfTdspTshZ-",
+     "x-layer": "0x94164391de9fa0204aefd36a863743544dfa4f31",
+     "mantle": "0x94164391de9fa0204aefd36a863743544dfa4f31"
+    }
+   },
+   {
+    "id": "alcoa-xstock",
+    "symbol": "aax",
+    "name": "Alcoa xStock",
+    "platforms": {
+     "arbitrum-one": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "mantle": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "binance-smart-chain": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "ethereum": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "hyperevm": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "ink": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "optimistic-ethereum": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1",
+     "solana": "Xs2XDRGh6AhivmYgaVa8woDGKGccR1WnnGnw9vqSWD9",
+     "the-open-network": "EQBeT-pqjhGjIyO3GHBG9L9j-27aXgitBEeI_lw1r0vTwN91",
+     "x-layer": "0x6362767df5bf9d9b6c945d1ff5e2bf96188a1df1"
+    }
+   },
+   {
+    "id": "align-technology-xstock",
+    "symbol": "algnx",
+    "name": "Align Technology xStock",
+    "platforms": {
+     "arbitrum-one": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "binance-smart-chain": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "ethereum": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "hyperevm": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "ink": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "optimistic-ethereum": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "solana": "XsmMYEkQRXZ9CodFfqGEwNvtqVZdsDLHoYqPVm2EpHX",
+     "the-open-network": "EQAKopv2iTjMxZuNhTQC4j0f5fmP_4nKl8rB0bzsmhUvnNno",
+     "x-layer": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39",
+     "mantle": "0xef0c9de21450863f0f8b46f8d476f9ef8db69e39"
+    }
+   },
+   {
+    "id": "alliant-energy-xstock",
+    "symbol": "lntx",
+    "name": "Alliant Energy xStock",
+    "platforms": {
+     "arbitrum-one": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "binance-smart-chain": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "ethereum": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "hyperevm": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "ink": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "optimistic-ethereum": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "solana": "Xs1WFZQyEwCZwEyZHRxTzd2KoEoa6MVfv2aZeAc2HXK",
+     "the-open-network": "EQCEkuT7WR5nSwDysjVEeOdGOUNhRCY2Nr1y8yj1G69el8ZT",
+     "x-layer": "0xcefbda1e8cda85b4a9d066496b1989d63413b289",
+     "mantle": "0xcefbda1e8cda85b4a9d066496b1989d63413b289"
+    }
+   },
+   {
+    "id": "allison-transmission-xstock",
+    "symbol": "alsnx",
+    "name": "Allison Transmission xStock",
+    "platforms": {
+     "arbitrum-one": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "binance-smart-chain": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "ethereum": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "hyperevm": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "ink": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "mantle": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "optimistic-ethereum": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa",
+     "solana": "XsZLnz25FKoaHSjhGDYtv2E7sgKwP3g5XeC7eSWLVnm",
+     "the-open-network": "EQC2pI4ZpXGvL7KcRQHFrCe6HP-i7_S034L9Q7mk_n-VkeCm",
+     "x-layer": "0xa4e2cd78c1d50cfd00b6606d7e0ffc54742fcbfa"
+    }
+   },
+   {
+    "id": "allstate-xstock",
+    "symbol": "allx",
+    "name": "Allstate xStock",
+    "platforms": {
+     "arbitrum-one": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "binance-smart-chain": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "ethereum": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "hyperevm": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "ink": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "optimistic-ethereum": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "solana": "Xs1kbMkmahb44LPLLdjscSYZ4c2HUu4WNfgk8P7ndQf",
+     "the-open-network": "EQAatS5XYm392s4MWYocNDp2RiW6pobZ2J4SdK56x6FAYabA",
+     "x-layer": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d",
+     "mantle": "0xd2acde8e0883fd38039d073ae69228c7e8e0ed0d"
+    }
+   },
+   {
+    "id": "ally-financial-xstock",
+    "symbol": "allyx",
+    "name": "Ally Financial xStock",
+    "platforms": {
+     "arbitrum-one": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "binance-smart-chain": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "ethereum": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "hyperevm": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "ink": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "optimistic-ethereum": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "solana": "XsRifLZvp2XvCpPFQNK6XGTjHSL7sTZmmGyEs4NLAV2",
+     "the-open-network": "EQALrRz7gee9b_Vh0VvraSBaC5tALI-Ajd36PmrWumDqXVkU",
+     "x-layer": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b",
+     "mantle": "0xb5439db439a5a3cd33837331ffbf5fd62d24085b"
+    }
+   },
+   {
+    "id": "alnylam-pharmaceuticals-xstock",
+    "symbol": "alnyx",
+    "name": "Alnylam Pharmaceuticals xStock",
+    "platforms": {
+     "arbitrum-one": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "binance-smart-chain": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "ethereum": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "hyperevm": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "ink": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "optimistic-ethereum": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "solana": "Xs1asXCeRWVFLE3mun2UZhaY9VEDYfyjUhp5mjkjX7b",
+     "the-open-network": "EQA5p8SJaL394sD9JS8bIDnVAt6J4A-rPE3Xiwrbonr48Yej",
+     "x-layer": "0x9ce59fc950eda062492ceca15f2a13467fc388fe",
+     "mantle": "0x9ce59fc950eda062492ceca15f2a13467fc388fe"
+    }
+   },
+   {
+    "id": "alphabet-xstock",
+    "symbol": "googlx",
+    "name": "Alphabet xStock",
+    "platforms": {
+     "arbitrum-one": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
+     "mantle": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
+     "ethereum": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
+     "binance-smart-chain": "0xe92f673ca36c5e2efd2de7628f815f84807e803f",
+     "solana": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN",
+     "the-open-network": "EQALwJzXnxFjckNsurCi9O2kVg_0b1KdtjOSfvOedlY37iZc"
+    }
+   },
+   {
+    "id": "altria-xstock",
+    "symbol": "mox",
+    "name": "Altria xStock",
+    "platforms": {
+     "arbitrum-one": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "binance-smart-chain": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "ethereum": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "hyperevm": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "ink": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "optimistic-ethereum": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "solana": "XsztStxbbGZE63p8DyD8YCpzyWFJwwy2PNcyaf3cZz8",
+     "the-open-network": "EQDcFsEIOAPyqcQ6UOGlPfXI3XjyYof2vDl8XBlAmdQS1feY",
+     "x-layer": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b",
+     "mantle": "0x933f92c009009f0ae2912bd8f42a2fe8d04dba6b"
+    }
+   },
+   {
+    "id": "amazon-xstock",
+    "symbol": "amznx",
+    "name": "Amazon xStock",
+    "platforms": {
+     "arbitrum-one": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
+     "binance-smart-chain": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
+     "mantle": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
+     "ethereum": "0x3557ba345b01efa20a1bddc61f573bfd87195081",
+     "solana": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg",
+     "the-open-network": "EQCtD2-7qxHhQoNhxri2JSzH-dlmWqKYCDtlEZqRi3-56gd9"
+    }
+   },
+   {
+    "id": "amber-xstock",
+    "symbol": "ambrx",
+    "name": "Amber xStock",
+    "platforms": {
+     "solana": "XsaQTCgebC2KPbf27KUhdv5JFvHhQ4GDAPURwrEhAzb",
+     "ethereum": "0x2f9a35ab5ddfbc49927bfdeab98a86c53dc6e763",
+     "binance-smart-chain": "0x2f9a35ab5ddfbc49927bfdeab98a86c53dc6e763",
+     "arbitrum-one": "0x2f9a35ab5ddfbc49927bfdeab98a86c53dc6e763"
+    }
+   },
+   {
+    "id": "amd-xstock",
+    "symbol": "amdx",
+    "name": "AMD xStock",
+    "platforms": {
+     "ethereum": "0x3522513e5f146a2006e2901b05f16b2821485e19",
+     "solana": "XsXcJ6GZ9kVnjqGsjBnktRcuwMBmvKWh8S93RefZ1rF"
+    }
+   },
+   {
+    "id": "ameren-xstock",
+    "symbol": "aeex",
+    "name": "Ameren xStock",
+    "platforms": {
+     "arbitrum-one": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "binance-smart-chain": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "ethereum": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "hyperevm": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "ink": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "optimistic-ethereum": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "solana": "XssLKajmwH79hK14cqp65fFg2Eyteh23nmSaJpKRmzx",
+     "the-open-network": "EQBfFTyiVq4xI_ZQ1Al-GSGzLgMwoTNCAQ14Wx6lIQMX6jvN",
+     "x-layer": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4",
+     "mantle": "0x0da1f9a13b0d65956e3cf34801445458d96cc8f4"
+    }
+   },
+   {
+    "id": "american-electric-power-xstock",
+    "symbol": "aepx",
+    "name": "American Electric Power xStock",
+    "platforms": {
+     "arbitrum-one": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "binance-smart-chain": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "ethereum": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "hyperevm": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "ink": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "optimistic-ethereum": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "solana": "XsP8GpS93XjmDg5oVVCVqZsffkWadVCqZYp4BFFJnJm",
+     "the-open-network": "EQBmgdU1pFPb4lTXTPmC_w_ha25g8HSoALELag9x6kEG-11b",
+     "x-layer": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8",
+     "mantle": "0xce3ec6d03c17c35a814444e079bd6aa5a14387e8"
+    }
+   },
+   {
+    "id": "american-express-xstock",
+    "symbol": "axpx",
+    "name": "American Express xStock",
+    "platforms": {
+     "ethereum": "0xb23767492d0ca6dc7221cbea45689a0410f388c4",
+     "solana": "XstYR6KGqZFchAuhHoEe4mL8W2kL9aqGW1EDBKRrmGB"
+    }
+   },
+   {
+    "id": "american-financial-xstock",
+    "symbol": "afgx",
+    "name": "American Financial xStock",
+    "platforms": {
+     "arbitrum-one": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "binance-smart-chain": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "ethereum": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "hyperevm": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "ink": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "mantle": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "optimistic-ethereum": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34",
+     "solana": "XsEv23PPmUAxWJ8VMyN84tyJzEnUg4Yg3636Mvyw4Pk",
+     "the-open-network": "EQBVk5rMaJ1lYvh5Admc0_PJMb7iF-Zi41mK3dAX-95Us4HB",
+     "x-layer": "0xd45b9ffcf15744476e5e7b79d4266818177e1a34"
+    }
+   },
+   {
+    "id": "american-healthcare-reit-xstock",
+    "symbol": "ahrx",
+    "name": "American Healthcare REIT xStock",
+    "platforms": {
+     "arbitrum-one": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "binance-smart-chain": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "ethereum": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "hyperevm": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "ink": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "mantle": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "optimistic-ethereum": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011",
+     "solana": "XsLEJJP8FpnaSP17ETzVfkTQFHBP4i4hRvmz3RKX7B8",
+     "the-open-network": "EQBoMaGGV29w9wJFgNI-tku01asLre9sZD9tyJ3HcexRq608",
+     "x-layer": "0x8d53fb379e89d2e2d772a79923a0bd093a03a011"
+    }
+   },
+   {
+    "id": "american-homes-4-rent-xstock",
+    "symbol": "amhx",
+    "name": "American Homes 4 Rent xStock",
+    "platforms": {
+     "arbitrum-one": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "binance-smart-chain": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "ethereum": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "hyperevm": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "ink": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "mantle": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "optimistic-ethereum": "0xf751b35bb44f4b03b12262cef112fcaf0307f406",
+     "solana": "XsFUCDYcyPbbYKFXaNUU661ZGip7mwjUEEk3W1YPCrK",
+     "the-open-network": "EQAiTIBHZ2ZYCqzQ8DRkPyuSUzRx3mg3XBxvQIA1KHJu7lo9",
+     "x-layer": "0xf751b35bb44f4b03b12262cef112fcaf0307f406"
+    }
+   },
+   {
+    "id": "american-international-xstock",
+    "symbol": "aigx",
+    "name": "American International xStock",
+    "platforms": {
+     "arbitrum-one": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "binance-smart-chain": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "ethereum": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "hyperevm": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "ink": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "optimistic-ethereum": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "solana": "XsTg4SHooxeYYvQK5Q2wdKBKY46UdtZkF2LfNwbHEtu",
+     "the-open-network": "EQCjjhHG8x6GjfW10295HfrUIQbzXF7Vf7OCV9LOwA-nGBBv",
+     "x-layer": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc",
+     "mantle": "0x2a78b1e0f391c8a2cc7ac092bca2dada939384dc"
+    }
+   },
+   {
+    "id": "american-tower-xstock",
+    "symbol": "amtx",
+    "name": "American Tower xStock",
+    "platforms": {
+     "arbitrum-one": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "binance-smart-chain": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "ethereum": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "hyperevm": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "ink": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "optimistic-ethereum": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "solana": "XsvYPZkrDDg7259oDv5E76HSmeLWgHPgNEQ44KVbJJU",
+     "the-open-network": "EQCjh3KT1yJkBesMo57VWQWhyrHWOzAsxdeRS8l9ySn5yhw8",
+     "x-layer": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be",
+     "mantle": "0x26fa8748a658e51ebebdfbe2eeb813470f10c9be"
+    }
+   },
+   {
+    "id": "american-water-works-xstock",
+    "symbol": "awkx",
+    "name": "American Water Works xStock",
+    "platforms": {
+     "arbitrum-one": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "binance-smart-chain": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "ethereum": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "hyperevm": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "ink": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "optimistic-ethereum": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "solana": "XsUQA7YBvJyBXDrQy23WNydKWdhVCPRVMxEF6MgXytd",
+     "the-open-network": "EQCoL_d1qABWv64-YNwmtK6_i2cckYE0deB8vZEfsWBUrXeU",
+     "x-layer": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9",
+     "mantle": "0x12b4675e66d1c43ff8550ffa63251c6c2c99c2a9"
+    }
+   }
+  ],
+  "image": {
+   "thumb": "https://coin-images.coingecko.com/categories/images/20712/thumb/xstock_400x400.jpg?1777808932",
+   "small": "https://coin-images.coingecko.com/categories/images/20712/small/xstock_400x400.jpg?1777808932",
+   "large": "https://coin-images.coingecko.com/categories/images/20712/large/xstock_400x400.jpg?1777808932"
+  }
+ }
+}

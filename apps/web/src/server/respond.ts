@@ -21,7 +21,7 @@ export function fromCg<T, R>(env: CgEnvelope<T>, map: (d: T) => R, freshnessPoli
 
 export function fail(e: unknown, fallbackStatus = 502) {
   if (e instanceof CoinGeckoError) {
-    const status = e.code === "PLAN_RESTRICTED" ? 402 : e.code === "RATE_LIMITED" || e.code === "LOCAL_BUDGET" ? 429 : e.code === "BAD_REQUEST" ? 400 : 502;
+    const status = e.code === "PLAN_RESTRICTED" ? 402 : e.code === "RATE_LIMITED" || e.code === "LOCAL_BUDGET" || e.code === "BUDGET" ? 429 : e.code === "BAD_REQUEST" ? 400 : e.code === "NOT_FOUND" ? 404 : e.code === "AUTH_FAILURE" ? 503 : 502;
     return NextResponse.json({ ok: false, error: { code: e.code, message: e.message, source: "coingecko" } }, { status, headers: { "cache-control": "no-store" } });
   }
   const message = e instanceof Error ? e.message : "Unexpected error";

@@ -1,0 +1,140 @@
+{
+ "capturedAt": "2026-12-05T08:37:49.159Z",
+ "endpoint": "/news",
+ "data": [
+  {
+   "title": "Akash Releases Post-Quantum Security Upgrade Draft, Plans to Support Quantum-Resistant Account Keys by March 31, 2027",
+   "url": "https://www.panewslab.com/en/articles/01a244ea-6a2f-732e-bf7b-b6063cefd2c3",
+   "image": "https://assets.coingecko.com/articles/images/108966953/large/open-uri20261205-1-83fc11.?1796452861",
+   "author": "",
+   "posted_at": "2026-12-05T06:35:43Z",
+   "type": "news",
+   "source_name": "PANews (EN)",
+   "related_coin_ids": [
+    "solana"
+   ]
+  },
+  {
+   "title": "Tom Lee: Traditional sectors are most affected by cryptography being broken, and digital asset platforms upgrade far faster than traditional systems",
+   "url": "https://www.panewslab.com/en/articles/01a24455-3ac7-7039-9c1b-ea0bfc3ab904",
+   "image": "https://assets.coingecko.com/articles/images/108966543/large/open-uri20261205-1-iynhsr.?1796443238",
+   "author": "",
+   "posted_at": "2026-12-05T03:52:46Z",
+   "type": "news",
+   "source_name": "PANews (EN)",
+   "related_coin_ids": [
+    "ethereum",
+    "solana",
+    "zcash",
+    "bitcoin"
+   ]
+  },
+  {
+   "title": "Tom Lee：密码破解受影响最大的是传统领域，且数字资产平台升级速度远快于传统系统",
+   "url": "https://www.panewslab.com/en/articles/01a24455-3ac7-7039-9c1b-ea0bfc3ab904",
+   "image": "https://assets.coingecko.com/articles/images/108966532/large/open-uri20261205-1-n5j13z.?1796442798",
+   "author": "",
+   "posted_at": "2026-12-05T03:52:46Z",
+   "type": "news",
+   "source_name": "PANews (EN)",
+   "related_coin_ids": [
+    "solana",
+    "zcash"
+   ]
+  },
+  {
+   "title": "Forward Industries Chairman Kyle Samani sells 157,542 $SOL ($9.73M) via FalconX",
+   "url": "https://lookonchain.com/feeds/84727",
+   "image": "https://assets.coingecko.com/articles/images/108966525/large/data.?1796442284",
+   "author": "Lookonchain",
+   "posted_at": "2026-12-05T03:44:44Z",
+   "type": "news",
+   "source_name": "Lookonchain",
+   "related_coin_ids": [
+    "solana",
+    "usd-coin"
+   ]
+  },
+  {
+   "title": "Forward Industries Chairman Kyle Samani Reportedly Sells 157,542 SOL, Worth About $9.73 Million",
+   "url": "https://www.panewslab.com/en/articles/01a24441-8afa-7245-9992-248e0017708a",
+   "image": "https://assets.coingecko.com/articles/images/108966506/large/open-uri20261205-1-zmlcvw.?1796442115",
+   "author": "",
+   "posted_at": "2026-12-05T03:31:15Z",
+   "type": "news",
+   "source_name": "PANews (EN)",
+   "related_coin_ids": [
+    "solana",
+    "usd-coin"
+   ]
+  },
+  {
+   "title": "Solana Foundation joins Hong Kong tokenized securities initiative as SOL slides",
+   "url": "https://en.coin-turk.com/solana-foundation-joins-hong-kong-tokenized-securities-initiative-as-sol-slides/?utm_source=rss&utm_medium=rss&utm_campaign=solana-foundation-joins-hong-kong-tokenized-securities-initiative-as-sol-slides",
+   "image": "https://assets.coingecko.com/articles/images/108965382/large/open-uri20261204-1-avhudk.?1796427123",
+   "author": "Güvenç Koçkaya",
+   "posted_at": "2026-12-04T23:31:25Z",
+   "type": "news",
+   "source_name": "COINTURK NEWS",
+   "related_coin_ids": [
+    "solana"
+   ]
+  },
+  {
+   "title": "数据：225万枚SOL从未知钱包转入新未知钱包，价值约1.37亿美元",
+   "url": "https://www.panewslab.com/en/articles/01a24337-1a1e-7476-8b47-001e86cb4fb8",
+   "image": "https://assets.coingecko.com/articles/images/108965091/large/open-uri20261204-1-bt9v5s.?1796424075",
+   "author": "",
+   "posted_at": "2026-12-04T22:40:10Z",
+   "type": "news",
+   "source_name": "PANews (EN)",
+   "related_coin_ids": [
+    "solana"
+   ]
+  },
+  {
+   "title": "Data: 2.25M SOL worth about $137 million transferred from unknown wallet to new unknown wallet",
+   "url": "https://www.panewslab.com/en/articles/01a24337-1a1e-7476-8b47-001e86cb4fb8",
+   "image": "https://assets.coingecko.com/articles/images/108965128/large/open-uri20261204-1-9ys4gp.?1796424746",
+   "author": "",
+   "posted_at": "2026-12-04T22:40:10Z",
+   "type": "news",
+   "source_name": "PANews (EN)",
+   "related_coin_ids": [
+    "solana"
+   ]
+  },
+  {
+   "title": "Zoomex Upgrade Adds Copy Trading Auto Margin And Faster Orders",
+   "url": "https://beincrypto.com/zoomex-copy-trading-auto-margin-platform-upgrade/",
+   "image": "https://assets.coingecko.com/articles/images/108965121/large/open-uri20261204-1-haj43g.?1796424728",
+   "author": "Zoomex",
+   "posted_at": "2026-12-04T22:06:09Z",
+   "type": "news",
+   "source_name": "BeInCrypto",
+   "related_coin_ids": [
+    "the-coin",
+    "tether",
+    "bitcoin",
+    "ethereum",
+    "solana",
+    "tether-gold"
+   ]
+  },
+  {
+   "title": "Bitcoin falls below $49,000, top altcoins hit key support levels",
+   "url": "https://en.coin-turk.com/bitcoin-falls-below-49000-top-altcoins-hit-key-support-levels/?utm_source=rss&utm_medium=rss&utm_campaign=bitcoin-falls-below-49000-top-altcoins-hit-key-support-levels",
+   "image": "https://assets.coingecko.com/articles/images/108964720/large/open-uri20261204-1-mwhs97.?1796419322",
+   "author": "İlayda Peker",
+   "posted_at": "2026-12-04T21:15:37Z",
+   "type": "news",
+   "source_name": "COINTURK NEWS",
+   "related_coin_ids": [
+    "bitcoin",
+    "binancecoin",
+    "solana",
+    "ethereum"
+   ]
+  }
+ ]
+}

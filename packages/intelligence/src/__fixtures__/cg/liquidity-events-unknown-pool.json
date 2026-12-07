@@ -1,0 +1,8 @@
+{
+ "capturedAt": "2026-12-05T08:38:00.650Z",
+ "error": {
+  "code": "NOT_FOUND",
+  "status": 404,
+  "message": "CoinGecko 404: {\"status\":{\"timestamp\":\"2026-12-05T08:38:00.616Z\",\"error_code\":404,\"error_message\":\"Not found\"}}"
+ }
+}

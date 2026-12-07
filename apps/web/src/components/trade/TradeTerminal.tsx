@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { PreTradeCheck } from "@/components/intel/PreTradeCheck";
 import { useAlerts } from "@/store/alerts";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -74,6 +75,7 @@ function MarketStrip({ asset, row, onToggleWatch, starred }: { asset: AssetRecor
           <div className="flex items-center gap-1 text-[11px] text-fg-3">
             {rwa ? <Badge tone="mint">Tokenized equity</Badge> : <Badge>Spot</Badge>}
             <span>Jupiter · Solana</span>
+            <Link href={`/intelligence/asset/${asset.id}`} className="ml-1 text-brand-fg hover:underline" data-testid="terminal-research-link">Research</Link>
           </div>
         </div>
       </div>
@@ -178,8 +180,9 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
             {hydrated && <AccountBar marks={marks} />}
           </div>
         </div>
-        <aside className="order-2 w-full shrink-0 border-t border-line bg-surface lg:order-none lg:w-[340px] lg:border-l lg:border-t-0" aria-label="Order entry">
-          {hydrated ? <OrderPanel asset={asset} price={priceInfos[asset.id]!} solPrice={solPrice} /> : <div className="p-4 text-fg-3">Loading order entry…</div>}
+        <aside className="order-2 flex w-full shrink-0 flex-col border-t border-line bg-surface lg:order-none lg:w-[340px] lg:border-l lg:border-t-0" aria-label="Order entry">
+          <div className="lg:min-h-0 lg:flex-1">{hydrated ? <OrderPanel asset={asset} price={priceInfos[asset.id]!} solPrice={solPrice} /> : <div className="p-4 text-fg-3">Loading order entry…</div>}</div>
+          {hydrated && <PreTradeCheck assetId={asset.id} symbol={asset.symbol} />}
         </aside>
       </div>
     </div>

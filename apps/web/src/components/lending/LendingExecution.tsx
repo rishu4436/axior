@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { shortAddr } from "@/lib/format";
 import { useApp, type LendingReceipt } from "@/store/app";
 import { Badge, Segmented } from "@/components/ui";
+import { QaMainnet, type QaPreparedInfo } from "@/components/trade/QaMainnet";
 
 type Target = "mainnet" | "fork";
 export type LendingActionReq =
@@ -19,6 +20,7 @@ interface Prepared {
   inspection: { ok: boolean; signers: string[]; instructions: { index: number; program: string; kind: string }[]; lookupTables: { address: string; verified: boolean }[]; authorityChanges: { instruction: number; kind: string; account: string }[]; transfers: { instruction: number; asset: string; amountAtomic: string; to: string }[]; findings: { severity: string; code: string; message: string }[]; accounts: unknown[] };
   simulation: { ok: boolean; err: unknown; unitsConsumed: number | null; diffs: { account: string; kind: string; mint?: string; delta: string }[]; logsTail: string[] };
   policy: { canSign: boolean; reasons: string[] };
+  qa?: QaPreparedInfo;
 }
 interface SubmitResult { signature: string; timeline: { stage: string; at: number; note?: string }[]; confirmation: { status: string }; receipt: (Omit<LendingReceipt, "wallet"> & { err: unknown }) | null }
 
@@ -115,7 +117,8 @@ export function LendingExecution({ action, ready, tokens }: { action: LendingAct
           <p className="pt-1 text-[10px] text-fg-3">From the confirmed transaction&apos;s pre/post token balances on the local fork. Not a mainnet settlement.</p>
         </div>
       )}
-      {target === "mainnet" && <button disabled className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3"><Lock size={13} /> Mainnet signing & broadcast disabled in this build</button>}
+      {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
+      {target === "mainnet" && !p?.qa?.enabled && <button disabled className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3"><Lock size={13} /> Mainnet signing & broadcast disabled in this build</button>}
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { PROGRAMS, PROGRAM_LABELS } from "./programs";
 
+/** Address Lookup Table program. Instructions are decoded and policy-checked below (see ALT_* findings). */
+const ALT_PROGRAM_ID = "AddressLookupTab1e1111111111111111111111111";
+
 /**
  * Semantic transaction inspection (Milestone 2).
  *
@@ -13,7 +16,10 @@ import { PROGRAMS, PROGRAM_LABELS } from "./programs";
  * still possible), "block" (signing refused).
  */
 
-export const ALT_PROGRAM = "AddressLookupTab1e1111111111111111111111111";
+export const ALT_PROGRAM = ALT_PROGRAM_ID;
+
+/** Most addresses a single ExtendLookupTable instruction may add under the signing policy (rent stays below ~0.01 SOL). */
+export const ALT_MAX_EXTEND_ADDRESSES = 30;
 
 export type Severity = "info" | "warn" | "block";
 export interface Finding { severity: Severity; code: string; message: string; instruction?: number }
@@ -171,6 +177,15 @@ function decodeIx(index: number, programId: string, data: Uint8Array, accts: str
     const kind = data.length === 0 || data[0] === 0 ? "CreateATA" : data[0] === 1 ? "CreateATAIdempotent" : `ATA#${data[0]}`;
     return { ...base, kind, fields: { payer: accts[0]!, ata: accts[1]!, owner: accts[2]!, mint: accts[3]! } };
   }
+  if (programId === ALT_PROGRAM_ID) {
+    const tag = u32(data, 0);
+    if (tag === 0) return { ...base, kind: "CreateLookupTable", fields: { table: accts[0]!, authority: accts[1]!, payer: accts[2]!, recentSlot: u64(data, 4).toString(), bump: String(data[12]) } };
+    if (tag === 1) return { ...base, kind: "FreezeLookupTable", fields: { table: accts[0]!, authority: accts[1]! } };
+    if (tag === 2) return { ...base, kind: "ExtendLookupTable", fields: { table: accts[0]!, authority: accts[1]!, payer: accts[2] ?? "none", addresses: u64(data, 4).toString(), dataBytes: String(data.length) } };
+    if (tag === 3) return { ...base, kind: "DeactivateLookupTable", fields: { table: accts[0]!, authority: accts[1]! } };
+    if (tag === 4) return { ...base, kind: "CloseLookupTable", fields: { table: accts[0]!, authority: accts[1]!, recipient: accts[2]! } };
+    return { ...base, kind: `LookupTable#${tag}`, fields: {} };
+  }
   if (programId === PROGRAMS.JUP_LEND_VAULTS || programId === PROGRAMS.JUP_LEND_LENDING || programId === PROGRAMS.JUP_LEND_LIQUIDITY || programId === PROGRAMS.KAMINO_LEND) return { ...base, kind: "LendingOperation", fields: { accounts: String(accts.length), dataBytes: String(data.length) } };
   if (programId === PROGRAMS.JUPITER_SWAP_V6) return { ...base, kind: "JupiterRoute", fields: { accounts: String(accts.length), dataBytes: String(data.length) } };
   if (programId === PROGRAMS.MEMO) return { ...base, kind: "Memo", fields: { text: Buffer.from(data).toString("utf8").slice(0, 120) } };
@@ -241,8 +256,39 @@ export async function inspectSemantics(tx: VersionedTransaction, o: SemanticOpti
       case `${PROGRAMS.ASSOCIATED_TOKEN}:CreateATAIdempotent`:
         if (f.owner !== o.wallet) findings.push({ severity: "warn", code: "ATA_FOR_OTHER", message: `Instruction ${i} pays rent to create a token account owned by ${f.owner}`, instruction: i });
         break;
+      case `${ALT_PROGRAM_ID}:CreateLookupTable`: {
+        // A user lookup table (e.g. Kamino's obligation LUT). Allowed only when the wallet is both authority and payer and the
+        // table address is the canonical PDA of (authority, recent_slot, bump) so the instruction cannot create/overwrite anything else.
+        const slot = BigInt(f.recentSlot!);
+        const slotLe = Buffer.alloc(8);
+        slotLe.writeBigUInt64LE(slot);
+        let pda: string | null = null;
+        try { pda = PublicKey.createProgramAddressSync([new PublicKey(f.authority!).toBuffer(), slotLe, Buffer.from([Number(f.bump)])], new PublicKey(ALT_PROGRAM_ID)).toBase58(); } catch { pda = null; }
+        if (f.authority !== o.wallet || f.payer !== o.wallet) findings.push({ severity: "block", code: "ALT_CREATE_FOREIGN", message: `Instruction ${i} creates a lookup table whose authority (${f.authority}) or payer (${f.payer}) is not your wallet`, instruction: i });
+        else if (pda !== f.table) findings.push({ severity: "block", code: "ALT_CREATE_ADDRESS", message: `Instruction ${i} creates lookup table ${f.table}, which is not the canonical address derived from your wallet and slot ${f.recentSlot}`, instruction: i });
+        else findings.push({ severity: "info", code: "ALT_USER_CREATE", message: `Instruction ${i} creates a lookup table owned by your wallet (${f.table}); rent is paid by your wallet`, instruction: i });
+        break;
+      }
+      case `${ALT_PROGRAM_ID}:ExtendLookupTable`: {
+        const n = Number(f.addresses);
+        const rentLamports = BigInt(n) * 32n * 6960n; // rent-exempt minimum is 6,960 lamports per byte; 32 bytes per added address
+        if (f.authority !== o.wallet) findings.push({ severity: "block", code: "ALT_EXTEND_FOREIGN", message: `Instruction ${i} extends lookup table ${f.table} with authority ${f.authority}, which is not your wallet`, instruction: i });
+        else if (f.payer !== "none" && f.payer !== o.wallet) findings.push({ severity: "block", code: "ALT_EXTEND_PAYER", message: `Instruction ${i} extends a lookup table with payer ${f.payer}, which is not your wallet`, instruction: i });
+        else if (!Number.isSafeInteger(n) || n < 1 || n > ALT_MAX_EXTEND_ADDRESSES || Number(f.dataBytes) !== 12 + 32 * n) findings.push({ severity: "block", code: "ALT_EXTEND_SIZE", message: `Instruction ${i} adds ${f.addresses} addresses to a lookup table (policy: 1 to ${ALT_MAX_EXTEND_ADDRESSES}, and the data length must match)`, instruction: i });
+        else findings.push({ severity: "info", code: "ALT_USER_EXTEND", message: `Instruction ${i} adds ${n} addresses to lookup table ${f.table} that your wallet controls (extra rent about ${rentLamports} lamports at most)`, instruction: i });
+        break;
+      }
+      case `${ALT_PROGRAM_ID}:FreezeLookupTable`:
+      case `${ALT_PROGRAM_ID}:DeactivateLookupTable`:
+        if (f.authority !== o.wallet) findings.push({ severity: "block", code: "ALT_ADMIN_FOREIGN", message: `Instruction ${i} (${d.kind}) is authorised by ${f.authority}, not your wallet`, instruction: i });
+        else findings.push({ severity: "warn", code: "ALT_ADMIN", message: `Instruction ${i} ${d.kind === "FreezeLookupTable" ? "freezes" : "deactivates"} lookup table ${f.table}`, instruction: i });
+        break;
+      case `${ALT_PROGRAM_ID}:CloseLookupTable`:
+        if (f.authority !== o.wallet || f.recipient !== o.wallet) findings.push({ severity: "block", code: "ALT_CLOSE_TO_OTHER", message: `Instruction ${i} closes lookup table ${f.table} and sends its rent to ${f.recipient}`, instruction: i });
+        else findings.push({ severity: "info", code: "ALT_CLOSE", message: `Instruction ${i} closes your lookup table ${f.table} and returns its rent to your wallet`, instruction: i });
+        break;
       default:
-        if (d.program === "Unrecognized program") findings.push({ severity: "block", code: "UNKNOWN_PROGRAM", message: `Instruction ${i} invokes unrecognized program ${programId}`, instruction: i });
+        if (d.program === "Unrecognized program" || (programId === ALT_PROGRAM_ID && d.kind.startsWith("LookupTable#"))) findings.push({ severity: "block", code: "UNKNOWN_PROGRAM", message: `Instruction ${i} invokes unrecognized program ${programId}`, instruction: i });
     }
   });
 
