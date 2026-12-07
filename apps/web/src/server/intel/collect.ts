@@ -49,8 +49,9 @@ export async function collectSnapshots(): Promise<CollectReport> {
   await run("dex liquidity + top holders (registry tokens)", async () => {
     const obs: Observation[] = []; let calls = 0;
     for (const a of assets) {
-      const [p, h] = await Promise.allSettled([cgi.tokenPools("solana", a.mint, P2), cgi.topHolders("solana", a.mint, 40, P2)]);
-      calls += 2;
+      const wrappedNative = a.mint === "So11111111111111111111111111111111111111112"; // wSOL holders are not SOL holders
+      const [p, h] = await Promise.allSettled([cgi.tokenPools("solana", a.mint, P2), wrappedNative ? Promise.reject(new Error("n/a")) : cgi.topHolders("solana", a.mint, 40, P2)]);
+      calls += wrappedNative ? 1 : 2;
       if (p.status === "fulfilled") {
         const pools = ((p.value.data as any).data ?? []) as any[];
         const reserve = pools.reduce((s, x) => s + (toNum(x.attributes?.reserve_in_usd) ?? 0), 0);

@@ -16,7 +16,7 @@ for (const [vw, vh, label] of [[1440, 900, "desktop-1440"], [390, 844, "mobile-3
       const tab = page.getByRole("tab", { name: click });
       for (let i = 0; i < 5 && (await tab.getAttribute("aria-selected")) !== "true"; i++) { await tab.click(); await page.waitForTimeout(500); }
     }
-    await page.waitForFunction(() => !document.body.innerText.match(/Loading [a-z &-]+…/), null, { timeout: 45_000 }).catch(() => {});
+    await page.waitForFunction(() => !document.body.innerText.match(/Loading [a-z &-]+…|Scanning…/), null, { timeout: 90_000 }).catch(() => {});
     await page.waitForTimeout(1000);
     await page.screenshot({ path: `${out}/${label}-${name}.png`, fullPage: label.startsWith("mobile") ? false : true });
     console.log(`${label}-${name}`);

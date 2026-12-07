@@ -4,7 +4,7 @@ import type { CgEnvelope } from "@axior/coingecko";
 import {
   availabilityFromError, concentration, derivativesPositioning, dexLiquidity, fundamentals, hlCurrent, hlHistory, holderDeltas, holderGrowth, hyperliquidContexts, hyperliquidFundingHistory,
   HL_COIN, iso, parseTopHolders, parseTrades, poolActivity, rwaVenues, stablecoinPeg, supplyBreakdown, technicals, tokenSecurity, topTraders, tradeFlow, underlyingSummary, unavailable, venueTickers,
-  type Finding, type Holder, type SourceRef, RESEARCH_TABS, categoryOf, tabsFor, type ResearchTab,
+  coingeckoInsights, newsFeed, type Finding, type Holder, type SourceRef, RESEARCH_TABS, categoryOf, tabsFor, type ResearchTab,
 } from "@axior/intelligence";
 import { readAccounts } from "@axior/solana/read";
 import { decodeMint } from "@axior/solana/token2022";
@@ -14,6 +14,7 @@ export const TABS = RESEARCH_TABS;
 export type Tab = ResearchTab;
 export { categoryOf, tabsFor };
 const P1 = { priority: "P1" as const };
+const WSOL_MINT = "So11111111111111111111111111111111111111112";
 
 const cgSrc = (e: CgEnvelope<unknown>, provider: SourceRef["provider"] = "coingecko"): SourceRef => ({ provider, endpoint: e.endpoint, fetchedAt: iso(e.fetchedAt) });
 const gt = (e: CgEnvelope<unknown>) => cgSrc(e, "geckoterminal");
@@ -36,6 +37,9 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
   const info = once(() => cgi.tokenInfo("solana", a.mint, P1));
   const holders = once(() => cgi.topHolders("solana", a.mint, 40, P1));
   const noCg = (kind: string, title: string) => [unavailable(kind, s, title, "ASSET_UNSUPPORTED", "CoinGecko coin id", "This asset has no CoinGecko coin id in the verified registry.")];
+  // Native SOL lives in system accounts; the registry mint is wrapped SOL, whose token-account holders are not SOL holders.
+  const wrappedNative = a.mint === WSOL_MINT;
+  const naHolders = (kind: string, title: string) => Promise.resolve([unavailable(kind, s, title, "NOT_APPLICABLE", "holder data", "Native SOL is held in system accounts; wrapped-SOL token-account holders are not SOL holders, so holder metrics are not shown.")]);
   const out: Finding[] = [];
   const add = async (p: Promise<Finding[]>) => { out.push(...(await p)); };
 
@@ -44,7 +48,7 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
       await Promise.all([
         cgId ? add(safe(cat === "stablecoin" ? "stablecoin.peg" : "fundamentals.snapshot", s, cat === "stablecoin" ? "Peg deviation" : "Market fundamentals", "/coins/{id}", async () => { const e = await cgi.coinFull(cgId, P1); return cat === "stablecoin" ? stablecoinPeg(s, e.data, cgSrc(e)) : fundamentals(s, e.data, cgSrc(e)); })) : Promise.resolve(out.push(...noCg("fundamentals.snapshot", "Market fundamentals"))),
         add(safe("liquidity.dex", s, "DEX liquidity", "token pools", async () => { const e = await pools(); return dexLiquidity(s, e.data, gt(e)); })),
-        add(safe("holders.growth", s, "Holder count history", "holders chart", async () => { const e = await cgi.holdersChart("solana", a.mint, 30, P1); return holderGrowth(s, e.data, gt(e)); })),
+        add(wrappedNative ? naHolders("holders.growth", "Holder count history") : safe("holders.growth", s, "Holder count history", "holders chart", async () => { const e = await cgi.holdersChart("solana", a.mint, 30, P1); return holderGrowth(s, e.data, gt(e)); })),
       ]);
       break;
     }
@@ -87,14 +91,14 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
     case "holders": {
       let current: { holders: Holder[]; updatedAt: string | null } | null = null;
       await Promise.all([
-        add(safe("holders.concentration", s, "Holder concentration", "top holders + token info", async () => {
+        add(wrappedNative ? naHolders("holders.concentration", "Holder concentration") : safe("holders.concentration", s, "Holder concentration", "top holders + token info", async () => {
           const [h, i] = await Promise.allSettled([holders(), info()]);
           if (h.status === "rejected" && i.status === "rejected") throw h.reason;
           current = h.status === "fulfilled" ? parseTopHolders(h.value.data) : null;
           const srcs = [h, i].filter((x) => x.status === "fulfilled").map((x) => gt((x as PromiseFulfilledResult<CgEnvelope<unknown>>).value));
           return concentration(s, current, i.status === "fulfilled" ? i.value.data : null, srcs);
         })),
-        add(safe("holders.growth", s, "Holder count history", "holders chart", async () => { const e = await cgi.holdersChart("solana", a.mint, "max", P1); return holderGrowth(s, e.data, gt(e)); })),
+        add(wrappedNative ? naHolders("holders.growth", "Holder count history") : safe("holders.growth", s, "Holder count history", "holders chart", async () => { const e = await cgi.holdersChart("solana", a.mint, "max", P1); return holderGrowth(s, e.data, gt(e)); })),
         add(safe("smart.top_traders", s, "Top traders (CoinGecko)", "top traders", async () => { const e = await cgi.topTraders("solana", a.mint, 20, P1); return topTraders(s, e.data, gt(e)); })),
       ]);
       const cur = current as { holders: Holder[]; updatedAt: string | null } | null;
@@ -138,6 +142,14 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
           ? add(safe("rwa.venues", s, "Tokenized venues for this underlying", "/rwas/{id}/tickers", async () => { const e = await cgi.rwaTickers(a.coingeckoRwaId!, P1); return rwaVenues(s, e.data, cgSrc(e), cgId); }))
           : cgId ? add(safe("liquidity.venues", s, "Trading venues", "/coins/{id}/tickers", async () => { const e = await cgi.coinTickers(cgId, P1); return venueTickers(s, e.data, cgSrc(e)); })) : Promise.resolve(),
         add(safe("liquidity.dex", s, "DEX liquidity", "token pools", async () => { const e = await pools(); return dexLiquidity(s, e.data, gt(e)); })),
+      ]);
+      break;
+    }
+    case "news": {
+      if (!cgId) { out.push(...noCg("context.news", "News")); break; }
+      await Promise.all([
+        add(safe("context.insights", s, "CoinGecko Insights", "/insights", async () => { const e = await cgi.insights({ coin_id: cgId, per_page: 10 }, P1); return coingeckoInsights(s, e.data, cgSrc(e)); })),
+        add(safe("context.news", s, "News", "/news", async () => { const e = await cgi.news({ coin_id: cgId, per_page: 15 }, P1); return newsFeed(s, e.data, cgSrc(e)); })),
       ]);
       break;
     }
