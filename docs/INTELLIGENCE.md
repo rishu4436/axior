@@ -166,5 +166,33 @@ CoinGecko news and coin insights per asset, listed with publisher, time and link
 - Each alert cites the request for its own subject (per-subject sources).
 - Thresholds and on/off are user-configurable (stored locally, `axior.radar.v1`). Radar never trades and never feeds execution.
 
+### Latest insight card (Overview tab, owner request t26u, added 2026-12-07)
+- A compact card at the top of Research → Overview shows the newest CoinGecko Insight for the asset: title, a verbatim excerpt (prefix of CoinGecko's own description, cut at a word boundary), "by CoinGecko", publish time in IST with its age, related coins (linked when they are in the registry) and a "See all insights" link to the News tab.
+- Source: the same `context.insights` finding as the News tab (`/insights?coin_id=…&per_page=10`, 10-minute cache). Same request and cache key, so the News tab is served from cache after Overview. No polling, no generated text.
+- When there is no insight, the asset has no CoinGecko id, or the plan is not entitled, the card stays visible and shows the availability badge and reason (`EMPTY`, `ASSET_UNSUPPORTED`, `ENTITLEMENT_DENIED`, `NOT_CONFIGURED` and so on).
+- `latestInsight()` in `analytics/narratives.ts` is covered by unit tests (`latest-insight.test.ts`). Browser checks run at 1440 and 390 (`tests/browser/intel.spec.ts`). Screenshots: `docs/screenshots/intel/*-latest-insight.png`.
+
 ### Live check (local, CoinGecko Pro, 2026-12-05 ~15:08 IST)
 Context: all 6 blocks AVAILABLE. Radar (scope SOL, JUP, BONK, NVDAX): 17 alerts during a broad sell-off (SOL −15 % in 24 h = 3.6σ; aggregate SOL OI −17.9 %); liquidity_drop and borrow_rate_change reported NOT_COLLECTED (no persistent store); Hyperliquid RAY temporarily unavailable.
+
+## Phase 4: portfolio intelligence and pre-trade checks
+
+Both features run **only on request** (one button press). Neither runs on page load, polls, or feeds execution.
+
+### Wallet intelligence (`/api/v1/intelligence/portfolio?address=`, Portfolio → Wallet intelligence)
+- **Composition** (`portfolio.composition`): balances from Solana RPC (`getBalance` + `getTokenAccountsByOwner`, read-only allow-list). Verified registry assets are valued at CoinGecko `/simple/price`. Unverified or unpriced tokens are listed but never valued, and then availability is `PARTIAL`. Outputs: total, HHI with bands (<1,500 diversified, 1,500–2,500 moderate, 2,500–5,000 concentrated, ≥5,000 highly concentrated), top-1/top-3 share, category exposure (crypto / stablecoin / tokenized equity) and issuer exposure (for example xStocks (Backed)).
+- **Performance** (`portfolio.performance`): CoinGecko on-chain wallet P&L (Pro). `EMPTY` means no indexed trades, never "zero P&L".
+- **Activity** (`portfolio.activity`): recent DEX trades from CoinGecko wallet trades (Pro).
+- Without a CoinGecko key, performance and activity are `NOT_CONFIGURED`, and composition still works.
+- Any public Solana address works, so no wallet connection is needed. A connected wallet pre-fills the address. Invalid addresses return 400.
+
+### Pre-trade check (`/api/v1/intelligence/pretrade?asset&side&sizeUsd[&quotePriceUsd]`, terminal → order entry)
+- Collapsed by default under the order panel. It never gates, delays or changes the order form, and it has no signing or sending path.
+- Inputs: GeckoTerminal top pools for the token, CoinGecko reference price, and token info (holder concentration, mint and freeze authority) when a key is present.
+- Outputs: size as a share of the top pools' reserves and of their 24h volume; a constant-product impact estimate on the largest pool (Δp ≈ size ÷ (reserve/2 + size), labelled as an estimate); quote vs reference in bps (positive = worse for you); top pool vs reference; reference age; flags for stale reference (>5 min), stablecoin peg deviation, US market closed (tokenized equities), holder concentration and freeze authority.
+- The pool price is read from the token's own side of each pool (base or quote by mint). An unknown side gives `null`, never a guess. (A bug found in local review read the base price even when the token was the quote, as in USDC pools. Fixed and unit-tested.)
+- Limitations: reserves are not executable depth. GeckoTerminal can list pools with implausible reserves (for example large MONERO/SOL CLMM pools), which makes the impact estimate optimistic. The route quote is the binding price.
+- Unknown asset → 404; bad side or size → 400.
+
+### Credits
+Per run with a key: wallet ≈ 3 calls (simple price, wallet P&L, wallet trades); pre-trade ≈ 3 calls (token pools, simple price, token info). Keyless deployments make no Pro calls. Usage is not metered per feature; these figures are call counts from the code paths.

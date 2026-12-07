@@ -9,11 +9,12 @@ import { api } from "@/lib/api";
 import { Badge, EmptyState, ErrorNote, Panel } from "@/components/ui";
 import { RwaInstrumentIntel, useRwaIntel } from "@/components/RwaIntel";
 import { FindingCard } from "./FindingCard";
+import { LatestInsightCard, type LatestInsightData } from "./LatestInsight";
 import type { Finding } from "./types";
 
 type Tab = "overview" | "fundamentals" | "technicals" | "onchain" | "holders" | "derivatives" | "risk" | "venues" | "news";
 const LABEL: Record<Tab, string> = { overview: "Overview", fundamentals: "Fundamentals", technicals: "Technicals", onchain: "On-chain", holders: "Holders & smart money", derivatives: "Derivatives", risk: "Risk", venues: "Venues", news: "News" };
-interface TabData { asset: AssetRecord; category: "stablecoin" | "tokenized_equity" | "crypto"; tabs: Tab[]; tab: Tab; findings: Finding[]; generatedAt: string }
+interface TabData { asset: AssetRecord; category: "stablecoin" | "tokenized_equity" | "crypto"; tabs: Tab[]; tab: Tab; findings: Finding[]; latestInsight?: LatestInsightData; generatedAt: string }
 
 const CAT_LABEL = { stablecoin: "Stablecoin", tokenized_equity: "Tokenized equity", crypto: "Crypto" } as const;
 const NOTE: Partial<Record<Tab, string>> = {
@@ -54,6 +55,7 @@ export function AssetResearch({ asset, tabs, category }: { asset: AssetRecord; t
         </div>
       </nav>
       {NOTE[tab] && <p className="text-[11px] text-fg-3">{NOTE[tab]}</p>}
+      {tab === "overview" && <LatestInsightCard data={q.data?.data.latestInsight} loading={q.isLoading} onSeeAll={() => setTab("news")} />}
       {tab === "overview" && isRwa && (
         <Panel title="Issuer, controls, reference price and collateral">
           <div className="p-3 text-[12px]"><RwaInstrumentIntel intel={rwa.data?.data.assets.find((x) => x.assetId === asset.id)} loading={rwa.isLoading} /></div>

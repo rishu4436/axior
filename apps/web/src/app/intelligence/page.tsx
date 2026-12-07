@@ -27,6 +27,7 @@ export default function Page() {
           { name: "Hyperliquid funding history + carry backtest", status: "VERIFIED_PAPER", note: "Hourly settled funding from Hyperliquid's public info API; venue-specific annualization; no look-ahead backtest in Strategy Lab." },
           { name: "Market Radar", status: "READ_ONLY", note: "Configurable scanners (volume, price σ, liquidity, holders, flow, OI, funding divergence and regime, stablecoin peg, RWA token divergence, financing cost) against asset baselines; never claims manipulation or opportunity." },
           { name: "Narratives and context", status: "READ_ONLY", note: "Fear & Greed history, sector rotation, trending, on-chain categories, movers; asset news and attributed CoinGecko Insights in the research workspace." },
+          { name: "Wallet intelligence and pre-trade check", status: "READ_ONLY", note: "On request: wallet composition, concentration and exposure (Portfolio); optional pre-trade liquidity, impact and reference check under the order panel. Advisory only." },
           { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Optional by design. No model provider is configured, and every number comes from deterministic code." },
         ]}
       />

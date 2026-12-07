@@ -4,7 +4,7 @@ import type { CgEnvelope } from "@axior/coingecko";
 import {
   availabilityFromError, concentration, derivativesPositioning, dexLiquidity, fundamentals, hlCurrent, hlHistory, holderDeltas, holderGrowth, hyperliquidContexts, hyperliquidFundingHistory,
   HL_COIN, iso, parseTopHolders, parseTrades, poolActivity, rwaVenues, stablecoinPeg, supplyBreakdown, technicals, tokenSecurity, topTraders, tradeFlow, underlyingSummary, unavailable, venueTickers,
-  coingeckoInsights, newsFeed, type Finding, type Holder, type SourceRef, RESEARCH_TABS, categoryOf, tabsFor, type ResearchTab,
+  coingeckoInsights, latestInsight, type LatestInsight, newsFeed, type Finding, type Holder, type SourceRef, RESEARCH_TABS, categoryOf, tabsFor, type ResearchTab,
 } from "@axior/intelligence";
 import { readAccounts } from "@axior/solana/read";
 import { decodeMint } from "@axior/solana/token2022";
@@ -26,7 +26,7 @@ async function safe(kind: string, subject: string, title: string, method: string
 }
 const once = <T>(f: () => Promise<T>) => { let p: Promise<T> | null = null; return () => (p ??= f()); };
 
-export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: AssetRecord; category: ReturnType<typeof categoryOf>; tabs: Tab[]; tab: Tab; findings: Finding[]; generatedAt: string }> {
+export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: AssetRecord; category: ReturnType<typeof categoryOf>; tabs: Tab[]; tab: Tab; findings: Finding[]; latestInsight?: LatestInsight; generatedAt: string }> {
   const a = byId(assetId);
   if (!a) throw Object.assign(new Error(`Unknown asset ${assetId}`), { status: 404 });
   const tabs = tabsFor(a);
@@ -41,11 +41,15 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
   const wrappedNative = a.mint === WSOL_MINT;
   const naHolders = (kind: string, title: string) => Promise.resolve([unavailable(kind, s, title, "NOT_APPLICABLE", "holder data", "Native SOL is held in system accounts; wrapped-SOL token-account holders are not SOL holders, so holder metrics are not shown.")]);
   const out: Finding[] = [];
+  // Same request and cache key as the News tab (coin_id, per_page 10; 10-minute TTL), so Overview adds no polling.
+  const insightsOf = (id: string) => safe("context.insights", s, "CoinGecko Insights", "/insights", async () => { const e = await cgi.insights({ coin_id: id, per_page: 10 }, P1); return coingeckoInsights(s, e.data, cgSrc(e)); });
+  let insight: Finding | undefined;
   const add = async (p: Promise<Finding[]>) => { out.push(...(await p)); };
 
   switch (tab) {
     case "overview": {
       await Promise.all([
+        (cgId ? insightsOf(cgId) : Promise.resolve(noCg("context.insights", "CoinGecko Insights"))).then((r) => { insight = r[0]; }),
         cgId ? add(safe(cat === "stablecoin" ? "stablecoin.peg" : "fundamentals.snapshot", s, cat === "stablecoin" ? "Peg deviation" : "Market fundamentals", "/coins/{id}", async () => { const e = await cgi.coinFull(cgId, P1); return cat === "stablecoin" ? stablecoinPeg(s, e.data, cgSrc(e)) : fundamentals(s, e.data, cgSrc(e)); })) : Promise.resolve(out.push(...noCg("fundamentals.snapshot", "Market fundamentals"))),
         add(safe("liquidity.dex", s, "DEX liquidity", "token pools", async () => { const e = await pools(); return dexLiquidity(s, e.data, gt(e)); })),
         add(wrappedNative ? naHolders("holders.growth", "Holder count history") : safe("holders.growth", s, "Holder count history", "holders chart", async () => { const e = await cgi.holdersChart("solana", a.mint, 30, P1); return holderGrowth(s, e.data, gt(e)); })),
@@ -148,13 +152,13 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
     case "news": {
       if (!cgId) { out.push(...noCg("context.news", "News")); break; }
       await Promise.all([
-        add(safe("context.insights", s, "CoinGecko Insights", "/insights", async () => { const e = await cgi.insights({ coin_id: cgId, per_page: 10 }, P1); return coingeckoInsights(s, e.data, cgSrc(e)); })),
+        add(insightsOf(cgId)),
         add(safe("context.news", s, "News", "/news", async () => { const e = await cgi.news({ coin_id: cgId, per_page: 15 }, P1); return newsFeed(s, e.data, cgSrc(e)); })),
       ]);
       break;
     }
   }
-  return { asset: a, category: cat, tabs, tab, findings: out, generatedAt: new Date().toISOString() };
+  return { asset: a, category: cat, tabs, tab, findings: out, ...(tab === "overview" ? { latestInsight: latestInsight(insight) } : {}), generatedAt: new Date().toISOString() };
 }
 
 /** Compare with the previous AXIOR snapshot of the top-holder list, then store today's (one per UTC day, investigated assets only). */

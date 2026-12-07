@@ -9,6 +9,7 @@ import { changeClass, fmtPct, fmtUsd } from "@/lib/format";
 import { Panel, EmptyState, Badge } from "@/components/ui";
 import { LiveWalletTable } from "@/components/trade/BottomDrawer";
 import { TrueCostPanel } from "@/components/cost/TrueCostPanel";
+import { PortfolioIntel } from "@/components/intel/PortfolioIntel";
 
 function Kpi({ k, v, sub, tone }: { k: string; v: string; sub?: string; tone?: string }) {
   return (
@@ -84,6 +85,7 @@ export function PortfolioView() {
       <section aria-label="Connected wallet">
         <div className="mb-2 flex items-center gap-2"><h2 className="text-[13px] font-semibold">Connected wallet</h2><Badge tone="brand">Read-only · mainnet</Badge></div>
         <Panel><LiveWalletTable /></Panel>
+        <div className="mt-3"><PortfolioIntel /></div>
       </section>
       {demo.fills.length === 0 && <EmptyState title="No demo trades yet" body="Your demo performance appears here after your first fill." action={<Link className="text-brand-fg" href="/trade/sol">Place a demo trade</Link>} />}
     </div>
