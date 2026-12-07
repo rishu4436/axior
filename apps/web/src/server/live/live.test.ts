@@ -8,7 +8,7 @@ vi.mock("../context", () => ({ ctx: () => { throw new Error("ctx not available i
 
 const { issueTicket, verifyTicket, TicketError } = await import("./ticket");
 const { RateLimiter } = await import("./ratelimit");
-const { decideLive } = await import("./policy");
+const { decideLive, valuableDiffs } = await import("./policy");
 const { liveBroadcastMainnet, LiveRefused } = await import("./send");
 
 const SECRET = "s".repeat(40);
@@ -84,6 +84,16 @@ describe("guardrails", () => {
     expect(decideLive(on, { ...ok, notionalMicro: 100_000_001n }).reasons.join()).toMatch(/per-transaction limit/);
     expect(decideLive(on, { ...ok, notionalMicro: null }).reasons.join()).toMatch(/fails closed/);
     expect(decideLive(on, { ...ok, slippageBps: 301 }).reasons.join()).toMatch(/Slippage/);
+  });
+  it("only server-derived protocol receipt tokens are excluded from valuation; other tokens stay (and fail closed if unpriced)", () => {
+    const diffs = [
+      { account: "w", kind: "lamports" as const, before: "10", after: "5", delta: "-5" },
+      { account: "a", kind: "token" as const, mint: "USDC", before: "2", after: "0", delta: "-2" },
+      { account: "b", kind: "token" as const, mint: "jlUSDC", before: "0", after: "2", delta: "2" },
+      { account: "c", kind: "token" as const, mint: "OTHER", before: "0", after: "1", delta: "1" },
+    ];
+    expect(valuableDiffs(diffs, ["jlUSDC"]).map((d) => d.mint ?? "SOL")).toEqual(["SOL", "USDC", "OTHER"]);
+    expect(valuableDiffs(diffs).length).toBe(4);
   });
   it("rate limiter blocks after the limit within a window and resets after it", () => {
     const r = new RateLimiter(2, 1000);
