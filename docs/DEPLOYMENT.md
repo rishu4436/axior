@@ -35,13 +35,13 @@ AXIOR_BASE_URL=https://axior-app.vercel.app pnpm test:browser
 
 ## Rollback
 
-Current state (read-only inspection, 2026-12-05 ~14:10 IST, Asia/Calcutta):
+Current state (re-verified 2026-12-07 ~14:36 IST, Asia/Calcutta; production was not changed today):
 
-| | Deployment | Commit | Created (IST) |
+| | Deployment | Commit | Created (IST, Asia/Calcutta) |
 |---|---|---|---|
-| **Live production** | `dpl_9w58BwemUTNSkCgJm6wqdYR1ksV9` (`axior-8kxf6jm36-rishu4436s-projects.vercel.app`) | `4695b36` PR #10 merge (docs only on top of `9dc95fd`) | 2026-12-05 13:38 |
-| **Rollback point (last code change before it)** | `dpl_Fn4fHZEawbuP7gosifthHVBTGnHy` (`axior-6w4rl7s4d-rishu4436s-projects.vercel.app`) | `9dc95fd` Pyth Hermes RWA premium | 2026-12-05 12:52 |
-| Earlier known-good | `dpl_Dcva68Acy1t966fA7dxmzHFRsysu` (`axior-i654oxnu9-rishu4436s-projects.vercel.app`) | `a89c28d` Milestone 2 wrap-up | 2026-12-04 18:26 |
+| **Live production** | `dpl_GsTQizpY1qiFmpK76AWXLNjCvj6k` (`axior-pjgnypfn8-rishu4436s-projects.vercel.app`) | `00e3236` PR #16 merge (hotfix/logo-swoosh) | 2026-12-05 15:11 |
+| **Rollback point (previous production)** | `dpl_9w58BwemUTNSkCgJm6wqdYR1ksV9` (`axior-8kxf6jm36-rishu4436s-projects.vercel.app`) | `4695b36` PR #10 merge (docs only on top of `9dc95fd`) | 2026-12-05 13:38 |
+| Earlier known-good | `dpl_Fn4fHZEawbuP7gosifthHVBTGnHy` (`axior-6w4rl7s4d-rishu4436s-projects.vercel.app`) | `9dc95fd` Pyth Hermes RWA premium | 2026-12-05 12:52 |
 
 (The earlier rollback point recorded at the start of Milestone 2, `dpl_49FJ7Z3a…` at `57be7b3`, is superseded.) Every promotion
 run records the then-current production deployment in its run summary; that is always the rollback point for that release.
@@ -82,7 +82,7 @@ Policy: [RELEASE_POLICY.md](./RELEASE_POLICY.md). Summary: previews are automati
   build, `pnpm audit --prod --audit-level high`, `pnpm audit --dev --audit-level critical`), `secrets` (gitleaks over full
   history, no tracked `.env`), `e2e-preview` (Playwright against that PR's own preview). `main` is branch-protected on those three
   (force-pushes and deletions blocked; admin enforcement, required reviews and "up to date" strictness are off because this is a
-  single-owner repository).
+  single-owner repository). The same protection was applied to `next` on 2026-12-07 (see below).
 - Preview deployments serve every branch and PR. The CoinGecko key (and every other variable) is set on Production only, so
   previews run on the keyless CoinGecko tier; a cold preview can be slower on the long-tail and RWA pages. The key was **not**
   added to Preview or to GitHub secrets without owner approval.
@@ -110,14 +110,28 @@ Policy: [RELEASE_POLICY.md](./RELEASE_POLICY.md). Summary: previews are automati
 Verified read-only on 2026-12-05 against commit `4695b36`: `verify`=success, `secrets`=success, `e2e-preview`=skipped on the
 push and `success` on merged PR #10's head `b5746ee`, Vercel status `success` -> `dpl_9w58BwemUTNSkCgJm6wqdYR1ksV9`. The
 gate's `gh api` queries were run by hand against that commit and returned those values, and both workflows pass `actionlint`.
-The workflows themselves have **not** been run: they need the owner-approved setup below.
+The workflows themselves have **not** been run. Settings 1-4 below were applied on 2026-12-07; a `dry_run=true` dispatch
+was attempted the same day and could not start because `promote.yml` is not on `main` yet (details in that section).
 
-## Settings that need owner authorization
+## Settings (applied 2026-12-07)
 
-Nothing below has been applied. Current values (read-only, 2026-12-05): Vercel project `autoAssignCustomDomains: true`;
-GitHub environments: none; repository secrets: none; `next` unprotected; `main` protected with `verify`, `secrets`, `e2e-preview`.
+Owner authorized items 1-4. They were applied and then re-verified read-only on 2026-12-07, ~14:34-14:36 IST (Asia/Calcutta).
+Item 5 (preview environment variables) was not requested and was not applied. No secret values were printed or committed.
 
-Until 1-3 are applied the promote and rollback workflows cannot run, and a merge to `main` is a production release.
+### Before and after
+
+| Setting | Before (2026-12-05, still true at 2026-12-07 ~14:33 IST) | After (verified 2026-12-07 ~14:35 IST, Asia/Calcutta) |
+|---|---|---|
+| GitHub environment `production-promotion` | none (`total_count: 0`) | exists; required reviewer `rishu4436`; `prevent_self_review: false`; custom branch policy allows `main` only |
+| `VERCEL_TOKEN` | not set (no environments; no repository secrets) | environment secret on `production-promotion` only (name confirmed; value never printed). Not a repository secret. |
+| Vercel `autoAssignCustomDomains` | `true` | `false` |
+| Branch protection on `next` | unprotected | required checks `verify`, `secrets`, `e2e-preview` (`strict: false`); force-pushes and deletions blocked; admin enforcement and required reviews off |
+| Branch protection on `main` | required checks `verify`, `secrets`, `e2e-preview` | unchanged |
+| Preview env vars (item 5) | not set | not set |
+
+Until `promote.yml` lands on `main`, the promote and rollback workflows cannot be dispatched. With auto-assign off, a merge to `main` still creates a production *build*, but `axior-app.vercel.app` keeps serving the current deployment until someone promotes.
+
+Commands that were run (record only; already executed):
 
 **1. GitHub environment `production-promotion`** with the owner as required reviewer, limited to `main` (the approval click
 is the release authorization):
@@ -152,8 +166,23 @@ vercel api /v9/projects/prj_40JKHgKq79jRjNI4MubATaICAnlF --scope rishu4436s-proj
 
 Dashboard: Project `axior` -> Settings -> Environments -> Production -> "Auto-assign Custom Production Domains" off.
 Revert with the same command and `true`. Effect: merges to `main` still build, but `axior-app.vercel.app` keeps serving the
-previous deployment until `promote.yml` (or `vercel promote`) runs. After applying 1-3, do a `dry_run=true` run, then a real run
-of a harmless commit.
+previous deployment until `promote.yml` (or `vercel promote`) runs. ### Promote dry-run attempt (2026-12-07 ~14:35 IST, Asia/Calcutta)
+
+Attempted:
+
+```bash
+gh workflow run "Promote to production" --repo rishu4436/axior --ref main \
+  -f sha=00e323658387d2d6bf43988d2ebb379b13d7633b \
+  -f dry_run=true \
+  -f reason="Dry-run verification of promote gate after applying production-promotion settings (no real promotion)"
+```
+
+GitHub returned `could not find any workflows named Promote to production`. `.github/workflows/promote.yml` and
+`rollback.yml` are on `next` (merged in PR #12) and are **not** on `main` (`main` still has only `ci.yml` and
+`e2e-production.yml`). The workflow is written to run only from `refs/heads/main`, so it cannot start until a release PR
+puts those files on `main`. No job ran. Production was re-checked afterwards and is unchanged: deployment
+`dpl_GsTQizpY1qiFmpK76AWXLNjCvj6k` at commit `00e323658387d2d6bf43988d2ebb379b13d7633b`, `appEnv=production`,
+`broadcastEnabled=false`, `/api/v1/qa/submit` returns 404. No real promotion was attempted.
 
 **4. (Recommended) Branch protection on `next`**, same checks as `main`, no force-push:
 
