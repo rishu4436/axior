@@ -1,0 +1,81 @@
+{
+  "step": "06-jl-earn-withdraw-usdc",
+  "classification": "MAINNET_SETTLED",
+  "httpStatus": 200,
+  "error": null,
+  "signature": "oMGEYz1kiY7Fap8QnNiireXGnGD1vKC55AkxZANSVLxSN681NBxsUuvQESYo3c7QzZv3C1QaNCXbP2rtrteyfzG",
+  "solscan": "https://solscan.io/tx/oMGEYz1kiY7Fap8QnNiireXGnGD1vKC55AkxZANSVLxSN681NBxsUuvQESYo3c7QzZv3C1QaNCXbP2rtrteyfzG",
+  "slot": 478584418,
+  "blockTime": 1796645991,
+  "blockTimeIst": "7/12/2026, 17:49:51 IST",
+  "confirmation": {
+    "status": "finalized",
+    "slot": 478584418,
+    "err": null
+  },
+  "timeline": [
+    {
+      "stage": "SIGNED",
+      "at": 1796645991099,
+      "note": "signature verified over the inspected message"
+    },
+    {
+      "stage": "SUBMITTED",
+      "at": 1796645991099,
+      "note": "oMGEYz1kiY7Fap8QnNiireXGnGD1vKC55AkxZANSVLxSN681NBxsUuvQESYo3c7QzZv3C1QaNCXbP2rtrteyfzG"
+    },
+    {
+      "stage": "CONFIRMED",
+      "at": 1796645991778
+    },
+    {
+      "stage": "SETTLED",
+      "at": 1796645991795
+    }
+  ],
+  "prepared": {
+    "inspectionOk": true,
+    "simulationOk": true,
+    "policy": {
+      "canSign": true,
+      "reasons": []
+    },
+    "notionalUsd": "2.09",
+    "programs": [
+      "Associated Token Account",
+      "Jupiter Lend · Earn"
+    ],
+    "quote": null,
+    "description": "Withdraw 1999000 atomic USDC from Jupiter Lend Earn"
+  },
+  "receipt": {
+    "classification": "MAINNET_SETTLED",
+    "cluster": "mainnet-beta",
+    "signature": "oMGEYz1kiY7Fap8QnNiireXGnGD1vKC55AkxZANSVLxSN681NBxsUuvQESYo3c7QzZv3C1QaNCXbP2rtrteyfzG",
+    "slot": 478584418,
+    "blockTime": 1796645991,
+    "messageHash": "80444843cbed6d322752c3a120b845bc91cb2abf58a69b0824d1f7547c701c88",
+    "description": "Withdraw 1999000 atomic USDC from Jupiter Lend Earn",
+    "vaultId": null,
+    "nftId": null,
+    "wallet": "6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY",
+    "err": null,
+    "feeLamports": "5000",
+    "lamportsDelta": "-5000",
+    "tokenDeltas": [
+      {
+        "mint": "9BEcn9aPEmhSPbPQeFGjidRiEKki46fVQDyPpSQXPA2D",
+        "delta": "-1864054"
+      },
+      {
+        "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "delta": "1999000"
+      }
+    ],
+    "notionalUsd": "2.09",
+    "settledAt": 1796645991795
+  },
+  "recordedAt": "2026-12-07T12:19:52.070Z",
+  "wallet": "6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY",
+  "via": "https://axior-app.vercel.app"
+}

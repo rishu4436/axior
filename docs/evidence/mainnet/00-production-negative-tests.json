@@ -1,0 +1,60 @@
+{
+  "at": "2026-12-07T11:59:58.097Z",
+  "base": "https://axior-app.vercel.app",
+  "wallet": "6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY",
+  "tests": [
+    {
+      "name": "forged ticket",
+      "status": 422,
+      "j": {
+        "ok": false,
+        "error": {
+          "code": "REFUSED",
+          "message": "execution ticket signature is invalid"
+        },
+        "data": {
+          "timeline": [
+            {
+              "stage": "FAILED",
+              "at": 1796644799663,
+              "note": "execution ticket signature is invalid"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "valid ticket + signed tx with a non-allowlisted program",
+      "ticketIssued": true,
+      "nonAllowlistedProgram": "DHXaULESCdAJbhqsiX46RAzjL25dFecmmDJXX276UmTD",
+      "status": 422,
+      "j": {
+        "ok": false,
+        "error": {
+          "code": "REFUSED",
+          "message": "Signed transaction differs from the inspected transaction (message hash mismatch)"
+        },
+        "data": {
+          "timeline": [
+            {
+              "stage": "FAILED",
+              "at": 1796644801613,
+              "note": "Signed transaction differs from the inspected transaction (message hash mismatch)"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "mainnet prepared id without ticket",
+      "status": 410,
+      "j": {
+        "ok": false,
+        "error": {
+          "code": "EXPIRED",
+          "message": "Prepared transaction not found or expired; prepare again"
+        }
+      }
+    }
+  ]
+}
