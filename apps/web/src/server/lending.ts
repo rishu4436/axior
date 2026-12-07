@@ -9,8 +9,9 @@ import {
   inspectSemantics, simulateWithBalanceDiff, PROGRAMS, type BalanceDiff, type LookupTableState, type RawIx, type SemanticInspection,
 } from "@axior/solana";
 import { fetchJupiterLend, fetchKamino, JUP_LEND, KAMINO_MARKETS, validateOperate, type BorrowMarket, type EarnMarket } from "@axior/lending";
-import { targetRpc, putPrepared, PREPARED_TTL_MS, type ExecTarget } from "./execution";
+import { targetRpc, putPrepared, PREPARED_TTL_MS, GENERIC, type ExecTarget } from "./execution";
 import { evaluatePrepared, type QaPrepared } from "./qa/service";
+import { evaluateLive, type LivePrepared } from "./live/policy";
 
 /* ───────────── live markets (LIVE_DATA) ───────────── */
 export interface LendingSnapshot {
@@ -60,6 +61,7 @@ export interface PreparedLending {
   simulation: { ok: boolean; err: unknown; unitsConsumed: number | null; slot: number | null; diffs: BalanceDiff[]; logsTail: string[] };
   policy: { canSign: boolean; reasons: string[] };
   qa?: QaPrepared;
+  live?: LivePrepared;
   preparedAt: number;
   expiresAt: number;
 }
@@ -188,16 +190,26 @@ export async function prepareLending(req: { target: ExecTarget; wallet: string; 
   // Mainnet is simulate-only unless the restricted QA gate (default OFF, never on public production) is enabled and
   // evaluates this exact transaction as eligible. Evaluation only; nothing is reserved or signed here.
   let qa: QaPrepared | undefined;
+  let live: LivePrepared | undefined;
   if (req.target === "mainnet") {
     qa = await evaluatePrepared({ wallet: req.wallet, diffs: sim.diffs, simulatedOk: inspection.ok && sim.ok });
-    if (!qa.eligible) reasons.push(qa.enabled ? `Mainnet QA gate: ${qa.reasons.join("; ")}` : "Mainnet signing and broadcast are disabled in this build (security release gate). Use the local fork target to execute.");
+    if (qa.enabled) {
+      if (!qa.eligible) reasons.push(`Mainnet QA gate: ${qa.reasons.join("; ")}`);
+    } else {
+      live = await evaluateLive({
+        diffs: sim.diffs, inspectionOk: inspection.ok, simulationOk: sim.ok, ttlMs: PREPARED_TTL_MS,
+        ticket: { kind: "lending", wallet: req.wallet, messageHash: inspection.messageHash, lending: { description: built.description, nftId: built.nftId, vaultId: req.action.kind === "borrow-operate" ? req.action.vaultId : null } },
+      });
+      // When off: "Mainnet signing and broadcast are disabled" (MAINNET_BROADCAST_ENABLED is the kill switch).
+      reasons.push(...live.reasons.filter((r) => !GENERIC.has(r)));
+    }
   }
   const now = Date.now();
   const p: PreparedLending = {
     id: randomUUID(), kind: "lending", target: req.target, wallet: req.wallet, action: req.action, description: built.description, nftId: built.nftId, watchedMints: built.mints,
     unsignedTx, messageHash: inspection.messageHash, inspection,
     simulation: { ok: sim.ok, err: sim.err, unitsConsumed: sim.unitsConsumed, slot: sim.slot, diffs: sim.diffs.filter((d) => d.before !== "0" || d.after !== "0" || d.kind === "lamports"), logsTail: sim.logs.slice(-8) },
-    policy: { canSign: reasons.length === 0, reasons }, qa, preparedAt: now, expiresAt: now + PREPARED_TTL_MS,
+    policy: { canSign: reasons.length === 0, reasons }, qa, live, preparedAt: now, expiresAt: now + PREPARED_TTL_MS,
   };
   putPrepared(p);
   return p;

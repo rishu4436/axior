@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { loadServerEnv, publicFlags, resolveCoinGecko } from "./env";
 
+const publicFlagsOf = (src: Record<string, string>) => publicFlags(loadServerEnv(src));
+
 describe("env validation", () => {
   it("defaults to demo mode, keyless CoinGecko and disabled broadcasting", () => {
     const env = loadServerEnv({});
@@ -9,7 +11,9 @@ describe("env validation", () => {
     expect(resolveCoinGecko(env)).toMatchObject({ plan: "keyless", baseUrl: "https://api.coingecko.com/api/v3" });
   });
   it("refuses to boot with broadcasting or autonomous execution enabled", () => {
-    expect(() => loadServerEnv({ MAINNET_BROADCAST_ENABLED: "true" })).toThrow(/not permitted/);
+    // MAINNET_BROADCAST_ENABLED is now the public kill switch (user-signed only); without a ticket secret it stays off.
+    expect(publicFlagsOf({ MAINNET_BROADCAST_ENABLED: "true" }).broadcastEnabled).toBe(false);
+    expect(publicFlagsOf({ MAINNET_BROADCAST_ENABLED: "true", EXECUTION_TICKET_SECRET: "x".repeat(32) }).broadcastEnabled).toBe(true);
     expect(() => loadServerEnv({ AUTONOMOUS_EXECUTION_ENABLED: "true" })).toThrow(/not permitted/);
   });
   it("demo key uses api.coingecko.com with the demo header", () => {

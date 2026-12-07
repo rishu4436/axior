@@ -10,6 +10,7 @@ import { shortAddr } from "@/lib/format";
 import { useApp, type LendingReceipt } from "@/store/app";
 import { Badge, Segmented } from "@/components/ui";
 import { QaMainnet, type QaPreparedInfo } from "@/components/trade/QaMainnet";
+import { feeEstimateLamports, solscanTx, type LiveInfo } from "@/components/trade/LiveExecution";
 
 type Target = "mainnet" | "fork";
 export type LendingActionReq =
@@ -21,6 +22,7 @@ interface Prepared {
   simulation: { ok: boolean; err: unknown; unitsConsumed: number | null; diffs: { account: string; kind: string; mint?: string; delta: string }[]; logsTail: string[] };
   policy: { canSign: boolean; reasons: string[] };
   qa?: QaPreparedInfo;
+  live?: LiveInfo;
 }
 interface SubmitResult { signature: string; timeline: { stage: string; at: number; note?: string }[]; confirmation: { status: string }; receipt: (Omit<LendingReceipt, "wallet"> & { err: unknown }) | null }
 
@@ -32,8 +34,9 @@ const Row = ({ k, v }: { k: React.ReactNode; v: React.ReactNode }) => <div class
 export function LendingExecution({ action, ready, tokens }: { action: LendingActionReq | null; ready: boolean; tokens: Record<string, { symbol: string; decimals: number | null }> }) {
   const { publicKey, connected, signTransaction, wallet } = useWallet();
   const addLendingReceipt = useApp((s) => s.addLendingReceipt);
-  const targets = useQuery({ queryKey: ["exec-targets"], queryFn: () => api<{ fork: { available: boolean } }>("/api/v1/execution/targets"), staleTime: 30_000 });
+  const targets = useQuery({ queryKey: ["exec-targets"], queryFn: () => api<{ fork: { available: boolean }; mainnet: { sign: boolean; maxTxUsd?: string } }>("/api/v1/execution/targets"), staleTime: 30_000 });
   const forkOk = targets.data?.data.fork.available ?? false;
+  const liveOn = targets.data?.data.mainnet?.sign ?? false;
   const [target, setTarget] = useState<Target>("mainnet");
   const [authorized, setAuthorized] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
@@ -54,7 +57,7 @@ export function LendingExecution({ action, ready, tokens }: { action: LendingAct
         setSignError((e as Error).message || "Signature request rejected");
         throw e;
       }
-      return api<SubmitResult>("/api/v1/execution/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: p.id, signedTx: bytesToB64(signed.serialize()) }) });
+      return api<SubmitResult>("/api/v1/execution/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(p.target === "mainnet" ? { ticket: p.live?.ticket, signedTx: bytesToB64(signed.serialize()) } : { id: p.id, signedTx: bytesToB64(signed.serialize()) }) });
     },
     onSuccess: (r) => { const rc = r.data.receipt; if (rc && !rc.err && publicKey) addLendingReceipt({ ...rc, wallet: publicKey.toBase58() }); },
   });
@@ -73,8 +76,9 @@ export function LendingExecution({ action, ready, tokens }: { action: LendingAct
     <div className="space-y-2.5" data-testid="lending-execution">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] text-fg-3">Execution target</span>
-        <Segmented label="Execution target" value={target} onChange={setTarget} options={[{ value: "mainnet", label: "Mainnet · simulate" }, ...(forkOk ? [{ value: "fork" as const, label: "Local fork" }] : [])]} />
+        <Segmented label="Execution target" value={target} onChange={setTarget} options={[{ value: "mainnet", label: liveOn ? "Mainnet · live" : "Mainnet · simulate" }, ...(forkOk ? [{ value: "fork" as const, label: "Local fork" }] : [])]} />
       </div>
+      {target === "mainnet" && liveOn && <p className="rounded-md bg-warn-soft p-2 text-[11px] text-warn" data-testid="lending-live-warning">Real funds on Solana mainnet (Jupiter Lend). You sign in your own wallet; AXIOR never holds keys. Inspected and simulated before signing; limited to ${targets.data?.data.mainnet?.maxTxUsd ?? "100"} per transaction. Borrowing can be liquidated if collateral value falls.</p>}
       {target === "fork" && <p className="rounded-md bg-warn-soft p-2 text-[11px] text-warn">Local Surfpool fork of mainnet-beta. Results are labelled FORK and never count as mainnet settlement.</p>}
       <button disabled={!ready || !action || prep.isPending} onClick={() => prep.mutate()} className="h-9 w-full rounded-md bg-brand text-[12px] font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40" data-testid="lending-prepare">
         {prep.isPending ? "Preparing, inspecting & simulating…" : target === "fork" ? "Prepare & simulate on local fork" : "Prepare & simulate on mainnet"}
@@ -97,28 +101,29 @@ export function LendingExecution({ action, ready, tokens }: { action: LendingAct
         </div>
       )}
       {p && !p.policy.canSign && <div className="space-y-1 rounded-md bg-warn-soft p-2.5 text-[12px] text-warn">{p.policy.reasons.map((x) => <p key={x} className="flex gap-1.5"><AlertTriangle size={13} className="mt-0.5 shrink-0" />{x}</p>)}</div>}
-      {p && p.policy.canSign && p.target === "fork" && !r && (
+      {p && p.policy.canSign && (p.target === "fork" || !!p.live?.ticket) && !r && (
         <div className="space-y-2 rounded-md border border-brand/40 p-2.5">
-          <label className="flex items-start gap-2 text-[12px] text-fg-2"><input type="checkbox" className="mt-0.5" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} data-testid="lending-authorize" /><span>I reviewed this operation ({p.description}); signer {shortAddr(p.wallet)} only.</span></label>
+          <label className="flex items-start gap-2 text-[12px] text-fg-2"><input type="checkbox" className="mt-0.5" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} data-testid="lending-authorize" /><span>I reviewed this operation ({p.description}); network fee ≈ {Dec.fromAtomic(feeEstimateLamports(p.inspection), 9).toString(9)} SOL; signer {shortAddr(p.wallet)} only.{p.target === "mainnet" ? ` Value ≈ $${p.live?.notionalUsd ?? "?"} (limit $${p.live?.maxTxUsd ?? "?"}). This uses real funds on mainnet.` : ""}</span></label>
           <button disabled={!authorized || submit.isPending || expired} onClick={() => submit.mutate()} className="h-9 w-full rounded-md bg-brand text-[12px] font-semibold text-white hover:brightness-110 disabled:opacity-40" data-testid="lending-sign">
-            {submit.isPending ? "Waiting for wallet / confirming on fork…" : expired ? "Prepared transaction expired: prepare again" : `Sign with ${wallet?.adapter.name ?? "wallet"} & execute on fork`}
+            {submit.isPending ? (p.target === "mainnet" ? "Waiting for wallet / confirming on mainnet…" : "Waiting for wallet / confirming on fork…") : expired ? "Prepared transaction expired: prepare again" : p.target === "mainnet" ? `Sign with ${wallet?.adapter.name ?? "wallet"} & submit to mainnet` : `Sign with ${wallet?.adapter.name ?? "wallet"} & execute on fork`}
           </button>
         </div>
       )}
       {submit.error && <p className="text-[12px] text-neg">{signError ?? (submit.error as ApiError).message}</p>}
       {r?.receipt && (
         <div className="space-y-0.5 rounded-md border border-pos/40 p-2.5 text-[12px]" data-testid="lending-receipt">
-          <div className="mb-1 flex items-center gap-1.5 font-medium"><CheckCircle2 size={14} className="text-pos" />Receipt <Badge tone="warn">FORK · local Surfpool</Badge></div>
-          <Row k="Signature" v={<span title={r.receipt.signature} data-testid="lending-receipt-signature">{r.receipt.signature.slice(0, 12)}…</span>} />
+          <div className="mb-1 flex items-center gap-1.5 font-medium"><CheckCircle2 size={14} className="text-pos" />Receipt {r.receipt.classification === "MAINNET_SETTLED" ? <Badge tone="pos">MAINNET · settled</Badge> : r.receipt.classification === "FORK" ? <Badge tone="warn">FORK · local Surfpool</Badge> : <Badge tone="neg">{String(r.receipt.classification)}</Badge>}</div>
+          <Row k="Signature" v={r.receipt.classification === "MAINNET_SETTLED" ? <a href={solscanTx(r.receipt.signature)} target="_blank" rel="noreferrer" className="underline" title={r.receipt.signature} data-testid="lending-receipt-signature">{r.receipt.signature.slice(0, 12)}… ↗</a> : <span title={r.receipt.signature} data-testid="lending-receipt-signature">{r.receipt.signature.slice(0, 12)}…</span>} />
           <Row k="Slot" v={r.receipt.slot.toLocaleString()} />
           {r.receipt.nftId != null && <Row k="Position" v={`#${r.receipt.nftId}`} />}
           {r.receipt.tokenDeltas.map((d) => <Row key={d.mint} k={`${tokens[d.mint]?.symbol ?? shortAddr(d.mint)} change`} v={fmt(d.mint, d.delta)} />)}
           <Row k="Network fee" v={`${r.receipt.feeLamports} lamports`} />
-          <p className="pt-1 text-[10px] text-fg-3">From the confirmed transaction&apos;s pre/post token balances on the local fork. Not a mainnet settlement.</p>
+          <p className="pt-1 text-[10px] text-fg-3">{r.receipt.classification === "MAINNET_SETTLED" ? "From the confirmed mainnet transaction's pre/post token balances." : "From the confirmed transaction's pre/post token balances on the local fork. Not a mainnet settlement."}</p>
         </div>
       )}
       {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
-      {target === "mainnet" && !p?.qa?.enabled && <button disabled className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3"><Lock size={13} /> Mainnet signing & broadcast disabled in this build</button>}
+      {r && !r.receipt && <p className="rounded-md bg-warn-soft p-2 text-[12px] text-warn">Submitted <a className="underline" href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{r.signature.slice(0, 12)}…</a>: status {r.confirmation.status}. Check the explorer before trying again.</p>}
+      {target === "mainnet" && !p?.qa?.enabled && !liveOn && <button disabled className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3"><Lock size={13} /> Mainnet signing & broadcast disabled in this build</button>}
     </div>
   );
 }
