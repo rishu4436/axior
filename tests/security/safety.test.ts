@@ -29,9 +29,10 @@ describe("execution safety gates", () => {
     const forbidden = [/\bsendRawTransaction\b/, /\bsignAllTransactions\s*\(/, /swap\/v2\/execute['"`]/, /\bKeypair\.from/, /\bKeypair\.generate/];
     const hits = SOURCES.flatMap((f) => forbidden.filter((re) => re.test(readFileSync(f, "utf8"))).map((re) => `${f}: ${re}`));
     expect(hits).toEqual([]);
-    // The sendTransaction RPC method may appear ONLY in the fork module.
-    const send = SOURCES.filter((f) => /["']sendTransaction["']|\bsendTransaction\s*\(/.test(readFileSync(f, "utf8")));
-    expect(send).toEqual(["packages/solana/src/fork.ts"]);
+    // The sendTransaction RPC method may appear ONLY in the fork module and in the restricted-QA broadcaster
+    // (apps/web/src/server/qa/send.ts: default OFF, refuses without a gate-issued single-use authorization; see tests/security/qa-isolation.test.ts).
+    const send = SOURCES.filter((f) => /["']sendTransaction["']|\bsendTransaction\s*\(/.test(readFileSync(f, "utf8"))).sort();
+    expect(send).toEqual(["apps/web/src/server/qa/send.ts", "packages/solana/src/fork.ts"]);
     // Wallet signature requests may appear ONLY in the two execution panels (submit is server-gated to the fork).
     const sign = SOURCES.filter((f) => /\bsignTransaction\s*\(/.test(readFileSync(f, "utf8"))).sort();
     expect(sign).toEqual(["apps/web/src/components/lending/LendingExecution.tsx", "apps/web/src/components/trade/LiveExecution.tsx"]);

@@ -20,7 +20,8 @@
     "registry:verify": "tsx scripts/verify-registry.ts",
     "brand:build": "node scripts/brand/build-brand.mjs",
     "db:generate": "pnpm --filter @axior/database generate",
-    "db:migrate": "pnpm --filter @axior/database migrate"
+    "db:migrate": "pnpm --filter @axior/database migrate",
+    "qa:ledger": "tsx scripts/qa-ledger.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
