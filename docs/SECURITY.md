@@ -76,6 +76,7 @@ Not done, and the owner chose the public rollout knowing this (2026-12-07):
 
 - `pnpm audit --prod --audit-level high` (CI gate): passes. Remaining: moderate advisories in transitive dependencies, plus one high that is explicitly ignored with a recorded rationale (below).
   - `toml` (via `@jup-ag/lend` → `@anchor-lang/core`, GHSA-9qmh/-h895 and others): fixed by a pnpm override to `toml@^5.0.1` (CJS `parse` API unchanged; the SDK loads and the lending tests pass).
+  - `rpc-websockets` (via `@solana/web3.js`): pinned to `9.3.8` with a pnpm override. `9.3.9` is CommonJS but requires the ESM-only `uuid@14`, so the Jupiter Lend borrow SDK failed to load on Vercel (`ERR_REQUIRE_ESM`). `9.3.8` uses `uuid@^11`, which ships CJS.
   - `vitest`/`tinypool` (dev only, critical prototype-pollution → RCE gadgets): fixed by upgrading to `vitest@^4.1.12`.
   - `bigint-buffer@1.1.5` (GHSA-3gc7-fjrx-p6mg, buffer overflow in the native `toBigIntLE`): no patched version exists. Reached only through `@solana/spl-token` → `@solana/buffer-layout-utils` inside the server-side `@jup-ag/lend` SDK, which decodes fixed-size account layouts returned by RPC. The native binding is not built in this install (the package logs "Failed to load bindings, pure JS will be used"), so the vulnerable native path is not executed. Ignored via `pnpm.auditConfig.ignoreGhsas` in `package.json`; revisit when `@solana/spl-token` drops the dependency.
 - Milestone 2 additions, all checked by tests in `tests/security/safety.test.ts`:
