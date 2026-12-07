@@ -123,7 +123,7 @@ export function LendingExecution({ action, ready, tokens }: { action: LendingAct
       )}
       {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
       {r && !r.receipt && <p className="rounded-md bg-warn-soft p-2 text-[12px] text-warn">Submitted <a className="underline" href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{r.signature.slice(0, 12)}…</a>: status {r.confirmation.status}. Check the explorer before trying again.</p>}
-      {target === "mainnet" && !p?.qa?.enabled && !liveOn && <button disabled className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3"><Lock size={13} /> Mainnet signing & broadcast disabled in this build</button>}
+      {target === "mainnet" && !p?.qa?.enabled && !liveOn && <button disabled className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3"><Lock size={13} /> Mainnet signing & broadcast are switched off on this server</button>}
     </div>
   );
 }

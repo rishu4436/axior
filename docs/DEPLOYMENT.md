@@ -61,6 +61,29 @@ vercel promote  axior-6w4rl7s4d-rishu4436s-projects.vercel.app --scope rishu4436
 or run the **Rollback production** GitHub workflow with the deployment id. After a rollback Vercel stops auto-assigning new
 production deployments until one is promoted again.
 
+## Live mainnet execution (kill switch and rollback)
+
+Public, user-signed mainnet execution was enabled on 2026-12-07 (owner decision). Production env vars (Vercel, Production scope):
+
+| Variable | Value | Notes |
+|---|---|---|
+| `MAINNET_BROADCAST_ENABLED` | `true` | **Kill switch.** Anything other than `true` refuses every mainnet submit and issues no tickets |
+| `EXECUTION_TICKET_SECRET` | random 48 bytes (Secret) | HMAC key for execution tickets. Without it (or shorter than 32 chars) broadcast stays off. Rotating it invalidates in-flight tickets only |
+| `LIVE_MAX_TX_USD` | unset, so the default `100` applies | per-transaction USD ceiling (hard max 10000) |
+| `LIVE_MAX_SLIPPAGE_BPS` | unset, so the default `300` applies | hard max 500 |
+| `LIVE_SUBMIT_PER_MIN` | unset, so the default `6` applies | per IP and per wallet, per instance |
+
+**Turn it off (fastest, about 1 minute):**
+
+```bash
+vercel env rm MAINNET_BROADCAST_ENABLED production --scope rishu4436s-projects -y
+printf 'false' | vercel env add MAINNET_BROADCAST_ENABLED production --scope rishu4436s-projects
+vercel redeploy https://axior-app.vercel.app --scope rishu4436s-projects   # then: vercel promote <new deployment> (auto-assign is off)
+```
+
+Or promote the previous deployment (`vercel promote <deployment> --scope rishu4436s-projects`). Either way, verify
+`curl -s https://axior-app.vercel.app/api/v1/health | jq .data.flags.broadcastEnabled` prints `false`.
+
 ## Build-version indicator
 
 Every build inlines its commit from Vercel's system env (`VERCEL_GIT_COMMIT_SHA`, falling back to local `git rev-parse HEAD`). It is shown publicly:

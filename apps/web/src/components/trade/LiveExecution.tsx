@@ -212,8 +212,8 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
       {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
       {r && !r.receipt && <p className="rounded-md bg-warn-soft p-2 text-[12px] text-warn" data-testid="execution-unknown">Submitted {r.signature ? <a className="underline" href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{r.signature.slice(0, 12)}…</a> : null}: status {r.confirmation.status}. Check the explorer before trying again; do not resubmit blindly.</p>}
       {target === "mainnet" && !p?.qa?.enabled && !liveOn && (
-        <button disabled className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3" title="Mainnet broadcast is disabled in this build">
-          <Lock size={13} /> Mainnet signing & broadcast disabled in this build
+        <button disabled className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3" title="MAINNET_BROADCAST_ENABLED is off on this server">
+          <Lock size={13} /> Mainnet signing & broadcast are switched off on this server
         </button>
       )}
     </div>
