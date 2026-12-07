@@ -99,7 +99,7 @@ async function buildEarn(a: Extract<LendingAction, { kind: "earn-deposit" | "ear
     data: Buffer.from([1]).toString("base64"),
   };
   const sym = market.asset.symbol;
-  return { instructions: [ata, ...j.instructions], alts: j.addressLookupTableAddresses ?? [], nftId: null, mints: [a.asset, share], description: `${a.kind === "earn-deposit" ? "Supply" : "Withdraw"} ${a.amount} atomic ${sym} ${a.kind === "earn-deposit" ? "to" : "from"} Jupiter Lend Earn` };
+  return { instructions: [ata, ...j.instructions], alts: j.addressLookupTableAddresses ?? [], nftId: null, mints: [a.asset, share], receiptMints: [share], description: `${a.kind === "earn-deposit" ? "Supply" : "Withdraw"} ${a.amount} atomic ${sym} ${a.kind === "earn-deposit" ? "to" : "from"} Jupiter Lend Earn` };
 }
 
 /**
@@ -124,7 +124,7 @@ async function buildBorrow(a: Extract<LendingAction, { kind: "borrow-operate" }>
   else if (colAmount !== "0") parts.push(`${colAmount.startsWith("-") ? "withdraw" : "deposit"} ${colAmount.replace("-", "")} atomic ${vault.collateral.symbol}`);
   if (a.debtMax) parts.push(`repay all ${vault.debt.symbol}`);
   else if (debtAmount !== "0") parts.push(`${debtAmount.startsWith("-") ? "repay" : "borrow"} ${debtAmount.replace("-", "")} atomic ${vault.debt.symbol}`);
-  return { instructions: r.ixs.map(toRaw), alts: r.addressLookupTableAddresses.map((x) => x.toBase58()), nftId: r.nftId, mints: [vault.collateral.mint, vault.debt.mint], description: `Jupiter Lend vault ${a.vaultId} (${vault.collateral.symbol}→${vault.debt.symbol}) position ${a.positionId === 0 ? "new" : `#${a.positionId}`}: ${parts.join(", ")}` };
+  return { instructions: r.ixs.map(toRaw), alts: r.addressLookupTableAddresses.map((x) => x.toBase58()), nftId: r.nftId, mints: [vault.collateral.mint, vault.debt.mint], receiptMints: [] as string[], description: `Jupiter Lend vault ${a.vaultId} (${vault.collateral.symbol}→${vault.debt.symbol}) position ${a.positionId === 0 ? "new" : `#${a.positionId}`}: ${parts.join(", ")}` };
 }
 
 /**
@@ -197,7 +197,7 @@ export async function prepareLending(req: { target: ExecTarget; wallet: string; 
       if (!qa.eligible) reasons.push(`Mainnet QA gate: ${qa.reasons.join("; ")}`);
     } else {
       live = await evaluateLive({
-        diffs: sim.diffs, inspectionOk: inspection.ok, simulationOk: sim.ok, ttlMs: PREPARED_TTL_MS,
+        diffs: sim.diffs, receiptMints: built.receiptMints, inspectionOk: inspection.ok, simulationOk: sim.ok, ttlMs: PREPARED_TTL_MS,
         ticket: { kind: "lending", wallet: req.wallet, messageHash: inspection.messageHash, lending: { description: built.description, nftId: built.nftId, vaultId: req.action.kind === "borrow-operate" ? req.action.vaultId : null } },
       });
       // When off: "Mainnet signing and broadcast are disabled" (MAINNET_BROADCAST_ENABLED is the kill switch).

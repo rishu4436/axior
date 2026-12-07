@@ -44,10 +44,20 @@ export function decideLive(cfg: LiveConfig, x: { inspectionOk: boolean; simulati
   return { eligible: reasons.length === 0, reasons };
 }
 
-export async function evaluateLive(p: { diffs: BalanceDiff[]; inspectionOk: boolean; simulationOk: boolean; slippageBps?: number; ticket: Omit<TicketBody, "v" | "notionalUsd" | "exp">; ttlMs: number }): Promise<LivePrepared> {
+/**
+ * Drop balance changes in protocol receipt tokens (e.g. Jupiter Lend jlUSDC share tokens) from valuation. They have no
+ * independent price, and the underlying-asset leg of the same transaction (priced) sizes the operation. Only mints the
+ * server itself derived from the protocol market are ever passed here; any other unpriced token still fails closed.
+ */
+export function valuableDiffs(diffs: BalanceDiff[], receiptMints: string[] = []): BalanceDiff[] {
+  const skip = new Set(receiptMints);
+  return diffs.filter((d) => !(d.kind === "token" && d.mint && skip.has(d.mint)));
+}
+
+export async function evaluateLive(p: { diffs: BalanceDiff[]; receiptMints?: string[]; inspectionOk: boolean; simulationOk: boolean; slippageBps?: number; ticket: Omit<TicketBody, "v" | "notionalUsd" | "exp">; ttlMs: number }): Promise<LivePrepared> {
   const cfg = liveConfig();
   if (!cfg.enabled) return { enabled: false, eligible: false, notionalUsd: null, maxTxUsd: cfg.maxTxUsd, reasons: [cfg.reason] };
-  const micro = p.simulationOk ? await valueDiffs(p.diffs) : null;
+  const micro = p.simulationOk ? await valueDiffs(valuableDiffs(p.diffs, p.receiptMints)) : null;
   const d = decideLive(cfg, { inspectionOk: p.inspectionOk, simulationOk: p.simulationOk, notionalMicro: micro, slippageBps: p.slippageBps });
   const out: LivePrepared = { enabled: true, eligible: d.eligible, notionalUsd: micro === null ? null : fmtUsd(micro), maxTxUsd: cfg.maxTxUsd, reasons: d.reasons };
   if (d.eligible && micro !== null) {
