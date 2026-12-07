@@ -28,7 +28,7 @@ export default function Page() {
           { name: "Market Radar", status: "READ_ONLY", note: "Configurable scanners (volume, price σ, liquidity, holders, flow, OI, funding divergence and regime, stablecoin peg, RWA token divergence, financing cost) against asset baselines; never claims manipulation or opportunity." },
           { name: "Narratives and context", status: "READ_ONLY", note: "Fear & Greed history, sector rotation, trending, on-chain categories, movers; asset news and attributed CoinGecko Insights in the research workspace." },
           { name: "Wallet intelligence and pre-trade check", status: "READ_ONLY", note: "On request: wallet composition, concentration and exposure (Portfolio); optional pre-trade liquidity, impact and reference check under the order panel. Advisory only." },
-          { name: "AI explanations", status: "NOT_IMPLEMENTED", note: "Optional by design. No model provider is configured, and every number comes from deterministic code." },
+          { name: "AI explanations", status: "IMPLEMENTED_UNVERIFIED", note: "Optional and off by default. Add your own OpenAI-compatible key in Settings. Answers cite findings, and any answer containing a number AXIOR did not compute is withheld. No server provider is configured." },
         ]}
       />
     </div>

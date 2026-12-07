@@ -196,3 +196,14 @@ Both features run **only on request** (one button press). Neither runs on page l
 
 ### Credits
 Per run with a key: wallet ≈ 3 calls (simple price, wallet P&L, wallet trades); pre-trade ≈ 3 calls (token pools, simple price, token info). Keyless deployments make no Pro calls. Usage is not metered per feature; these figures are call counts from the code paths.
+
+## Phase 5: optional AI explanations
+
+AI is **off by default**, and nothing in AXIOR depends on it. With no provider configured, `/api/v1/intelligence/explain` returns `NOT_CONFIGURED` without making any data or model calls.
+
+- **Providers.** A server provider can be set with `AI_PROVIDER=openai-compatible`, `AI_BASE_URL`, `AI_API_KEY` and `AI_MODEL` (server-only; none is configured). Users can also bring their own key in Settings → AI explanations. The key is stored in that browser's local storage only and sent in `x-axior-ai-*` headers to AXIOR's same-origin endpoint, which uses it for that one request. It is never stored, logged or returned. User endpoints are restricted to an HTTPS allow-list of OpenAI-compatible hosts (OpenAI, OpenRouter, Groq, xAI, Mistral, Together, DeepSeek, Google), so there is no SSRF.
+- **Grounding.** The server recomputes the tab's findings itself and never accepts findings from the client. Only AVAILABLE, PARTIAL or STALE findings are sent, as compact JSON (title, metrics, caveats, sources). Temperature is 0, with a 400-token cap.
+- **Verification (`verifyAnswer`).** Every number in the answer must match a number in the findings (2 % or ±0.05 tolerance for rounding; small counting integers ≤10 are allowed). At least one citation is required, and every citation must be a supplied finding id. Otherwise the answer is **withheld** (`WITHHELD`) and the ungrounded values are listed. The model is told not to give advice, predictions or price targets.
+- **Statuses:** ANSWERED, WITHHELD, NOT_CONFIGURED, INVALID_CONFIG, PROVIDER_ERROR, NO_FINDINGS. Provider errors report only the HTTP status, never the body or the key.
+- **Abuse limits:** a same-origin check (403 otherwise), 10 requests per minute per IP per instance, and questions of at most 500 characters.
+- **Verification status:** IMPLEMENTED_UNVERIFIED. It is unit-tested with a mocked provider (`ai.test.ts`), and browser-tested for the not-configured path and key storage (`tests/browser/ai.spec.ts`). No live model call has been made, because no provider key is available and paid AI is not mandatory.
