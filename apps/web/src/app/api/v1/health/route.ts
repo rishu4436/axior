@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { assertMainnet } from "@axior/solana";
+import { resolveLive } from "@axior/config";
 import { ctx } from "@/server/context";
 
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export async function GET() {
         flags: c.flags,
         coingecko: { ...cg, plan: c.flags.coingeckoPlan, restricted: c.cg.client.usage().restrictedEndpoints },
         solanaRpc: { cluster: "mainnet-beta", publicEndpoint: c.rpcIsPublic, ...rpcCheck },
-        broadcast: { enabled: false, reason: "Live broadcasting has not passed the security release gate (MAINNET_BROADCAST_ENABLED is forced false)." },
+        broadcast: (() => { const l = resolveLive(c.env); return { enabled: l.enabled, reason: l.reason, userSignedOnly: true, maxTxUsd: l.maxTxUsd, maxSlippageBps: l.maxSlippageBps }; })(),
         checkedAt: Date.now(),
       },
     },

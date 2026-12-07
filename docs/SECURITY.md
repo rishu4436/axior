@@ -2,13 +2,43 @@
 
 ## Hard guarantees in this build
 
-1. **No signing, no broadcast.** There is no code path that signs or sends a transaction. `/api/v1/transactions/send` is a constant 403. `loadServerEnv` throws at boot if `MAINNET_BROADCAST_ENABLED` or `AUTONOMOUS_EXECUTION_ENABLED` is true. A security test greps all source for `sendTransaction`, `sendRawTransaction`, `signTransaction`, `signAllTransactions`, `Keypair.from` and the Jupiter `/execute` path.
+1. **The server never signs; broadcast is user-signed only and switchable.** AXIOR holds no keys. Since 2026-12-07 (owner decision: public rollout) the only mainnet broadcast path for users is `apps/web/src/server/live/send.ts`, reached from `POST /api/v1/execution/submit` with an execution ticket. It is gated by `MAINNET_BROADCAST_ENABLED` (the kill switch) and needs `EXECUTION_TICKET_SECRET`; without either it refuses everything. `/api/v1/transactions/send` is still a constant 403. `loadServerEnv` still throws if `AUTONOMOUS_EXECUTION_ENABLED` is true, and if public broadcast is combined with `QA_MODE`. A security test pins `sendTransaction` to `fork.ts`, `qa/send.ts` and `live/send.ts`, and greps all app source for `sendRawTransaction`, `signAllTransactions`, `Keypair.from`, `Keypair.generate` and the Jupiter `/execute` path.
 2. **Non-custodial.** AXIOR stores no keys and reads only the wallet's public key.
 3. **Secrets stay server-side.** Provider keys are server env only. The CSP `connect-src 'self'` means the browser can only call AXIOR's own API. Tests check that client bundles contain no key or env names, that client components never read non-`NEXT_PUBLIC_` env, and that no `.env` file is tracked. CI runs gitleaks.
 
+### Live mainnet execution (added 2026-12-07)
+
+Supported flows: Jupiter spot swaps (including RWA/xStock tokens routed by Jupiter) and Jupiter Lend Earn supply/withdraw and Borrow
+operate. Not enabled: Jupiter Perps (needs Jupiter's keeper/executor co-signature), Kamino (no transaction adapter), autonomous execution.
+
+Every public mainnet transaction passes, server-side and fail-closed:
+
+1. **Build server-side.** The server builds it from Jupiter `/build` (swaps) or the Jupiter Lend API/SDK (lending), with on-chain-verified lookup tables. Client-supplied transaction bytes are never accepted for preparation.
+2. **Deep inspection.** Every instruction and account is checked against the program allowlist (`packages/solana/src/semantics.ts`). The fee payer and only signer must be the user's wallet, and there may be no hidden authority changes, approvals or unknown programs.
+3. **Mandatory mainnet simulation.** It must succeed, and for swaps the simulated output must be at least the quote minimum.
+4. **Guardrails.** Slippage must be at most `LIVE_MAX_SLIPPAGE_BPS` (default 300, hard max 500). The per-transaction USD value comes from the simulated balance changes at CoinGecko prices plus a 5% margin. It must be at most `LIVE_MAX_TX_USD` (default $100, hard max $10,000). An unknown price fails closed.
+5. **Ticket.** Only then is an HMAC-SHA256 ticket issued (`EXECUTION_TICKET_SECRET`). It binds wallet, message hash, notional and quote, and expires in 60 s (quote and blockhash freshness).
+6. **Confirm and sign.** The user sees a confirm step with the exact amounts, minimum received, slippage, estimated network fee and USD value, then signs in their own Wallet Standard wallet.
+7. **Submit.** The submit route checks the following in order:
+   - the kill switch;
+   - a per-IP rate limit, then a per-wallet rate limit (`LIVE_SUBMIT_PER_MIN`, default 6/min);
+   - the ticket's HMAC and expiry;
+   - that the signed bytes hash to the ticketed message and that all signatures are valid;
+   - that the wallet is the single signer;
+   - the mainnet genesis hash.
+
+   It then sends with RPC preflight on and labels the result `MAINNET_SETTLED` only after confirmation plus readable, error-free metadata.
+
+Known limits:
+- Rate limits are per serverless instance (no shared store is configured), so the global limit is a multiple.
+- The per-transaction cap is not a per-user daily cap.
+- The public Solana RPC is used unless `SOLANA_MAINNET_RPC_URL` is set.
+
+**Kill switch / rollback:** set `MAINNET_BROADCAST_ENABLED=false` in Vercel Production and redeploy, or promote the previous deployment. See [DEPLOYMENT.md](./DEPLOYMENT.md).
+
 ### Restricted mainnet QA (added 2026-12-05)
 
-Guarantee 1 above still holds for every deployed build: there is no signing or broadcast path on public production. One narrowly
+The restricted QA gate is separate from public live execution and cannot be combined with it. One narrowly
 scoped exception exists in the code, default **off**: the restricted QA broadcaster (`apps/web/src/server/qa/send.ts`,
 route `POST /api/v1/qa/submit`). It cannot boot on Vercel or with `APP_ENV` other than `qa`, requires an owner wallet allowlist,
 server-enforced USD caps (hard ceiling $50), a kill switch and a single-use owner authorization per transaction, and signs
@@ -32,9 +62,15 @@ Release controls: [RELEASE_POLICY.md](./RELEASE_POLICY.md).
 | XSS / clickjacking | Strict CSP, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`, `Permissions-Policy` |
 | EVM address confusion | Wallet endpoint accepts base58 Solana addresses only |
 
-## Before enabling live execution (release gate)
+## Live execution: what was and was not done before enabling
 
-External security review, server persistence of the execution audit log, per-user limits, simulation-diff checks (balance deltas match the quote), an explicit owner authorization flow, and a staged rollout. None of this is enabled here.
+Done: server-built transactions, deep inspection against the program allowlist, mandatory simulation with a simulated-output check, per-transaction USD cap, slippage cap, HMAC execution tickets, submit rate limiting, kill switch, user confirm step.
+
+Not done, and the owner chose the public rollout knowing this (2026-12-07):
+- no external security review;
+- no persistent server-side execution audit log (the Vercel function logs only);
+- no per-user daily limits;
+- no staged rollout.
 
 ## Findings this milestone
 

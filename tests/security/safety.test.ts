@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { execSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { loadServerEnv } from "../../packages/config/src/env";
+import { loadServerEnv, resolveLive } from "../../packages/config/src/env";
 import { canTransition } from "../../packages/solana/src/lifecycle";
 import { forkSendTransaction, NotAForkError } from "../../packages/solana/src/fork";
 
@@ -18,9 +18,10 @@ function walk(dir: string, out: string[] = []): string[] {
 const SOURCES = [...walk("packages"), ...walk("apps/web/src")];
 
 describe("execution safety gates", () => {
-  it("refuses to boot with mainnet broadcast or autonomous execution enabled", () => {
-    expect(() => loadServerEnv({ MAINNET_BROADCAST_ENABLED: "true" })).toThrow();
+  it("refuses to boot with autonomous execution or with public broadcast mixed into QA; broadcast is fail-closed without a ticket secret", () => {
     expect(() => loadServerEnv({ AUTONOMOUS_EXECUTION_ENABLED: "true" })).toThrow();
+    expect(() => loadServerEnv({ MAINNET_BROADCAST_ENABLED: "true", QA_MODE: "true" })).toThrow();
+    expect(resolveLive(loadServerEnv({ MAINNET_BROADCAST_ENABLED: "true" })).enabled).toBe(false);
     expect(() => loadServerEnv({})).not.toThrow();
   });
 
@@ -29,10 +30,11 @@ describe("execution safety gates", () => {
     const forbidden = [/\bsendRawTransaction\b/, /\bsignAllTransactions\s*\(/, /swap\/v2\/execute['"`]/, /\bKeypair\.from/, /\bKeypair\.generate/];
     const hits = SOURCES.flatMap((f) => forbidden.filter((re) => re.test(readFileSync(f, "utf8"))).map((re) => `${f}: ${re}`));
     expect(hits).toEqual([]);
-    // The sendTransaction RPC method may appear ONLY in the fork module and in the restricted-QA broadcaster
-    // (apps/web/src/server/qa/send.ts: default OFF, refuses without a gate-issued single-use authorization; see tests/security/qa-isolation.test.ts).
+    // The sendTransaction RPC method may appear ONLY in the fork module, the restricted-QA broadcaster
+    // (apps/web/src/server/qa/send.ts) and the public user-signed broadcaster (apps/web/src/server/live/send.ts:
+    // kill switch, HMAC ticket bound to the inspected message, single wallet signer, mainnet genesis check).
     const send = SOURCES.filter((f) => /["']sendTransaction["']|\bsendTransaction\s*\(/.test(readFileSync(f, "utf8"))).sort();
-    expect(send).toEqual(["apps/web/src/server/qa/send.ts", "packages/solana/src/fork.ts"]);
+    expect(send).toEqual(["apps/web/src/server/live/send.ts", "apps/web/src/server/qa/send.ts", "packages/solana/src/fork.ts"]);
     // Wallet signature requests may appear ONLY in the two execution panels (submit is server-gated to the fork).
     const sign = SOURCES.filter((f) => /\bsignTransaction\s*\(/.test(readFileSync(f, "utf8"))).sort();
     expect(sign).toEqual(["apps/web/src/components/lending/LendingExecution.tsx", "apps/web/src/components/trade/LiveExecution.tsx"]);
@@ -70,7 +72,7 @@ describe("execution safety gates", () => {
   it("lending prepare never signs and the submit route refuses non-fork prepared transactions", () => {
     const lend = readFileSync("apps/web/src/server/lending.ts", "utf8");
     expect(lend).not.toMatch(/\.sign\(|Keypair|sendTransaction/);
-    expect(lend).toMatch(/Mainnet signing and broadcast are disabled/);
+    expect(lend).toMatch(/evaluateLive\(/);
     const submit = readFileSync("apps/web/src/app/api/v1/execution/submit/route.ts", "utf8");
     expect(submit).toMatch(/p\.target !== "fork"/);
   });
@@ -95,7 +97,20 @@ describe("execution safety gates", () => {
     expect(() => loadServerEnv({ FORK_RPC_URL: "http://127.0.0.1:8899" })).not.toThrow();
   });
 
-  it("the execution submit route refuses mainnet and policy-blocked transactions", () => {
+  it("the public mainnet submit checks the kill switch and rate limit before broadcasting, and only via the live broadcaster", () => {
+    const src = readFileSync("apps/web/src/app/api/v1/execution/submit/route.ts", "utf8");
+    const fn = src.slice(src.indexOf("async function submitMainnet"));
+    const order = ["!cfg.enabled", "BROADCAST_DISABLED", "lim.ip.take", "liveBroadcastMainnet("].map((m) => fn.indexOf(m));
+    expect(order.every((i) => i > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const send = readFileSync("apps/web/src/server/live/send.ts", "utf8");
+    const body = send.slice(send.indexOf("export async function liveBroadcastMainnet"));
+    const steps = ["opts.cfg.enabled", "verifyTicket(", "validateSignedAgainstPrepared(", "numRequiredSignatures", "assertMainnet(", '"sendTransaction"'].map((m) => body.indexOf(m));
+    expect(steps.every((i) => i > -1)).toBe(true);
+    expect([...steps].sort((a, b) => a - b)).toEqual(steps);
+  });
+
+  it("the execution submit route refuses mainnet (without a ticket) and policy-blocked transactions", () => {
     const src = readFileSync("apps/web/src/app/api/v1/execution/submit/route.ts", "utf8");
     expect(src).toMatch(/p\.target !== "fork"[\s\S]*BROADCAST_DISABLED[\s\S]*status: 403/);
     expect(src).toMatch(/!p\.policy\.canSign[\s\S]*POLICY_BLOCKED/);

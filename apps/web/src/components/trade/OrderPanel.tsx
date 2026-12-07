@@ -270,7 +270,7 @@ function LiveSpot({ asset, price, solPrice }: { asset: AssetRecord; price: Price
       )}
 
       <LiveExecution input={input} output={output} atomic={atomic} slippage={slippage} quoteReady={!!qd && !expired} />
-      <p className="flex gap-1.5 text-[11px] text-fg-3"><Info size={12} className="mt-0.5 shrink-0" />Live mode reads real quotes, prepares and inspects the transaction, and simulates it. Mainnet signing and broadcast are disabled in this build; execution runs only on a local Surfpool fork.</p>
+      <p className="flex gap-1.5 text-[11px] text-fg-3"><Info size={12} className="mt-0.5 shrink-0" />Live mode reads real quotes, prepares and inspects the transaction, and simulates it. When the server enables live execution (see /status), you can sign the inspected, simulated transaction in your own wallet and submit it to mainnet with real funds; otherwise execution runs only on a local Surfpool fork.</p>
     </div>
   );
 }
