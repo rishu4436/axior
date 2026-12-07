@@ -1,9 +1,10 @@
 # Release policy
 
-Status of this document: **policy and implementation are in the repository; two of the three controls that make it
-binding on Vercel need the owner's one-time approval** (see "Settings that need owner authorization" in
-[DEPLOYMENT.md](./DEPLOYMENT.md)). Until those are applied, a merge into `main` still goes live automatically, so the
-interim rule below applies.
+Status of this document: **policy and implementation are in the repository; settings 1-4 in
+[DEPLOYMENT.md](./DEPLOYMENT.md#settings-applied-2026-12-07) were applied on 2026-12-07.** Auto-assign of production
+domains is off, so a merge into `main` builds a production candidate but does not go live until promoted. The promote and
+rollback workflows are on `next` and are not yet on `main`, so they cannot be dispatched until a release PR lands them
+(see the gap section below).
 
 ## Principles
 
@@ -74,15 +75,17 @@ promote` is the general mechanism for making an existing READY production deploy
 Confirm on first real use (the dry run does not exercise it) and prefer the immediately previous deployment as the rollback
 point. The current rollback point is recorded in [DEPLOYMENT.md](./DEPLOYMENT.md#rollback).
 
-## Interim rule until gating is enabled on Vercel
+## Current gap: promote workflow is not on `main` yet
 
-Vercel currently auto-assigns the production domain to every build of `main` (read-only check on 2026-12-05:
-`autoAssignCustomDomains: true`). Therefore, **until the owner approves disabling auto-assign, a merge into `main` is
-itself a production release**. During this period:
+Settings 1-4 were applied on 2026-12-07 (read-only verification in [DEPLOYMENT.md](./DEPLOYMENT.md#settings-applied-2026-12-07)):
+the `production-promotion` environment, its `VERCEL_TOKEN` secret, `autoAssignCustomDomains: false`, and branch protection
+on `next`. A `dry_run=true` dispatch against production SHA `00e3236` could not start, because `promote.yml` is only on
+`next`. Until a release PR puts it on `main`:
 
-- feature work merges only into `next`;
-- `next` -> `main` happens only with explicit owner authorization;
-- the promote workflow is dormant (it cannot run: the environment and secret do not exist yet).
+- feature work still merges only into `next`;
+- `next` -> `main` still needs explicit owner authorization;
+- a merge to `main` builds a production candidate but does not change `axior-app.vercel.app`;
+- the promote and rollback workflows cannot be dispatched.
 
 ## What is deliberately not part of release
 
