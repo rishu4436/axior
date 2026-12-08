@@ -79,7 +79,7 @@ for (const vp of [{ name: "desktop-1440", width: 1440, height: 900 }, { name: "m
     }
     await page.screenshot({ path: `${SHOTS}/${vp.name}-latest-insight.png` });
     await card.getByTestId("latest-insight-see-all").click();
-    await expect(page.getByRole("tab", { name: "News" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByLabel("Research sections").getByRole("tab", { name: "News" })).toHaveAttribute("aria-selected", "true");
     expect(errors).toEqual([]);
   });
 }

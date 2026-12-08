@@ -66,11 +66,12 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
     }
     case "technicals": {
       if (!cgId) { out.push(...noCg("technicals.daily", "Technical state (daily)")); break; }
-      const to = Math.floor(Date.now() / 1000), from = to - 365 * 86400;
+      // `to` floored to the hour so every request in that hour shares one cache key (OHLC range TTL 30 min).
+      const to = Math.floor(Date.now() / 3600_000) * 3600, from = to - 358 * 86400;
       await add(safe("technicals.daily", s, "Technical state (daily)", "OHLC", async () => {
         // CoinGecko caps daily OHLC range at 180 days per request (observed 2026-12-05): two windows give the 200+ bars SMA200 needs.
         try {
-          const mid = to - 180 * 86400;
+          const mid = to - 179 * 86400; // each window ≤ 179 days (observed 2026-12-08: 185-day window → 400)
           const [older, recent] = await Promise.all([cgi.coinOhlcRange(cgId, from, mid, "daily", P1), cgi.coinOhlcRange(cgId, mid, to, "daily", P1)]);
           const seen = new Set<number>();
           const rows = [...(older.data as number[][]), ...(recent.data as number[][])].filter((r) => (seen.has(r[0]!) ? false : (seen.add(r[0]!), true)));

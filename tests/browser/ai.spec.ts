@@ -18,26 +18,14 @@ test("P5 explain API: disabled without a provider, validates input, refuses cros
   expect(JSON.stringify(bd)).not.toContain("sk-not-real");
 });
 
-test("P5 UI: AI is optional; explain panel shows not-configured state; settings stores a key locally only", async ({ page }) => {
-  await page.goto("/intelligence/asset/sol");
-  const panel = page.getByTestId("explain-panel");
-  await expect(panel).toBeVisible({ timeout: 60_000 });
-  await panel.locator("summary").click();
-  await page.getByTestId("explain-run").click();
-  await expect(page.getByTestId("explain-result")).toContainText(/not configured/i, { timeout: 30_000 });
-  await expect(page.getByTestId("explain-reason")).toContainText(/Deterministic findings remain fully available/);
-  await panel.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${SHOTS}/desktop-1440-explain-not-configured.png` });
-
-  await page.goto("/settings");
-  await expect(page.getByTestId("ai-settings")).toBeVisible();
-  await page.getByTestId("ai-model").fill("test-model");
-  await page.getByTestId("ai-key").fill("sk-local-only");
-  await page.getByTestId("ai-save").click();
-  await expect(page.getByRole("status")).toContainText("saved in this browser");
-  await page.getByTestId("ai-settings").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: `${SHOTS}/desktop-1440-settings-ai.png` });
-  await expect(page.getByTestId("ai-key")).toHaveValue(""); // never re-rendered
-  await page.getByTestId("ai-clear").click();
-  expect(await page.evaluate(() => localStorage.getItem("axior.ai.v1"))).toBeNull();
+test("BabyGecko works out of the box: no AI key prompt anywhere in the UI", async ({ page }) => {
+  for (const path of ["/intelligence/asset/sol", "/settings"]) {
+    await page.goto(path);
+    await page.waitForTimeout(1500);
+    const text = (await page.locator("body").innerText()).toLowerCase();
+    expect(text).not.toMatch(/add your own|bring your own|your own (ai|openai)|api key you add/);
+    expect(text).not.toMatch(/ai (explanations )?not configured/);
+    await expect(page.getByTestId("explain-panel")).toHaveCount(0);
+    await expect(page.getByTestId("ai-settings")).toHaveCount(0);
+  }
 });
