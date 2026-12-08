@@ -11,9 +11,10 @@ import { Badge, ErrorNote, Panel, Segmented, SourceTag } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import { LendingExecution, type LendingActionReq } from "./LendingExecution";
 import { DemoLoanPanel } from "./DemoLoanPanel";
+import { LiquidityPlanner } from "./LiquidityPlanner";
 
 interface Snapshot { borrow: BorrowMarket[]; earn: EarnMarket[]; sources: { name: string; ok: boolean; error?: string; fetchedAt: number }[] }
-type Tab = "borrow" | "earn" | "positions";
+type Tab = "borrow" | "earn" | "positions" | "lp";
 type VenueF = "all" | "jupiter-lend" | "kamino";
 const VENUE = { "jupiter-lend": "Jupiter Lend", kamino: "Kamino" } as const;
 const XSTOCK = /^[A-Z]{1,5}x$/;
@@ -37,6 +38,7 @@ export function EarnBorrowView() {
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("collateral");
     if (c) { setSearch(c); setXOnly(XSTOCK.test(c)); }
+    if (new URLSearchParams(window.location.search).get("tab") === "lp") setTab("lp");
   }, []);
   const d = q.data?.data;
   const borrow = useMemo(() => (d?.borrow ?? []).filter((m) => (venue === "all" || m.venue === venue) && (!xOnly || XSTOCK.test(m.collateral.symbol)) && (!search || `${m.collateral.symbol} ${m.debt.symbol}`.toLowerCase().includes(search.toLowerCase()))).sort((a, b) => (b.totalCollateralUsd ?? 0) - (a.totalCollateralUsd ?? 0)), [d, venue, xOnly, search]);
@@ -62,12 +64,12 @@ export function EarnBorrowView() {
         <Stat label="Sources" value={d ? d.sources.map((s) => `${s.name.replace("-", " ")} ${s.ok ? "✓" : "✗"}`).join(" · ") : "—"} small />
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Segmented label="View" value={tab} onChange={(v) => { setTab(v); setSel(null); }} options={[{ value: "borrow", label: "Borrow" }, { value: "earn", label: "Earn" }, { value: "positions", label: "Fork activity" }]} />
-        {tab !== "positions" && <Segmented label="Venue" value={venue} onChange={setVenue} options={[{ value: "all", label: "All" }, { value: "jupiter-lend", label: "Jupiter Lend" }, { value: "kamino", label: "Kamino" }]} />}
+        <Segmented label="View" value={tab} onChange={(v) => { setTab(v); setSel(null); }} options={[{ value: "borrow", label: "Borrow" }, { value: "earn", label: "Earn" }, { value: "positions", label: "Fork activity" }, { value: "lp", label: "Liquidity Planner" }]} />
+        {tab !== "positions" && tab !== "lp" && <Segmented label="Venue" value={venue} onChange={setVenue} options={[{ value: "all", label: "All" }, { value: "jupiter-lend", label: "Jupiter Lend" }, { value: "kamino", label: "Kamino" }]} />}
         {tab === "borrow" && <label className="flex items-center gap-1.5 text-[12px] text-fg-2"><input type="checkbox" checked={xOnly} onChange={(e) => setXOnly(e.target.checked)} data-testid="xstock-only" />xStock collateral</label>}
-        {tab !== "positions" && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter by token" aria-label="Filter by token" className="h-7 w-40 rounded-md border border-line bg-surface px-2 text-[12px]" />}
+        {tab !== "positions" && tab !== "lp" && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter by token" aria-label="Filter by token" className="h-7 w-40 rounded-md border border-line bg-surface px-2 text-[12px]" />}
       </div>
-      <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
+      {tab === "lp" ? <LiquidityPlanner /> : <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Panel className="flex min-h-0 flex-col" title={tab === "borrow" ? `Borrow markets (${borrow.length})` : tab === "earn" ? `Earn markets (${earn.length})` : "Lending activity on the local fork"}>
           <div className="min-h-0 flex-1 overflow-auto">
             {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader variant="lockup" size={48} /></div> : q.error ? <ErrorNote error={q.error} /> : tab === "borrow" ? (
@@ -121,7 +123,7 @@ export function EarnBorrowView() {
             <Panel title="Details"><p className="p-3 text-[12px] text-fg-3">{tab === "positions" ? "Operations you execute on the local fork appear here with their receipts." : "Select a market to see capacity, liquidation math and the transaction flow."}</p></Panel>
           )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

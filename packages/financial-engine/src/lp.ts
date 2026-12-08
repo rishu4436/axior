@@ -50,3 +50,50 @@ export function feeScenario(i: FeeInputs): { fees: number; share: number } | { f
 
 /** Pool price oriented as quote-per-base for the user's pair; inverts when the pool lists the pair the other way round. */
 export const orient = (poolPrice: number, inverted: boolean) => (inverted ? 1 / poolPrice : poolPrice);
+
+export interface LpPoolInput { address: string; name: string; dex: string | null; model: PoolModel; price: number | null; liquidityUsd: number | null; volume24hUsd: number | null; fee: { feeRate: number; lpShare: number; source: string } | null }
+export interface LpAssumptions {
+  /** Capital in quote units (USDC ≈ USD; the stablecoin is not assumed to be exactly $1 elsewhere). */
+  capital: number; days: number;
+  /** End price change, e.g. −0.2 for −20%. */
+  priceChange: number;
+  /** CLMM range around the entry price, e.g. {lower: −0.1, upper: 0.1}. */
+  range: { lower: number; upper: number };
+  /** User fee assumption, used only where the on-chain fee is unknown (fraction). LP share is then assumed 100% and labeled. */
+  feeOverride?: number | null;
+  /** Multiplier on 24h volume (fee sensitivity). */
+  volumeFactor?: number;
+}
+export interface LpRow {
+  address: string; name: string; dex: string | null; model: PoolModel; modeled: boolean;
+  feeRate: number | null; feeAssumed: boolean; lpShare: number | null;
+  lp: number | null; hodl: number | null; il: number | null; fees: number | null; net: number | null;
+  outOfRange: "below" | "above" | null; feesUpperBound: boolean; unknowns: string[];
+}
+
+/** Compare pools under one scenario. Constant product and CLMM are modeled; DLMM/unsupported pools are listed with data only. */
+export function lpCompare(pools: LpPoolInput[], a: LpAssumptions): LpRow[] {
+  const r = 1 + a.priceChange;
+  return pools.map((p) => {
+    const unknowns: string[] = [];
+    const feeRate = p.fee?.feeRate ?? (a.feeOverride != null && a.feeOverride > 0 ? a.feeOverride : null);
+    const feeAssumed = !p.fee && feeRate != null;
+    const lpShare = p.fee?.lpShare ?? (feeAssumed ? 1 : null);
+    if (!p.fee) unknowns.push(feeAssumed ? "fee (your assumption, LP share assumed 100%)" : "fee");
+    const base = { address: p.address, name: p.name, dex: p.dex, model: p.model, feeRate, feeAssumed, lpShare };
+    if ((p.model !== "CONSTANT_PRODUCT" && p.model !== "CLMM") || !(r > 0) || !(a.capital > 0)) {
+      unknowns.push(p.model === "DLMM" ? "DLMM bin model not supported" : p.model === "UNSUPPORTED" ? "pool model unknown" : "invalid scenario");
+      return { ...base, modeled: false, lp: null, hodl: null, il: null, fees: null, net: null, outOfRange: null, feesUpperBound: false, unknowns };
+    }
+    let lp: number, hodl: number, il: number, outOfRange: "below" | "above" | null = null;
+    if (p.model === "CLMM") {
+      if (!(p.price && p.price > 0)) { unknowns.push("pool price"); return { ...base, modeled: false, lp: null, hodl: null, il: null, fees: null, net: null, outOfRange: null, feesUpperBound: false, unknowns }; }
+      const s = clmmScenario(a.capital, p.price, p.price * r, p.price * (1 + a.range.lower), p.price * (1 + a.range.upper));
+      lp = s.lp; hodl = s.hodl; il = s.il; outOfRange = s.endSide === "inside" ? null : s.endSide;
+    } else ({ lp, hodl, il } = cpScenario(a.capital, r));
+    const f = feeScenario({ volumeUsdPerDay: p.volume24hUsd == null ? null : p.volume24hUsd * (a.volumeFactor ?? 1), feeRate, lpShare, capital: a.capital, liquidityUsd: p.liquidityUsd, days: a.days });
+    if (f.fees == null) unknowns.push(...f.missing.filter((m) => m !== "fee rate" && m !== "LP fee share"));
+    const fees = f.fees;
+    return { ...base, modeled: true, lp, hodl, il, fees, net: fees == null ? null : lp + fees - hodl, outOfRange, feesUpperBound: p.model === "CLMM" && outOfRange != null && fees != null, unknowns };
+  });
+}
