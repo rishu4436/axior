@@ -42,6 +42,9 @@ interface BgState {
   seen: Record<string, number>;
   chat: ChatMsg[];
   chatAccount: string | null;
+  /** Personal feed: publishers muted by the user, and verified assets explicitly researched in chat (most recent first). Local only. */
+  feedMuted: string[];
+  feedRecent: string[];
   /** Order size the user typed in the trade ticket (not persisted). Used only for the liquidity warning. */
   ticket: { assetId: string; notionalUsd: number } | null;
   set: (p: Partial<BgState>) => void;
@@ -57,7 +60,7 @@ export const useBabyGecko = create<BgState>()(
   persist(
     (set, get) => ({
       mode: "mini", pinned: false, autoOpen: true, tab: "brief", width: BG_WIDTH.def, muted: false, bubbleClosed: false, assetId: "sol", autoOpenedFor: null,
-      dismissed: [], seen: {}, chat: [], chatAccount: null, ticket: null,
+      dismissed: [], seen: {}, chat: [], chatAccount: null, ticket: null, feedMuted: [], feedRecent: [],
       set: (p) => set(p),
       dismiss: (k) => set({ dismissed: [k, ...get().dismissed.filter((x) => x !== k)].slice(0, 200) }),
       markSeen: (id, at) => set({ seen: Object.fromEntries(Object.entries({ ...get().seen, [id]: at }).slice(-100)) }),
@@ -67,7 +70,7 @@ export const useBabyGecko = create<BgState>()(
     {
       name: "axior:babygecko:v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ mode: s.mode, pinned: s.pinned, autoOpen: s.autoOpen, tab: s.tab, width: s.width, muted: s.muted, assetId: s.assetId, autoOpenedFor: s.autoOpenedFor, dismissed: s.dismissed, seen: s.seen, chat: s.chat, chatAccount: s.chatAccount }),
+      partialize: (s) => ({ mode: s.mode, pinned: s.pinned, autoOpen: s.autoOpen, tab: s.tab, width: s.width, muted: s.muted, assetId: s.assetId, autoOpenedFor: s.autoOpenedFor, dismissed: s.dismissed, seen: s.seen, chat: s.chat, chatAccount: s.chatAccount, feedMuted: s.feedMuted, feedRecent: s.feedRecent }),
     },
   ),
 );

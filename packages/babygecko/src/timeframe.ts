@@ -29,12 +29,13 @@ export function findTimeframes(t: string): TimeframeHit[] {
  * Candle intervals the terminal chart can actually show. CoinGecko OHLC sets granularity by range:
  * 1–2 days → 30m, 3–30 days → 4h, 31+ days → 4d. Other intervals are reported unavailable, never substituted.
  */
-export const CHART_INTERVALS: Record<string, { days: 1 | 7 | 30 | 90 | 365; label: string }> = {
+export const CHART_INTERVALS: Record<string, { days: 1 | 7 | 30 | 90 | 365; label: string; hourly?: true }> = {
+  "1h": { days: 7, label: "1h candles (7D range, CoinGecko hourly OHLC; needs a CoinGecko plan with hourly OHLC)", hourly: true },
   "30m": { days: 1, label: "30m candles (1D range)" },
   "4h": { days: 7, label: "4h candles (7D range)" },
   "4d": { days: 90, label: "4d candles (3M range)" },
 };
-export function chartIntervalFor(days: number): string { return days <= 2 ? "30m" : days <= 30 ? "4h" : "4d"; }
+export function chartIntervalFor(days: number, hourly = false): string { return hourly ? "1h" : days <= 2 ? "30m" : days <= 30 ? "4h" : "4d"; }
 /** Default timeframe of the deterministic levels engine. */
 export const LEVELS_TIMEFRAME = "1D";
 /** Timeframes the levels engine can compute: daily, plus intraday from CoinGecko hourly candles (2h/3h/4h aggregated, UTC-aligned). */

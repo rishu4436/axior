@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./babygecko": "./src/babygecko.ts",
-    "./babygecko-narrate": "./src/babygecko-narrate.ts"
+    "./babygecko-narrate": "./src/babygecko-narrate.ts",
+    "./news": "./src/analytics/news-dedupe.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

@@ -14,7 +14,7 @@ export const MAX_INPUT_BYTES = 32 * 1024;
 /** Intents BabyGecko Core can actually answer in this release. Others resolve to NOT_IMPLEMENTED (shown honestly, never as working). */
 export const IMPLEMENTED_INTENTS: ReadonlySet<IntentKind> = new Set<IntentKind>([
   "ANALYZE_ASSET", "DRAW_LEVELS", "SHOW_INDICATOR", "ANALYZE_TREND", "COMPARE_ASSETS", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE",
-  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS", "EXECUTION_REPORT",
+  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS", "EXECUTION_REPORT", "PERSONAL_FEED",
 ]);
 /** Intents that need an asset to answer. */
 const NEEDS_ASSET: ReadonlySet<IntentKind> = new Set<IntentKind>(["ANALYZE_ASSET", "DRAW_LEVELS", "ANALYZE_TREND", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE", "TOKEN_HEALTH", "RWA_ANALYSIS", "DRAW_FIBONACCI"]);
@@ -28,6 +28,7 @@ const PATTERNS: [IntentKind, RegExp][] = [
   ["SHOW_INDICATOR", /\b(rsi|macd|ema\s?\d*|sma\s?\d*|moving averages?|bollinger(?: bands?)?|bb|atr|vwap)\b/],
   ["COMPARE_ASSETS", /\b(compare|comparison|versus|vs\.?|better than|against)\b/],
   ["EXPLAIN_MOVE", /\bwhy\b[\w\s]{0,30}\b(up|down|pump|pumping|dump|dumping|moving|moved|rallying|falling|dropping|crashing|rising)\b|\b(what moved|explain (the )?(move|drop|pump|rally))\b/],
+  ["PERSONAL_FEED", /\b(my (news )?feed|personal (news )?feed|news feed|news (for|on|about) my (holdings|portfolio|watchlist|bags?|coins|assets|tokens)|my (holdings|portfolio|watchlist|bags?)('?s)? news|my news)\b/],
   ["SUMMARIZE_NEWS", /\b(news|headlines?|articles?|insights?|what happened|latest updates?|khabar)\b/],
   ["SHOW_EVENTS", /\b(events?|catalysts?|calendar|unlocks?|earnings|dividends?|corporate actions?|upcoming)\b/],
   ["PORTFOLIO_STRESS", /\b(stress[- ]?test|scenario|what if [\w\s$&]*(drops?|falls?|crash(es)?|dumps?|tanks?|declines?|rises?|pumps?|gains?|depegs?|goes (up|down))|if [\w\s$&]{1,20} (drops?|falls?|crash(es)?|dumps?|tanks?|pumps?|rises?|depegs?) (by )?\d)/],
@@ -186,6 +187,7 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
     if (kinds.has("COMPARE_ASSETS") && hits.length < 2) { if (hits.length === 1 && opts.activeAsset && opts.activeAsset.canonicalId !== hits[0]!.entry.canonicalId) { /* compare with active */ } else kinds.delete("COMPARE_ASSETS"); }
     if (kinds.has("COMPARE_ASSETS")) { kinds.delete("ANALYZE_ASSET"); kinds.delete("ANALYZE_TREND"); }
     if (kinds.has("EXPLAIN_MOVE")) { kinds.delete("ANALYZE_ASSET"); kinds.delete("SUMMARIZE_NEWS"); }
+    if (kinds.has("PERSONAL_FEED")) { kinds.delete("SUMMARIZE_NEWS"); kinds.delete("PORTFOLIO_BRIEF"); kinds.delete("ANALYZE_ASSET"); }
     if (kinds.has("WALLET_RESEARCH") && !addresses.length && !/\b(my wallet)\b/.test(clause)) kinds.delete("WALLET_RESEARCH");
     if (/\bmy wallet\b/.test(clause) && kinds.has("WALLET_RESEARCH")) { kinds.delete("WALLET_RESEARCH"); kinds.add("PORTFOLIO_BRIEF"); }
     if (addresses.length && !kinds.size) kinds.add("WALLET_RESEARCH");

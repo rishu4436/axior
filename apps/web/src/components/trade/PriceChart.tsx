@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { indicators, type Candle } from "@axior/financial-engine";
 import { api } from "@/lib/api";
+import { chartUrl } from "@/components/babygecko/data";
 import { useApp, type Workspace } from "@/store/app";
 import { useWorkspaceCtx } from "@/store/workspace";
 import { Segmented, SourceTag, ErrorNote } from "@/components/ui";
@@ -12,7 +13,7 @@ import { AxiorLoader } from "@/components/Brand";
 import type { Fill, PerpPosition } from "@axior/paper-trading";
 
 const fmtFib = (x: number) => (x >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x.toPrecision(4));
-interface ChartData { coinId: string; days: number; granularity: string; candles: Candle[]; prices: { time: number; value: number }[] }
+interface ChartData { coinId: string; days: number; granularity: string; candles: Candle[]; prices: { time: number; value: number }[]; unavailable?: string }
 
 const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
@@ -28,7 +29,8 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
   const overlay = useWorkspaceCtx((s) => s.overlays[assetId]);
   const clearOverlay = useWorkspaceCtx((s) => s.clearOverlay);
 
-  const q = useQuery({ queryKey: ["chart", coinId, ws.days], queryFn: () => api<ChartData>(`/api/v1/charts/${coinId}?days=${ws.days}`), refetchInterval: 120_000, placeholderData: (p) => p });
+  const hourly = !!ws.hourly;
+  const q = useQuery({ queryKey: ["chart", coinId, ws.days, hourly], queryFn: () => api<ChartData>(chartUrl(coinId, ws.days, hourly)), refetchInterval: 120_000, placeholderData: (p) => p });
 
   useEffect(() => {
     const onFs = () => setFullscreen(document.fullscreenElement === wrapRef.current);
@@ -45,7 +47,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
       layout: { background: { type: ColorType.Solid, color: "transparent" }, textColor: css("--text-3"), fontFamily: "var(--font-geist-mono), monospace", fontSize: 11, attributionLogo: false, panes: { separatorColor: css("--border") } },
       grid: { vertLines: { color: css("--chart-grid") }, horzLines: { color: css("--chart-grid") } },
       rightPriceScale: { borderColor: css("--border") },
-      timeScale: { borderColor: css("--border"), timeVisible: data.days <= 30, secondsVisible: false },
+      timeScale: { borderColor: css("--border"), timeVisible: hourly || data.days <= 30, secondsVisible: false },
       crosshair: { mode: CrosshairMode.Normal },
     });
     chartRef.current = chart;
@@ -131,7 +133,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
   return (
     <div ref={wrapRef} className="flex h-full min-h-[280px] flex-col bg-surface">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-2 py-1.5">
-        <Segmented label="Timeframe" value={ws.days} onChange={(d) => setWs({ days: d })} options={[{ value: 1, label: "1D" }, { value: 7, label: "7D" }, { value: 30, label: "1M" }, { value: 90, label: "3M" }, { value: 365, label: "1Y" }]} />
+        <Segmented label="Timeframe" value={hourly ? "1h" : String(ws.days)} onChange={(v) => (v === "1h" ? setWs({ days: 7, hourly: true }) : setWs({ days: Number(v) as Workspace["days"], hourly: false }))} options={[{ value: "1h", label: "1H" }, { value: "1", label: "1D" }, { value: "7", label: "7D" }, { value: "30", label: "1M" }, { value: "90", label: "3M" }, { value: "365", label: "1Y" }]} />
         <Segmented label="Chart type" value={ws.chartType} onChange={(t) => setWs({ chartType: t })} options={[{ value: "candles", label: "Candles" }, { value: "line", label: "Line" }]} />
         <div className="flex items-center gap-0.5" role="group" aria-label="Indicators">
           {ind("sma20", "SMA 20")}{ind("ema50", "EMA 50")}{ind("bb", "BB 20,2")}{ind("rsi", "RSI 14")}{ind("macd", "MACD 12,26,9")}
@@ -147,7 +149,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
       <div className="relative min-h-0 flex-1">
         {q.isLoading && <div className="absolute inset-0 flex items-center justify-center"><AxiorLoader variant="mark" size={32} /></div>}
         {q.error && <ErrorNote error={q.error} />}
-        {q.data && q.data.data.candles.length === 0 && <p className="p-4 text-fg-3">CoinGecko returned no candle history for this asset and timeframe.</p>}
+        {q.data && q.data.data.candles.length === 0 && <p className="p-4 text-fg-3" data-testid="chart-unavailable">{q.data.data.unavailable ?? "CoinGecko returned no candle history for this asset and timeframe."}</p>}
         <div ref={elRef} className="absolute inset-0" aria-label="Price chart" role="img" />
         {overlay && (overlay.zones.length > 0 || overlay.fib) && (
           <div className="absolute left-2 top-2 z-10 flex items-center gap-2 rounded-md border border-line bg-surface/90 px-2 py-1 text-[10px] text-fg-2 backdrop-blur" data-testid="chart-bg-overlay">

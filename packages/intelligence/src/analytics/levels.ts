@@ -1,4 +1,4 @@
-import { indicators } from "@axior/financial-engine";
+import { detectZones, indicators, type ZoneState } from "@axior/financial-engine";
 import { finding, m, type Finding, type SourceRef } from "../envelope";
 
 /**
@@ -22,6 +22,15 @@ export interface LevelZone {
   distancePct: number;
   /** True when the current close is inside the zone. */
   inZone: boolean;
+  /** detectZones V1 state, strength (0–100 relative evidence, not a probability) and history; absent on the legacy swing fallback. */
+  state?: ZoneState;
+  strength?: number | null;
+  scoreComponents?: Record<string, number>;
+  firstDetectedAt?: string;
+  confirmedAt?: string | null;
+  brokenAt?: string | null;
+  medianReactionATR?: string | null;
+  zoneCaveats?: string[];
 }
 export interface LevelsValue {
   close: number;
@@ -38,6 +47,8 @@ export interface LevelsValue {
   volumeUsed: boolean;
   /** Candle interval the zones were computed on ("1D", "1h", "2h", "3h", "4h"). */
   timeframe: string;
+  /** "detectZones-v1" when ≥ 50 closed bars, else the legacy ±w swing clustering. */
+  methodVersion: string;
 }
 
 export interface LevelOptions {
@@ -125,7 +136,19 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
   const vn = volByDay.size ? volumeNodes(rows.map((r) => ({ t: r[0], h: r[2], l: r[3], c: r[4], v: volByDay.get(Math.floor(r[0] / 86400_000)) ?? 0 })), bins) : null;
   for (const n of vn?.nodes ?? []) pivots.push({ price: n.price, t: rows[rows.length - 1]![0], basis: "volume", weight: 0 });
 
-  // Greedy clustering of sorted pivot prices: a pivot joins the current cluster while within `tolerance` of the cluster mean.
+  const dz = detectZones(rows.map((r) => ({ t: r[0], open: r[1], high: r[2], low: r[3], close: r[4], volume: daily ? volByDay.get(Math.floor(r[0] / 86400_000)) ?? null : null })), Number.POSITIVE_INFINITY, { marketId: subject, timeframe: tf, sourceId: source.endpoint ?? source.provider, maxPerSide });
+  if (dz.ok) {
+    const toLz = (z: (typeof dz.all)[number]): LevelZone => {
+      const low = Number(z.lower), high = Number(z.upper), inZone = z.role === "IN_ZONE";
+      const side: LevelZone["side"] = inZone ? ((low + high) / 2 > close ? "resistance" : "support") : z.role === "RESISTANCE" ? "resistance" : "support";
+      return { side, low, high, mid: (low + high) / 2, touches: z.independentTouches, volumeSharePct: vn ? vn.shareIn(low, high) : null, basis: ["swing"], lastTouchedAt: z.lastTestedAt, distancePct: z.distancePct, inZone,
+        state: z.state, strength: z.strength, scoreComponents: z.scoreComponents, firstDetectedAt: z.firstDetectedAt, confirmedAt: z.confirmedAt, brokenAt: z.brokenAt, medianReactionATR: z.medianReactionATR, zoneCaveats: z.caveats };
+    };
+    const lz = dz.zones.map(toLz);
+    const byD = (a: LevelZone, b: LevelZone) => Math.abs(a.distancePct) - Math.abs(b.distancePct);
+    return levelsFinding(subject, source, opts, rows, close, dz.atr14, dz.settings.clusterATR * dz.atr14, w, lz.filter((z) => z.side === "support").sort(byD).slice(0, maxPerSide), lz.filter((z) => z.side === "resistance").sort(byD).slice(0, maxPerSide), vn, bins, "detectZones-v1");
+  }
+  // Fewer than 50 closed bars: legacy greedy clustering of sorted pivot prices: a pivot joins the current cluster while within `tolerance` of the cluster mean.
   pivots.sort((a, b) => a.price - b.price);
   const clusters: Pivot[][] = [];
   for (const p of pivots) {
@@ -149,13 +172,21 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
   const byDist = (a: LevelZone, b: LevelZone) => Math.abs(a.distancePct) - Math.abs(b.distancePct);
   const resistances = zones.filter((z) => z.side === "resistance").sort(byDist).slice(0, maxPerSide);
   const supports = zones.filter((z) => z.side === "support").sort(byDist).slice(0, maxPerSide);
+  return levelsFinding(subject, source, opts, rows, close, atr14, tolerance, w, supports, resistances, vn, bins, "swing-legacy");
+}
+
+function levelsFinding(subject: string, source: SourceRef, opts: LevelOptions, rows: [number, number, number, number, number][], close: number, atr14: number | null, tolerance: number, w: number,
+  supports: LevelZone[], resistances: LevelZone[], vn: ReturnType<typeof volumeNodes>, bins: number, methodVersion: string): Finding<LevelsValue> {
+  const tf = opts.timeframe ?? "1D", daily = tf === "1D";
+  const title = daily ? "Key levels (daily)" : `Key levels (${tf})`;
+  const v1 = methodVersion === "detectZones-v1";
   const buffer = Math.max((atr14 ?? 0) * 0.25, close * 0.0025);
   const r0 = resistances[0], s0 = supports[0];
   const value: LevelsValue = {
     close, atr14, tolerance, lookbackBars: rows.length, swingWindow: w, supports, resistances,
     breakout: r0 ? { level: r0.high, trigger: r0.high + buffer, zone: r0 } : null,
     invalidation: s0 ? { level: s0.low, trigger: s0.low - buffer, zone: s0 } : null,
-    from: new Date(rows[0]![0]).toISOString(), to: new Date(rows[rows.length - 1]![0]).toISOString(), volumeUsed: !!vn, timeframe: tf,
+    from: new Date(rows[0]![0]).toISOString(), to: new Date(rows[rows.length - 1]![0]).toISOString(), volumeUsed: !!vn, timeframe: tf, methodVersion,
   };
   const caveats = [
     "Descriptive reference levels from past price reactions, not a forecast or a trading signal.",
@@ -163,11 +194,14 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
     ...(s0 ? [] : ["No swing support below the current price inside the lookback (price is below every recorded swing low)."]),
     ...(vn ? [] : [daily ? "Daily volume was not available, so zones use swing points only." : "CoinGecko OHLC has no per-candle volume, so intraday zones use swing points only."]),
     ...(opts.closesOnly ? ["Daily closes only: highs and lows equal closes, so swing points and ATR are approximations."] : []),
+    ...(v1 ? ["Strength is relative evidence (touches, reaction, recency, volume when real), not the chance a level holds."] : [`Only ${rows.length} closed bars: zones use the simpler swing method without states (detectZones needs ≥ 50).`]),
   ];
   const fmt = (z?: LevelZone) => (z ? `${z.low.toPrecision(5)}–${z.high.toPrecision(5)}` : null);
   return finding<LevelsValue>({
     kind: "technicals.levels", subject, title, value, availability: r0 || s0 ? (vn ? "AVAILABLE" : "PARTIAL") : "PARTIAL", sources: [{ ...source, sourceTimestamp: value.to }],
-    method: `${daily ? "Daily" : `Closed ${tf}`} bars, last ${rows.length}${opts.candleNote ? ` (${opts.candleNote})` : ""}. Swing high/low = extreme of a ±${w}-bar window. Pivots within max(0.5×ATR14, 0.75% of price) are merged into a zone${vn ? `; volume-by-price over ${bins} bins adds high-volume nodes (≥ 1.5× mean bin)` : ""}. Breakout reference = nearest resistance top + max(0.25×ATR14, 0.25%); invalidation reference = nearest support bottom − the same buffer. Formulas: docs/BABYGECKO.md.`,
+    method: v1
+      ? `${daily ? "Daily" : `Closed ${tf}`} bars, last ${rows.length}${opts.candleNote ? ` (${opts.candleNote})` : ""}. detectZones V1: pivots confirmed 3 bars left/right (visible only after the right bars close); complete-link clusters ≤ 0.5×ATR14 (Wilder), padded 0.15×ATR, capped 1.5×ATR; independent touches ≥ 3 bars apart with a ≥ 0.5×ATR departure; reaction = max move away over 10 bars in ATR; CONFIRMED = ≥ 2 touches and median reaction ≥ 0.5×ATR; BROKEN = 2 closes beyond the edge + 0.15×ATR; role reversal after a held retest; INVALIDATED = broken both ways. Strength = 35% touches, 25% reaction, 25% recency, 15% volume (renormalized over available).`
+      : `${daily ? "Daily" : `Closed ${tf}`} bars, last ${rows.length}${opts.candleNote ? ` (${opts.candleNote})` : ""}. Swing high/low = extreme of a ±${w}-bar window. Pivots within max(0.5×ATR14, 0.75% of price) are merged into a zone${vn ? `; volume-by-price over ${bins} bins adds high-volume nodes (≥ 1.5× mean bin)` : ""}. Breakout reference = nearest resistance top + max(0.25×ATR14, 0.25%); invalidation reference = nearest support bottom − the same buffer. Formulas: docs/BABYGECKO.md.`,
     caveats,
     metrics: [
       m("Close", close, "price"),
@@ -177,8 +211,8 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
       m("ATR 14", atr14, "price"),
     ],
     table: {
-      columns: ["Type", "Zone low", "Zone high", "Distance %", "Swing touches", "Volume share %", "Basis", "Last touched"],
-      rows: [...resistances.slice().reverse(), ...supports].map((z) => [z.side, z.low, z.high, z.distancePct, z.touches, z.volumeSharePct, z.basis.join("+"), z.lastTouchedAt ? z.lastTouchedAt.slice(0, 10) : null]),
+      columns: ["Type", "Zone low", "Zone high", "Distance %", "Touches", "State", "Strength", "Volume share %", "Last tested"],
+      rows: [...resistances.slice().reverse(), ...supports].map((z) => [z.side, z.low, z.high, z.distancePct, z.touches, z.state ?? null, z.strength ?? null, z.volumeSharePct, z.lastTouchedAt ? z.lastTouchedAt.slice(0, 10) : null]),
     },
   });
 }

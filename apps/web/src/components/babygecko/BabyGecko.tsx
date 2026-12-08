@@ -267,12 +267,13 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
   const a = ASSETS.find((x) => x.id === assetId);
   const rwa = useRwaExtras(assetId, brief?.profile === "tokenized_equity");
   const days = useApp((s) => s.workspace.days);
+  const hourly = useApp((s) => !!s.workspace.hourly);
   const [settings, setSettings] = useState(false);
   const overlay = useWorkspaceCtx((s) => s.overlays[assetId]);
   const dispatch = useDispatch();
   const version = useWorkspaceCtx((s) => s.version);
   const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? (d.findings.some((f) => f.availability === "STALE") ? "Ready · some data stale" : d.findings.some((f) => !["AVAILABLE", "PARTIAL", "STALE", "NOT_APPLICABLE"].includes(f.availability)) ? "Ready · partial data" : "Ready") : "Idle";
-  const chip = routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
+  const chip = routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days, hourly)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
   return (
     <>
       <header className="flex items-start gap-2 border-b border-line px-3 py-2">
