@@ -33,6 +33,7 @@ export function validateAction(a: unknown, ctx: { version: number; marketId?: st
       return { ok: true, action: act };
     case "DRAW_ZONES":
       if (!TF.test(act.timeframe) || !ID.test(act.marketId) || !ID.test(act.evidenceId)) return { ok: false, reason: "INVALID_FIELD", detail: "zones fields" };
+      if (act.sides !== undefined && (!Array.isArray(act.sides) || !act.sides.length || act.sides.some((x) => x !== "support" && x !== "resistance"))) return { ok: false, reason: "INVALID_FIELD", detail: "zones sides" };
       if (ctx.marketId !== act.marketId) return { ok: false, reason: "MARKET_MISMATCH", detail: act.marketId };
       return { ok: true, action: act };
     case "DRAW_FIBONACCI":
