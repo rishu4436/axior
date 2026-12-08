@@ -100,3 +100,10 @@ describe("fibonacci intent", () => {
   it("draw fibonacci on the active market is implemented", () => { const r = resolveIntent("draw fibonacci", { activeAsset: SOL }); expect(r.intents[0]).toMatchObject({ kind: "DRAW_FIBONACCI" }); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
   it("keeps the requested timeframe", () => expect(resolveIntent("draw fib on 4h", { activeAsset: SOL }).intents[0]!.timeframes).toContain("4h"));
 });
+
+describe("portfolio stress intent (§5.2 / §10.3)", () => {
+  for (const t of ["what if SOL drops 30% and BTC drops 20%", "what if bonk pumps 50%", "what if stablecoins depeg 2%", "stress test my portfolio"]) {
+    it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("PORTFOLIO_STRESS"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
+  }
+  it("never turns a stress question into an order", () => expect(resolveIntent("what if SOL drops 30%, sell everything").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
+});

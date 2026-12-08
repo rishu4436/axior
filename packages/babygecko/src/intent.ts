@@ -14,7 +14,7 @@ export const MAX_INPUT_BYTES = 32 * 1024;
 /** Intents BabyGecko Core can actually answer in this release. Others resolve to NOT_IMPLEMENTED (shown honestly, never as working). */
 export const IMPLEMENTED_INTENTS: ReadonlySet<IntentKind> = new Set<IntentKind>([
   "ANALYZE_ASSET", "DRAW_LEVELS", "SHOW_INDICATOR", "ANALYZE_TREND", "COMPARE_ASSETS", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE",
-  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI",
+  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS",
 ]);
 /** Intents that need an asset to answer. */
 const NEEDS_ASSET: ReadonlySet<IntentKind> = new Set<IntentKind>(["ANALYZE_ASSET", "DRAW_LEVELS", "ANALYZE_TREND", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE", "TOKEN_HEALTH", "RWA_ANALYSIS", "DRAW_FIBONACCI"]);
@@ -30,7 +30,7 @@ const PATTERNS: [IntentKind, RegExp][] = [
   ["EXPLAIN_MOVE", /\bwhy\b[\w\s]{0,30}\b(up|down|pump|pumping|dump|dumping|moving|moved|rallying|falling|dropping|crashing|rising)\b|\b(what moved|explain (the )?(move|drop|pump|rally))\b/],
   ["SUMMARIZE_NEWS", /\b(news|headlines?|articles?|insights?|what happened|latest updates?|khabar)\b/],
   ["SHOW_EVENTS", /\b(events?|catalysts?|calendar|unlocks?|earnings|dividends?|corporate actions?|upcoming)\b/],
-  ["PORTFOLIO_STRESS", /\b(stress[- ]?test|scenario|what if [\w\s]*(drops?|falls?|crash(es)?)|if [\w\s]{1,20} (drops?|falls?|crash(es)?) \d)/],
+  ["PORTFOLIO_STRESS", /\b(stress[- ]?test|scenario|what if [\w\s$&]*(drops?|falls?|crash(es)?|dumps?|tanks?|declines?|rises?|pumps?|gains?|depegs?|goes (up|down))|if [\w\s$&]{1,20} (drops?|falls?|crash(es)?|dumps?|tanks?|pumps?|rises?|depegs?) (by )?\d)/],
   ["PORTFOLIO_BRIEF", /\b(my (portfolio|holdings|positions|bags?|balance|account|pnl|p&l)|portfolio)\b/],
   ["WALLET_RESEARCH", /\b(wallet|address)\b/],
   ["SCAN_MARKETS", /\b(scan|scanner|screen|screener|movers|gainers|losers|top tokens|find tokens|find coins|radar|megafilter|filter|filters)\b/],
