@@ -8,6 +8,8 @@ import { pageOf } from "./context";
 describe("typed action validation", () => {
   const ctx = { version: 3, marketId: "sol" };
   it("accepts a valid zones action for the current context", () => expect(validateAction({ type: "DRAW_ZONES", marketId: "sol", timeframe: "1D", evidenceId: "technicals.levels:sol", contextVersion: 3 }, ctx).ok).toBe(true));
+  it("accepts intraday zones limited to one side", () => expect(validateAction({ type: "DRAW_ZONES", marketId: "sol", timeframe: "2h", evidenceId: "technicals.levels:sol", contextVersion: 3, sides: ["support"] }, ctx).ok).toBe(true));
+  it.each([[[]], [["buy"]], ["support"]])("rejects bad zone sides %j", (sides) => expect(validateAction({ type: "DRAW_ZONES", marketId: "sol", timeframe: "2h", evidenceId: "x", contextVersion: 3, sides }, ctx)).toMatchObject({ ok: false, reason: "INVALID_FIELD" }));
   it("rejects a stale context version (user navigated away)", () => expect(validateAction({ type: "DRAW_ZONES", marketId: "sol", timeframe: "1D", evidenceId: "x", contextVersion: 2 }, ctx)).toMatchObject({ ok: false, reason: "STALE_CONTEXT" }));
   it("rejects zones for a different market", () => expect(validateAction({ type: "DRAW_ZONES", marketId: "bonk", timeframe: "1D", evidenceId: "x", contextVersion: 3 }, ctx)).toMatchObject({ ok: false, reason: "MARKET_MISMATCH" }));
   it.each(["SUBMIT_ORDER", "SIGN_TRANSACTION", "SET_LEVERAGE", "BORROW", "WITHDRAW", "ENABLE_BROADCAST", "eval"])("rejects unknown/mutation type %s", (type) => expect(validateAction({ type, contextVersion: 3 }, ctx)).toMatchObject({ ok: false, reason: "UNKNOWN_TYPE" }));

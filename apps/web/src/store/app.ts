@@ -52,7 +52,7 @@ export interface Workspace {
   intelOpen: boolean;
   chartType: "candles" | "line";
   days: 1 | 7 | 30 | 90 | 365;
-  indicators: { sma20: boolean; ema50: boolean; bb: boolean; rsi: boolean };
+  indicators: { sma20: boolean; ema50: boolean; bb: boolean; rsi: boolean; macd?: boolean };
 }
 
 export const DEFAULT_WORKSPACE: Workspace = {

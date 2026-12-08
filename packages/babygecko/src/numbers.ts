@@ -1,4 +1,4 @@
-import type { FilterMetric, ScanFilter } from "./types";
+import type { FilterMetric, ScanFilter, ScanTrend } from "./types";
 
 const UNIT: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, mm: 1e6, mn: 1e6, million: 1e6, b: 1e9, bn: 1e9, billion: 1e9, lakh: 1e5, lakhs: 1e5, lac: 1e5, crore: 1e7, crores: 1e7, cr: 1e7 };
 
@@ -12,6 +12,7 @@ export function parseAmount(numText: string, unitText?: string): number | null {
 }
 
 const METRIC: [RegExp, FilterMetric][] = [
+  [/\b(liquidity|liq|tvl|reserves?)\b/, "liquidity"], [/\b(fdv|fully\s*diluted)\b/, "fdv"],
   [/\b(volume|vol|traded)\b/, "volume24h"], [/\b(market\s*cap|mcap|mkt\s*cap|valuation)\b/, "marketCap"], [/\b(7d|7\s*day|week|weekly)\b/, "change7d"],
   [/\b(price)\b/, "price"], [/\b(up|down|gain(?:ed|ing|ers)?|los(?:t|ing|ers)|change|moved|pump(?:ed|ing)?|dump(?:ed|ing)?|rose|fell|dropped)\b/, "change24h"],
 ];
@@ -47,7 +48,19 @@ export function parseFilters(text: string): { filters: ScanFilter[]; invalid: st
 }
 
 export function describeFilter(f: ScanFilter): string {
-  const label: Record<FilterMetric, string> = { volume24h: "24h volume", marketCap: "Market cap", change24h: "24h change", change7d: "7d change", price: "Price" };
+  const label: Record<FilterMetric, string> = { volume24h: "24h volume", marketCap: "Market cap", change24h: "24h change", change7d: "7d change", price: "Price", liquidity: "Liquidity", fdv: "FDV" };
   const v = f.unit === "pct" ? `${f.value > 0 ? "+" : ""}${f.value}%` : f.value >= 1e9 ? `$${f.value / 1e9}B` : f.value >= 1e6 ? `$${f.value / 1e6}M` : f.value >= 1e3 ? `$${f.value / 1e3}K` : `$${f.value}`;
   return `${label[f.metric]} ${f.op === "gt" ? ">" : "<"} ${v}`;
 }
+
+const UP = "increasing|rising|growing|higher|surging|accelerating|climbing|expanding";
+const DOWN = "decreasing|falling|declining|shrinking|lower|fading|dropping";
+/** "increasing volume", "volume rising", "growing holders" → trend predicates. */
+export function parseTrends(text: string): ScanTrend[] {
+  const out: ScanTrend[] = [];
+  const add = (metric: ScanTrend["metric"], word: string, t: string) => { const dir = new RegExp(`^(${UP})$`).test(word) ? "up" : "down"; if (!out.some((x) => x.metric === metric)) out.push({ metric, dir, text: t.trim() }); };
+  for (const m of text.matchAll(new RegExp(`\\b(${UP}|${DOWN})\\s+(?:trading\\s+|24h\\s+|hourly\\s+)?(volume|vol|holders?|holder count)\\b`, "g"))) add(/^hold/.test(m[2]!) ? "holders" : "volume", m[1]!, m[0]);
+  for (const m of text.matchAll(new RegExp(`\\b(volume|vol|holders?|holder count)\\s+(?:is\\s+|are\\s+)?(${UP}|${DOWN})\\b`, "g"))) add(/^hold/.test(m[1]!) ? "holders" : "volume", m[2]!, m[0]);
+  return out;
+}
+export function describeTrend(t: ScanTrend): string { return `${t.metric === "volume" ? "Volume" : "Holders"} ${t.dir === "up" ? "increasing" : "decreasing"}`; }

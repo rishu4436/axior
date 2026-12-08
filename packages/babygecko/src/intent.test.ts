@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveIntent, MAX_INPUT_BYTES, stripQuotes } from "./intent";
 import { byRegistryId, toRef } from "./catalog";
 import { findTimeframes } from "./timeframe";
-import { parseFilters, describeFilter } from "./numbers";
+import { parseFilters, describeFilter, parseTrends, describeTrend } from "./numbers";
 
 const SOL = toRef(byRegistryId("sol")!);
 const kinds = (t: string, o = {}) => resolveIntent(t, o).intents.map((i) => i.kind);
@@ -96,6 +96,15 @@ describe("scanner filters", () => {
   it("scan intent carries filters", () => { const r = resolveIntent("scan Solana tokens with volume above 10m and up more than 3%"); expect(r.intents[0]!.kind).toBe("SCAN_MARKETS"); expect(r.intents[0]!.filters!.length).toBe(2); });
 });
 
+describe("multiple indicators (§5.2 'show RSI and MACD 1h')", () => {
+  it("one intent per indicator, once each, timeframe kept", () => {
+    const r = resolveIntent("show RSI and MACD 1h", { activeAsset: SOL });
+    expect(r.intents.map((i) => i.indicator)).toEqual(["RSI", "MACD"]); expect(r.intents.every((i) => i.timeframes.includes("1h"))).toBe(true);
+  });
+  it("no duplicates when repeated", () => expect(resolveIntent("rsi rsi and rsi", { activeAsset: SOL }).intents).toHaveLength(1));
+  it("remove both", () => expect(resolveIntent("remove rsi and macd", { activeAsset: SOL }).intents.map((i) => i.indicatorOn)).toEqual([false, false]));
+});
+
 describe("fibonacci intent", () => {
   it("draw fibonacci on the active market is implemented", () => { const r = resolveIntent("draw fibonacci", { activeAsset: SOL }); expect(r.intents[0]).toMatchObject({ kind: "DRAW_FIBONACCI" }); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
   it("keeps the requested timeframe", () => expect(resolveIntent("draw fib on 4h", { activeAsset: SOL }).intents[0]!.timeframes).toContain("4h"));
@@ -106,4 +115,24 @@ describe("portfolio stress intent (§5.2 / §10.3)", () => {
     it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("PORTFOLIO_STRESS"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
   }
   it("never turns a stress question into an order", () => expect(resolveIntent("what if SOL drops 30%, sell everything").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
+});
+
+describe("scanner: liquidity, FDV and trend predicates (§9)", () => {
+  it("find Solana tokens with liquidity above $100k and increasing volume", () => {
+    const i = resolveIntent("find Solana tokens with liquidity above $100k and increasing volume").intents[0]!;
+    expect(i.kind).toBe("SCAN_MARKETS");
+    expect(i.filters).toMatchObject([{ metric: "liquidity", op: "gt", value: 100_000, unit: "usd" }]);
+    expect(i.trends).toEqual([{ metric: "volume", dir: "up", text: "increasing volume" }]);
+  });
+  it("fdv and volume both parsed", () => {
+    const f = parseFilters("fdv under 5m and volume over 1m").filters.map((x) => [x.metric, x.op, x.value]);
+    expect(f).toEqual([["fdv", "lt", 5e6], ["volume24h", "gt", 1e6]]);
+  });
+  it.each([["volume is rising", "volume", "up"], ["growing holders", "holders", "up"], ["declining volume", "volume", "down"]])("%s", (t, m, d) => expect(parseTrends(t)[0]).toMatchObject({ metric: m, dir: d }));
+  it("describe", () => expect(describeTrend({ metric: "volume", dir: "up", text: "" })).toBe("Volume increasing"));
+});
+
+describe("execution report intent (§11)", () => {
+  for (const t of ["review my last swap", "show my execution costs this week", "compare my swaps", "execution report"]) it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("EXECUTION_REPORT"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
+  it("review is never an order", () => expect(resolveIntent("review my last swap and buy more").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
 });

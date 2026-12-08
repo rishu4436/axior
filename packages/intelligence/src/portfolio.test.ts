@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixture } from "./fixtures";
-import { preTradeAssessment, walletActivity, walletComposition, walletPerformance, type ValuedHolding } from "./analytics";
+import { preTradeAssessment, walletActivity, walletComposition, walletPerformance, walletTransfers, type ValuedHolding } from "./analytics";
 import type { SourceRef } from "./envelope";
 
 const S: SourceRef = { provider: "coingecko", endpoint: "/test", fetchedAt: "2026-12-05T08:37:00.000Z" };
@@ -69,4 +69,19 @@ describe("portfolio intelligence (P4)", () => {
     const unknown = preTradeAssessment({ subject: "usdc", symbol: "USDC", category: "stablecoin", side: "buy", sizeUsd: 10, pools: d("token-pools-usdc"), refPriceUsd: 1, refAt: new Date().toISOString(), sources: [S] });
     expect((unknown.value as any).poolVsRefBps).toBeNull();
   });
+});
+
+describe("wallet transfers (§10.1)", () => {
+  const W = "WaLLet1111111111111111111111111111111111111";
+  const raw = { data: [
+    { attributes: { block_timestamp: "2026-12-08T10:00:00Z", tx_hash: "t1", token_address: "M1", amount: "5", from_address: "X", to_address: W, symbol: "USDC" } },
+    { attributes: { block_timestamp: "2026-12-08T11:00:00Z", tx_hash: "t2", token_address: "M1", amount: "2", from_address: W, to_address: "Y", symbol: "USDC" } },
+    { attributes: { block_timestamp: "2026-12-08T12:00:00Z", tx_hash: "t3", direction: "IN", token_address: "M2", amount: "1", from_address: "Z", to_address: "Q" } },
+  ] };
+  it("separates in/out and never treats transfers as trades", () => {
+    const f = walletTransfers("w", raw, S, W);
+    expect(f.value).toMatchObject({ transfers: 3, in: 2, out: 1, unknown: 0, newest: "2026-12-08T12:00:00Z" });
+    expect(f.method).toMatch(/never counted as buys, sells or P&L/);
+  });
+  it("empty is EMPTY, not zero", () => expect(walletTransfers("w", { data: [] }, S, W).availability).toBe("EMPTY"));
 });

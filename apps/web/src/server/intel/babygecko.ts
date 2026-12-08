@@ -2,7 +2,7 @@ import "server-only";
 import { byId } from "@axior/asset-registry";
 import type { CgEnvelope } from "@axior/coingecko";
 import {
-  availabilityFromError, BG_SECTION_ORDER, bgHasLevels, bgProfile, detectAlerts, finding, hlCurrent, HL_COIN, hyperliquidContexts, iso, keyLevels, m, narrate,
+  aggregateCandles, availabilityFromError, BG_SECTION_ORDER, INTRADAY_FACTORS, validClosedCandles, bgHasLevels, bgProfile, detectAlerts, finding, hlCurrent, HL_COIN, hyperliquidContexts, iso, keyLevels, m, narrate,
   technicals, underlyingSummary, unavailable, volumeState, type BgAlert, type BgAlertStatus, type BgEvent, type BgProfile, type BgStatement, type BgTab, type Finding, type NewsLike, type SourceRef,
 } from "@axior/intelligence";
 import { ctx } from "../context";
@@ -160,4 +160,46 @@ export async function babyGecko(assetId: string, tab: BgTab): Promise<BabyGeckoR
     asset: { id: a.id, symbol: a.symbol, name: a.name, icon: a.icon ?? null, mint: a.mint, coingeckoId: cgId ?? null },
     profile, tab, sections: BG_SECTION_ORDER[profile], findings, statements: narrate(findings, a.symbol), alerts, alertStatus: alertStatus(profile, lv), latest, generatedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Intraday support/resistance (spec §7.1/§7.2) for "1h" | "2h" | "3h" | "4h". Paid plans: 30 days of CoinGecko hourly OHLC
+ * (/coins/{id}/ohlc/range interval=hourly), validated, closed-only, aggregated to UTC-aligned 2h/3h/4h with incomplete buckets rejected.
+ * Keyless/demo: only 4h is available (CoinGecko auto-granularity, 30 days); 1h/2h/3h are reported unavailable, never substituted.
+ */
+export async function intradayLevels(assetId: string, tf: string): Promise<{ finding: Finding; statements: BgStatement[] }> {
+  const a = byId(assetId);
+  if (!a) throw Object.assign(new Error(`Unknown asset ${assetId}`), { status: 404 });
+  const factor = INTRADAY_FACTORS[tf];
+  if (!factor) throw Object.assign(new Error(`timeframe must be one of ${Object.keys(INTRADAY_FACTORS).join(", ")}`), { status: 400 });
+  const s = a.id, cgId = a.coingeckoId, title = `Key levels (${tf})`;
+  const done = (f: Finding) => ({ finding: f, statements: narrate([f], a.symbol) });
+  if (!bgHasLevels(bgProfile(a))) return done(unavailable("technicals.levels", s, title, "NOT_APPLICABLE", "levels engine", "Support and resistance are not meaningful for a stablecoin."));
+  if (!cgId) return done(unavailable("technicals.levels", s, title, "ASSET_UNSUPPORTED", "CoinGecko coin id", "This asset has no CoinGecko coin id in the verified registry."));
+  const { cg, cgi, flags } = ctx();
+  const H = 3600_000, now = Date.now();
+  const restricted = (why: string) => done(unavailable("technicals.levels", s, title, "ENTITLEMENT_DENIED", "CoinGecko hourly OHLC", why));
+  if (flags.coingeckoPlan !== "keyless") {
+    try {
+      // `to` floored to the hour: every caller in that hour shares one cache key.
+      const to = Math.floor(now / H) * 3600, from = to - 30 * 86400;
+      const e = await cgi.coinOhlcRange(cgId, from, to, "hourly", P1);
+      const chk = validClosedCandles(e.data as number[][], now, H);
+      const ag = aggregateCandles(chk.rows, H, factor, now);
+      const note = [factor === 1 ? "CoinGecko hourly candles" : `UTC-aligned from CoinGecko hourly candles; ${ag.rejectedBuckets} incomplete bucket${ag.rejectedBuckets === 1 ? "" : "s"} rejected`,
+        chk.invalid ? `${chk.invalid} invalid candle${chk.invalid === 1 ? "" : "s"} dropped` : "", chk.incomplete ? "open candle excluded" : ""].filter(Boolean).join("; ");
+      return done(keyLevels(s, ag.rows, cgSrc(e), { timeframe: tf, candleNote: note }));
+    } catch (err) {
+      const av = availabilityFromError(err);
+      if (av.availability !== "ENTITLEMENT_DENIED") return done(unavailable("technicals.levels", s, title, av.availability, "CoinGecko hourly OHLC", `${tf} candles could not be fetched (${av.reason}). No levels were computed.`));
+    }
+  }
+  if (tf !== "4h") return restricted(`${tf} levels need CoinGecko hourly candles, which this deployment's CoinGecko plan does not include. 4h and daily levels are available.`);
+  let e: Awaited<ReturnType<typeof cg.coinOhlc>>;
+  try { e = await cg.coinOhlc(cgId, 30); } catch (err) {
+    const av = availabilityFromError(err);
+    return done(unavailable("technicals.levels", s, title, av.availability, "CoinGecko OHLC", `4h candles could not be fetched (${av.reason}). No levels were computed.`));
+  }
+  const chk = validClosedCandles(e.data, now, 4 * H);
+  return done(keyLevels(s, chk.rows, cgSrc(e), { timeframe: "4h", candleNote: `CoinGecko auto-granularity 4h candles${chk.incomplete ? "; open candle excluded" : ""}` }));
 }
