@@ -32,7 +32,7 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 2.3 | Views Brief, Chat, Levels, News, On-chain, Risk, Events | DONE | |
 | 2.3 | Multiline input, mic, send, suggested chips | DONE | Mic = browser Web Speech API when present (disabled with reason otherwise); transcript shown before sending. |
 | 2.3 | Concise answers, expandable evidence, safe rendering, scroll anchoring | DONE | Plain text only (no HTML/markdown injection). |
-| 2.3 | UI states (idle, fetching, ready, degraded, rate-limited, unavailable, dismissed), reduced motion | PARTIAL | Idle/Loading/Ready/Rate-limited/Data unavailable; STALE is shown per finding, not in the header. |
+| 2.3 | UI states (idle, fetching, ready, degraded, rate-limited, unavailable, dismissed), reduced motion | DONE | Header: Idle / Loading <bundle> / Ready / Ready · partial data / Ready · some data stale / Rate-limited / Data unavailable; STALE also per finding. |
 | 2.3 | Default collapsed; no auto-popup on route change; dedupe + 10-min cooldown | DONE | `pickInsight` unit tests. |
 | 2.3 | Typed chat buttons, undo only BabyGecko overlays | PARTIAL | Draw zones, Hide zones, Open asset, Open tab/section, evidence expander. "Compare pools", "Open execution report" not built. |
 | 2.4 | Trade / asset research context | DONE | |

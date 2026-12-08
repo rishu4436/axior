@@ -257,7 +257,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
   const overlay = useWorkspaceCtx((s) => s.overlays[assetId]);
   const dispatch = useDispatch();
   const version = useWorkspaceCtx((s) => s.version);
-  const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? "Ready" : "Idle";
+  const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? (d.findings.some((f) => f.availability === "STALE") ? "Ready · some data stale" : d.findings.some((f) => !["AVAILABLE", "PARTIAL", "STALE", "NOT_APPLICABLE"].includes(f.availability)) ? "Ready · partial data" : "Ready") : "Idle";
   const chip = routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
   return (
     <>
@@ -267,7 +267,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
           <p className="text-[13px] font-semibold leading-tight text-fg">BabyGecko</p>
           <p className="flex items-center gap-1.5 text-[11px] leading-tight text-fg-3">
             <span className="truncate rounded bg-raised px-1 py-px text-fg-2" data-testid="babygecko-context">{chip}</span>
-            <span role="status" aria-live="polite" data-testid="babygecko-status" className={status === "Ready" ? "text-pos" : status === "Idle" ? "" : status.startsWith("Loading") ? "text-fg-2" : "text-warn"}>{status}</span>
+            <span role="status" aria-live="polite" data-testid="babygecko-status" className={status === "Ready" ? "text-pos" : status.startsWith("Ready") ? "text-warn" : status === "Idle" ? "" : status.startsWith("Loading") ? "text-fg-2" : "text-warn"}>{status}</span>
           </p>
           <p className="sr-only">Your market intelligence assistant</p>
         </div>
