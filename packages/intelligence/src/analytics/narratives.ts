@@ -1,14 +1,18 @@
 import { finding, m, toNum, unavailable, type Finding, type SourceRef } from "../envelope";
+import { dedupeNews } from "./news-dedupe";
 
 /** Asset news headlines from CoinGecko `/news` (third-party publishers; AXIOR does not summarise or score them). */
 export function newsFeed(subject: string, raw: any, source: SourceRef): Finding {
   const list: any[] = Array.isArray(raw) ? raw : raw?.data ?? [];
   if (!list.length) return unavailable("context.news", subject, "News", "EMPTY", "CoinGecko /news", "No recent news for this asset.", [source]);
-  const rows = list.slice(0, 15).map((n) => ({ title: String(n.title ?? ""), publisher: String(n.source_name ?? n.author ?? "unknown"), postedAt: n.posted_at ?? null, url: String(n.url ?? ""), type: n.type ?? "news" }));
+  const raw0 = list.slice(0, 30).map((n) => ({ title: String(n.title ?? ""), publisher: String(n.source_name ?? n.author ?? "unknown"), postedAt: n.posted_at ?? null, url: String(n.url ?? ""), type: n.type ?? "news" }));
+  // One row per story: syndicated copies (same canonical URL / headline / near-identical headline within 48h) are folded into the earliest.
+  const clusters = dedupeNews(raw0);
+  const rows = clusters.slice(0, 15).map((c) => ({ ...c.lead, alsoReportedBy: c.alsoReportedBy, clusterSize: c.size }));
   const newest = rows.map((r) => r.postedAt).filter(Boolean).sort().pop() ?? null;
   return finding({
-    kind: "context.news", subject, title: "News", value: { items: rows }, availability: "AVAILABLE", sources: [{ ...source, sourceTimestamp: newest }],
-    method: "CoinGecko /news filtered by coin id, newest first, as published by each outlet.",
+    kind: "context.news", subject, title: "News", value: { items: rows, headlines: raw0.length, stories: clusters.length }, availability: "AVAILABLE", sources: [{ ...source, sourceTimestamp: newest }],
+    method: `CoinGecko /news filtered by coin id, newest first, as published by each outlet. ${raw0.length} headlines → ${clusters.length} stories after de-duplication (canonical URL, normalized headline, or ≥ 80% headline-word overlap within 48h); syndicated copies count once.`,
     caveats: ["Headlines are third-party content linked to the publisher; AXIOR does not verify or rate them.", "Not investment advice and not a sentiment score."],
     table: { columns: ["Posted (UTC)", "Publisher", "Headline", "Link"], rows: rows.map((r) => [r.postedAt ? String(r.postedAt).slice(0, 16).replace("T", " ") : null, r.publisher, r.title, r.url]) },
   });

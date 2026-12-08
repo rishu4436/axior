@@ -104,6 +104,9 @@ test.describe("desktop 1440", () => {
     await expect(page.getByTestId("chart-bg-overlay").or(page.getByTestId("bg-chat-note").filter({ hasText: /unavailable|No zones|rate limit/i }).first())).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-zones.png` });
     if (await page.getByTestId("chart-bg-overlay").count()) {
+      // detectZones V1: every drawn nearest zone states its evidence (state, independent touches, relative strength), never a probability.
+      await expect(ans).toContainText(/(confirmed|provisional|broken)[^.]*independent touch/);
+      await expect(ans).not.toContainText(/chance|probability of/i);
       await page.getByTestId("chart-bg-overlay-clear").click();
       await expect(page.getByTestId("chart-bg-overlay")).toHaveCount(0);
     }
@@ -116,12 +119,14 @@ test.describe("desktop 1440", () => {
     await input.fill("show RSI and MACD 1h");
     await input.press("Enter");
     await expect(page.getByRole("button", { name: "MACD 12,26,9" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/1h candles are not available on this chart/);
+    // The chart switches to its real 1H view (hourly OHLC); without a plan that has it, the chart states why instead of substituting.
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/Switched the chart to 1h candles/);
+    await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
     await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-macd.png` });
     await input.fill("draw fibonacci");
     await input.press("Enter");
     // Either confirmed-swing Fibonacci levels are drawn from the chart's candles, or the reason none were drawn is stated.
-    await expect(page.getByTestId("chart-bg-fib").or(page.getByTestId("bg-chat-note").filter({ hasText: /No valid swing|Fibonacci unavailable|rate limit|Data unavailable/i }).first())).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("chart-bg-fib").or(page.getByTestId("bg-chat-note").filter({ hasText: /No valid swing|Fibonacci unavailable|rate limit|Data unavailable/i }).first()).first()).toBeVisible({ timeout: 60_000 });
     if (await page.getByTestId("chart-bg-fib").count()) {
       await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/Retracements: 38\.2%/);
       await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-fib.png` });
@@ -169,6 +174,70 @@ test.describe("desktop 1440", () => {
     await input.fill("draw resistance on 15m");
     await input.press("Enter");
     await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/15m resistance is not computed/, { timeout: 30_000 });
+    expect(mutations).toEqual([]);
+  });
+
+  test("chart: 1H candle view is real hourly OHLC or states why not; 1h resistance draws on it (§5.2/§7.1)", async ({ page, request }) => {
+    const r = await request.get("/api/v1/charts/solana?interval=1h", { timeout: 120_000 });
+    expect(r.status()).toBe(200);
+    const d = (await r.json()).data;
+    expect(d.granularity).toBe("1h");
+    if (d.candles.length) {
+      // Closed, ordered, exactly hourly-spaced candles; nothing invented.
+      for (let i = 1; i < d.candles.length; i++) expect(d.candles[i].time - d.candles[i - 1].time).toBeGreaterThanOrEqual(3600);
+      expect(d.candles.every((c: { time: number }) => c.time % 3600 === 0)).toBe(true);
+    } else expect(d.unavailable).toMatch(/hourly/i);
+    expect((await request.get("/api/v1/charts/solana?interval=15m")).status()).toBe(400);
+
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByRole("radio", { name: "1H" }).click();
+    await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
+    if (d.candles.length) await expect(page.getByText("1h candles")).toBeVisible({ timeout: 60_000 });
+    else await expect(page.getByTestId("chart-unavailable")).toContainText(/hourly OHLC/);
+    await page.getByRole("radio", { name: "1D" }).click();
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("draw resistance on one hour chart");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/\(1h\) on the chart|1h levels for SOL are unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/\(1h\) on the chart/).count()) {
+      await expect(ans).toContainText(/Switched the chart to 1h candles/);
+      await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByTestId("chart-bg-overlay")).toContainText(/1h levels engine/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chart-1h-resistance.png` });
+    } else await expect(page.getByRole("radio", { name: "1D" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  test("chat: personal feed puts holdings/watchlist first, de-duplicates syndicated stories, and can mute a source (§8)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("show my news feed");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    // Default watchlist (SOL, JUP, NVDAX, BONK) with an all-cash demo account.
+    await expect(ans).toContainText(/Feed for SOL \(watchlist\)/, { timeout: 90_000 });
+    await expect(ans).toContainText(/\d+ headlines → \d+ stories/);
+    await expect(ans).not.toContainText(/you should buy|recommend(ed)? (buying|you)/i);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-feed.png` });
+    const mute = ans.getByTestId("bg-feed-mute").first();
+    if (await mute.count()) {
+      const pub = (await mute.innerText()).replace(/^Mute /, "");
+      await mute.click();
+      await input.fill("my feed");
+      await input.press("Enter");
+      const again = page.getByTestId("bg-chat-answer").last();
+      await expect(again).toContainText(/Feed for/, { timeout: 90_000 });
+      await expect(again.getByRole("button", { name: `Unmute ${pub}` })).toBeVisible();
+      await expect(again.getByTestId("bg-feed-mute").filter({ hasText: pub })).toHaveCount(0);
+    }
     expect(mutations).toEqual([]);
   });
 

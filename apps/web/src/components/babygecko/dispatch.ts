@@ -28,7 +28,7 @@ export function useDispatch() {
     if (!chk.ok) return chk;
     const act: WorkspaceAction = chk.action;
     switch (act.type) {
-      case "SET_TIMEFRAME": { const m = CHART_INTERVALS[act.timeframe]; if (!m) return { ok: false, reason: "UNAVAILABLE", detail: act.timeframe }; useApp.getState().setWorkspace({ days: m.days }); break; }
+      case "SET_TIMEFRAME": { const m = CHART_INTERVALS[act.timeframe]; if (!m) return { ok: false, reason: "UNAVAILABLE", detail: act.timeframe }; useApp.getState().setWorkspace({ days: m.days, hourly: !!m.hourly }); break; }
       case "TOGGLE_INDICATOR": { const k = IND_KEY[act.indicator as keyof typeof IND_KEY]; if (!k) return { ok: false, reason: "UNAVAILABLE", detail: act.indicator }; const ws = useApp.getState().workspace; useApp.getState().setWorkspace({ indicators: { ...ws.indicators, [k]: act.on } }); break; }
       case "DRAW_ZONES": {
         const tf = act.timeframe;
@@ -68,6 +68,8 @@ export function useDispatch() {
       }
       case "APPLY_SCANNER_FILTERS": router.push("/markets"); break;
       case "OPEN_EXECUTION_REPORT": router.push("/portfolio"); break;
+      case "MUTE_FEED_SOURCE": { const s = useBabyGecko.getState(); const rest = s.feedMuted.filter((x) => x.toLowerCase() !== act.publisher.toLowerCase()); s.set({ feedMuted: act.on ? [...rest, act.publisher].slice(-50) : rest }); break; }
+      case "CLEAR_FEED_HISTORY": useBabyGecko.getState().set({ feedRecent: [] }); break;
     }
     return chk;
   }, [router, qc]);

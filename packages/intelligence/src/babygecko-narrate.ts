@@ -73,9 +73,9 @@ const NARRATORS: Record<string, Narrator> = {
     const v = f.value as LevelsValue | null; if (!v) return [];
     const out: BgStatement[] = [];
     const r = v.resistances[0], s = v.supports[0];
-    if (r) out.push(st("levels", f, `Nearest resistance is ${pxText(r.low)}–${pxText(r.high)}, ${r.inZone ? "where price is trading now" : `${pct(r.distancePct, false)} above the close`}, built from ${r.touches} prior swing reaction${r.touches === 1 ? "" : "s"}${r.basis.includes("volume") ? " and a high-volume node" : ""}.`));
+    if (r) out.push(st("levels", f, `Nearest resistance is ${pxText(r.low)}–${pxText(r.high)}, ${r.inZone ? "where price is trading now" : `${pct(r.distancePct, false)} above the close`}, ${r.state ? `${zoneEvidence(r)}.` : `built from ${r.touches} prior swing reaction${r.touches === 1 ? "" : "s"}${r.basis.includes("volume") ? " and a high-volume node" : ""}.`}`));
     else out.push(st("levels", f, `There is no swing resistance above the close in the last ${barsTxt(v)}: price is above every recorded swing high.`));
-    if (s) out.push(st("levels", f, `Nearest support is ${pxText(s.low)}–${pxText(s.high)}, ${s.inZone ? "where price is trading now" : `${pct(Math.abs(s.distancePct), false)} below the close`}, from ${s.touches} swing reaction${s.touches === 1 ? "" : "s"}${s.basis.includes("volume") ? " plus a high-volume node" : ""}.`));
+    if (s) out.push(st("levels", f, `Nearest support is ${pxText(s.low)}–${pxText(s.high)}, ${s.inZone ? "where price is trading now" : `${pct(Math.abs(s.distancePct), false)} below the close`}, ${s.state ? `${zoneEvidence(s)}.` : `from ${s.touches} swing reaction${s.touches === 1 ? "" : "s"}${s.basis.includes("volume") ? " plus a high-volume node" : ""}.`}`));
     if (!s) out.push(st("levels", f, `There is no swing support below the close in the last ${barsTxt(v)}: price is below every recorded swing low, so no invalidation reference is drawn.`));
     if (v.breakout) out.push(st("levels", f, `A ${closeTxt(v)} above ${pxText(v.breakout.trigger)} would clear that resistance zone (conventional breakout reference).`));
     if (v.invalidation) out.push(st("levels", f, `A ${closeTxt(v)} below ${pxText(v.invalidation.trigger)} would lose that support zone (conventional invalidation reference for a long thesis).`));
@@ -157,4 +157,16 @@ export function answerQuestion(q: string | BgQuestionId, statements: BgStatement
   const secs = new Set(ids.flatMap((id) => BG_QUESTIONS.find((x) => x.id === id)!.sections as readonly BgSection[]));
   const picked = statements.filter((s) => secs.has(s.section));
   return { intents: ids, statements: picked, unanswered: picked.length === 0 };
+}
+
+/** detectZones V1 evidence in words: state, independent touches, reaction, relative strength, last test. Never a probability. */
+export function zoneEvidence(z: { side?: "support" | "resistance"; state?: string; touches: number; strength?: number | null; medianReactionATR?: string | null; lastTouchedAt: string | null; brokenAt?: string | null; zoneCaveats?: string[] }): string {
+  const day = (t: string) => new Date(t).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+  const former = z.side === "resistance" ? "support" : z.side === "support" ? "resistance" : "level";
+  const st = z.state === "CONFIRMED" ? (z.zoneCaveats?.some((c) => /Role reversal/.test(c)) ? "confirmed (role reversal after a held retest)" : "confirmed")
+    : z.state === "BROKEN" ? `broken: former ${former}${z.brokenAt ? ` broken ${day(z.brokenAt)}` : ""}, not yet retested` : "provisional";
+  return [`${st}, ${z.touches} independent touch${z.touches === 1 ? "" : "es"}`,
+    z.medianReactionATR != null ? `median reaction ${z.medianReactionATR}×ATR` : "",
+    z.strength != null ? `relative evidence ${z.strength}/100` : "",
+    z.lastTouchedAt ? `last tested ${day(z.lastTouchedAt)}` : ""].filter(Boolean).join(", ");
 }

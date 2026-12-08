@@ -49,17 +49,16 @@ describe("key levels engine", () => {
     expect(a.id).toBe(b.id);
     expect(a.value).toEqual(b.value);
   });
-  it("adds high-volume nodes when daily volume is supplied", () => {
+  it("detectZones V1: daily volume is score evidence, never a synthetic volume-at-price zone (§7.2/§7.3)", () => {
     const rows = rangeSeries(140, 100);
     const vols: [number, number][] = rows.map((r) => [r[0], Math.abs(r[4] - 95) < 2 ? 10_000_000 : 100_000]);
     const f = keyLevels("x", rows, S, { volumes: vols });
     expect(f.value!.volumeUsed).toBe(true);
-    expect(f.availability).toBe("AVAILABLE");
+    expect(f.value!.methodVersion).toBe("detectZones-v1");
     const all = [...f.value!.supports, ...f.value!.resistances];
-    const node = all.find((z) => z.basis.includes("volume"));
-    expect(node).toBeDefined();
-    expect(Math.abs(node!.mid - 95)).toBeLessThan(3);
-    expect(node!.volumeSharePct!).toBeGreaterThan(30);
+    expect(all.every((z) => !z.basis.includes("volume"))).toBe(true);
+    expect(all.some((z) => z.scoreComponents && "volume" in z.scoreComponents)).toBe(true);
+    for (const z of all) { expect(["PROVISIONAL", "CONFIRMED", "BROKEN"]).toContain(z.state); expect(z.strength == null || (z.strength >= 0 && z.strength <= 100)).toBe(true); }
   });
   it("volume nodes need at least 10 days with volume", () => {
     expect(volumeNodes([{ t: 0, h: 2, l: 1, c: 1.5, v: 5 }], 10)).toBeNull();
