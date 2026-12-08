@@ -5,7 +5,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, CHART_INTERVALS, describeFilter, LEVELS_TIMEFRAME, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, LEVELS_TIMEFRAME, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
@@ -32,7 +32,7 @@ const pctTxt = (x: number | null | undefined) => (x == null ? "—" : `${x > 0 ?
 const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
 
 const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
-  DRAW_FIBONACCI: "Fibonacci retracements", PORTFOLIO_STRESS: "Portfolio stress testing", LP_ANALYSIS: "LP planning", EXECUTION_REPORT: "Execution reports in chat",
+  DRAW_FIBONACCI: "Fibonacci retracements", LP_ANALYSIS: "LP planning", EXECUTION_REPORT: "Execution reports in chat",
   STRATEGY_REPORT: "Strategy reports in chat", REPLAY: "Historical replay",
 };
 
@@ -45,7 +45,7 @@ const part = (): Part => ({ lines: [], notes: [], buttons: [], auto: [], caveats
 
 function openBtn(a: AssetRef, v: number, label?: string): ChatButton { return { label: label ?? `Open ${a.symbol}`, action: { type: "OPEN_ASSET", asset: a, contextVersion: v }, testId: "bg-open-asset" }; }
 
-async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveResult): Promise<Part> {
+async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveResult, text: string): Promise<Part> {
   const p = part();
   const a = i.assets[0];
   const id = a ? regId(a) : null;
@@ -199,6 +199,50 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       p.buttons.push({ label: "Open Portfolio", action: { type: "OPEN_RESEARCH_SECTION", section: "portfolio", contextVersion: c.version } });
       break;
     }
+    case "PORTFOLIO_STRESS": {
+      p.private = true;
+      const { shocks, invalid } = parseShocks(text);
+      for (const x of invalid) p.notes.push(`Not applied: ${x}.`);
+      if (!shocks.length) { p.notes.push("Tell me the shock, e.g. \"what if SOL drops 30% and BONK drops 50%\" or \"stablecoins depeg 2%\". Only the shocks you specify are applied; nothing is forecast."); break; }
+      const ids = ASSETS.map((x) => x.coingeckoId).filter(Boolean).join(",");
+      const prices = await api<Record<string, { usd: number | null; change24h: number | null; lastUpdatedAt: number | null }>>(`/api/v1/prices?ids=${ids}`, { signal: c.signal });
+      const markOf = (assetId: string) => { const x = ASSETS.find((y) => y.id === assetId); return x?.coingeckoId ? prices.data[x.coingeckoId]?.usd ?? null : null; };
+      const canon = (assetId: string) => { const x = ASSETS.find((y) => y.id === assetId); return x ? `solana:${x.mint}` : assetId; };
+      const positions: StressPosition[] = []; const loans: StressLoan[] = []; let scope = "";
+      if (c.mode === "demo") {
+        const acc = c.demo; if (!acc) { p.notes.push("No demo account yet."); break; }
+        scope = `Demo account (spot holdings + cash${(acc.loans ?? []).some((x) => x.status === "OPEN") ? " + simulated loans" : ""})`;
+        positions.push({ canonicalId: "demo:cash", symbol: "Cash (virtual USDC)", units: Number(acc.cash) + Number(acc.reservedCash), mark: 1, stable: true });
+        for (const [aid, h] of Object.entries(acc.spot)) { const x = ASSETS.find((y) => y.id === aid); positions.push({ canonicalId: canon(aid), symbol: x?.symbol ?? aid, units: Number(h.quantity), mark: markOf(aid) }); }
+        for (const l of (acc.loans ?? []).filter((x) => x.status === "OPEN")) {
+          const cu = Number(l.collateralQty); const mk = markOf(l.collateralAssetId);
+          if (!positions.some((x) => x.canonicalId === canon(l.collateralAssetId))) positions.push({ canonicalId: canon(l.collateralAssetId), symbol: l.collateralSymbol, units: 0, mark: mk });
+          positions.push({ canonicalId: `loan-col:${l.id}`, symbol: `${l.collateralSymbol} (loan collateral)`, units: cu, mark: mk });
+          loans.push({ id: l.id, collateralCanonicalId: canon(l.collateralAssetId), collateralSymbol: l.collateralSymbol, collateralUnits: cu, debtUsd: Number(l.debtUsd) + Number(l.interestAccrued), liquidationLtv: Number(l.market.liquidationThreshold) });
+        }
+        // Collateral rows must take the same shock as their asset.
+        for (const pos of positions) if (pos.canonicalId.startsWith("loan-col:")) { const l = loans.find((x) => `loan-col:${x.id}` === pos.canonicalId)!; pos.canonicalId = l.collateralCanonicalId; }
+        if (acc.perps.length) p.caveats.push(`${acc.perps.length} demo perp position${acc.perps.length === 1 ? " is" : "s are"} not modeled in this scenario (margin and liquidation are not recomputed).`);
+      } else {
+        if (!c.walletAddr) { p.notes.push("Connect a wallet (or switch to Demo) to stress-test holdings. BabyGecko only reads public balances."); break; }
+        const w = await api<{ holdings: { mint: string; symbol: string | null; uiAmountString: string; verified: boolean }[]; unverifiedCount: number }>(`/api/v1/wallet/${c.walletAddr}/balances`, { signal: c.signal });
+        scope = "Connected wallet, verified token balances (Solana RPC); protocol positions not included";
+        for (const h of w.data.holdings.filter((x) => x.verified)) { const x = ASSETS.find((y) => y.mint === h.mint); positions.push({ canonicalId: `solana:${h.mint}`, symbol: h.symbol ?? h.mint.slice(0, 6), units: Number(h.uiAmountString), mark: x ? markOf(x.id) : null }); }
+        if (w.data.unverifiedCount) p.caveats.push(`${w.data.unverifiedCount} unverified token account${w.data.unverifiedCount === 1 ? " is" : "s are"} excluded (no reviewed price).`);
+        p.caveats.push("Lending, LP and perp positions of the connected wallet are not included in this scenario.");
+      }
+      // Merge duplicate canonical rows (spot + loan collateral of the same asset are shown separately by symbol).
+      const res = computeStress(positions, shocks, loans);
+      const shockTxt = shocks.map((x) => `${x.symbol} ${x.pct > 0 ? "+" : ""}${x.pct}%`).join(", ");
+      p.lines.push({ text: `Hypothetical scenario (${shockTxt}): marked value ${usdC(res.total)} → ${usdC(res.shockedTotal)} (${res.delta >= 0 ? "+" : "−"}${usdC(Math.abs(res.delta))}). ${scope}.`, source: { provider: "AXIOR", endpoint: "stress simulator · CoinGecko /simple/price marks", at: new Date(prices.meta.fetchedAt).toISOString() } });
+      if (res.rows.length || res.unchanged.length) p.table = { head: ["Holding", "Now", "Shock", "Scenario"], rows: [...res.rows, ...res.unchanged].sort((a, b) => b.value - a.value).slice(0, 8).map((x) => [x.symbol, usdC(x.value), x.shockPct ? `${x.shockPct > 0 ? "+" : ""}${x.shockPct}%` : "unchanged", usdC(x.shockedValue)]) };
+      for (const l of res.loans) p.lines.push({ text: `Loan on ${l.collateralSymbol}: health ${l.health?.toFixed(2) ?? "—"} → ${l.shockedHealth?.toFixed(2) ?? "—"} (collateral × liquidation LTV ÷ debt ${usdC(l.debtUsd)})${l.liquidatable ? ": below 1.00, this demo loan would be liquidatable at these prices" : ""}.`, source: { provider: "AXIOR", endpoint: "demo loan snapshot", at: new Date(prices.meta.fetchedAt).toISOString() } });
+      if (res.unpriced.length) p.notes.push(`No current mark for ${res.unpriced.join(", ")}: left out of totals rather than valued at zero.`);
+      if (res.unmatchedShocks.length) p.notes.push(`Not held, so no effect: ${res.unmatchedShocks.join(", ")}.`);
+      p.caveats.push("Only the shocks you specified are applied: no correlations, no forecast, no orders. Nothing in your account was changed.");
+      p.method = "Stress: shocked value = units × current mark × (1 + shock); loan health = collateral × liquidation LTV ÷ debt.";
+      break;
+    }
     case "WALLET_RESEARCH": {
       if (!i.address) { p.notes.push("Paste a public Solana address to research it."); break; }
       p.private = true;
@@ -253,7 +297,7 @@ export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise
   for (const i of r.intents.slice(0, 6)) {
     if (c.signal?.aborted) return { msg, autoApply: [], aborted: true };
     try {
-      const p = await handle(i, c, qc, r);
+      const p = await handle(i, c, qc, r, text);
       msg.lines!.push(...p.lines); msg.notes!.push(...p.notes); msg.buttons!.push(...p.buttons); msg.caveats!.push(...p.caveats); auto.push(...p.auto);
       if (p.table && !msg.table) msg.table = p.table;
       if (p.method) methods.add(p.method);

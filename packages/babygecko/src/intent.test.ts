@@ -95,3 +95,10 @@ describe("scanner filters", () => {
   it("rejects negative liquidity / volume", () => expect(parseFilters("volume above -5m").invalid.length).toBe(1));
   it("scan intent carries filters", () => { const r = resolveIntent("scan Solana tokens with volume above 10m and up more than 3%"); expect(r.intents[0]!.kind).toBe("SCAN_MARKETS"); expect(r.intents[0]!.filters!.length).toBe(2); });
 });
+
+describe("portfolio stress intent (§5.2 / §10.3)", () => {
+  for (const t of ["what if SOL drops 30% and BTC drops 20%", "what if bonk pumps 50%", "what if stablecoins depeg 2%", "stress test my portfolio"]) {
+    it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("PORTFOLIO_STRESS"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
+  }
+  it("never turns a stress question into an order", () => expect(resolveIntent("what if SOL drops 30%, sell everything").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
+});
