@@ -190,11 +190,16 @@ export async function intradayLevels(assetId: string, tf: string): Promise<{ fin
         chk.invalid ? `${chk.invalid} invalid candle${chk.invalid === 1 ? "" : "s"} dropped` : "", chk.incomplete ? "open candle excluded" : ""].filter(Boolean).join("; ");
       return done(keyLevels(s, ag.rows, cgSrc(e), { timeframe: tf, candleNote: note }));
     } catch (err) {
-      if (availabilityFromError(err).availability !== "ENTITLEMENT_DENIED") throw err;
+      const av = availabilityFromError(err);
+      if (av.availability !== "ENTITLEMENT_DENIED") return done(unavailable("technicals.levels", s, title, av.availability, "CoinGecko hourly OHLC", `${tf} candles could not be fetched (${av.reason}). No levels were computed.`));
     }
   }
   if (tf !== "4h") return restricted(`${tf} levels need CoinGecko hourly candles, which this deployment's CoinGecko plan does not include. 4h and daily levels are available.`);
-  const e = await cg.coinOhlc(cgId, 30);
+  let e: Awaited<ReturnType<typeof cg.coinOhlc>>;
+  try { e = await cg.coinOhlc(cgId, 30); } catch (err) {
+    const av = availabilityFromError(err);
+    return done(unavailable("technicals.levels", s, title, av.availability, "CoinGecko OHLC", `4h candles could not be fetched (${av.reason}). No levels were computed.`));
+  }
   const chk = validClosedCandles(e.data, now, 4 * H);
   return done(keyLevels(s, chk.rows, cgSrc(e), { timeframe: "4h", candleNote: `CoinGecko auto-granularity 4h candles${chk.incomplete ? "; open candle excluded" : ""}` }));
 }
