@@ -22,6 +22,8 @@ export interface ChatMsg {
   status?: "SUPPORTED" | "PARTIAL" | "AMBIGUOUS" | "UNSUPPORTED";
   /** Contains wallet/portfolio details: dropped when the connected account changes. */
   private?: boolean;
+  /** Intent kinds answered (assistant messages), used only to read a bare "and on 4h?" follow-up. */
+  kinds?: string[];
 }
 
 interface BgState {

@@ -36,6 +36,8 @@ export interface LevelsValue {
   from: string;
   to: string;
   volumeUsed: boolean;
+  /** Candle interval the zones were computed on ("1D", "1h", "2h", "3h", "4h"). */
+  timeframe: string;
 }
 
 export interface LevelOptions {
@@ -46,6 +48,10 @@ export interface LevelOptions {
   maxPerSide?: number;
   bins?: number;
   closesOnly?: boolean;
+  /** Candle interval of `ohlc` (default "1D"). Daily volume nodes are used only for "1D". */
+  timeframe?: string;
+  /** Extra method text describing how the candles were built (e.g. aggregation). */
+  candleNote?: string;
 }
 
 interface Pivot { price: number; t: number; basis: LevelBasis; weight: number }
@@ -96,9 +102,10 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
   const lookback = opts.lookback ?? 180, w = opts.swingWindow ?? 3, maxPerSide = opts.maxPerSide ?? 3, bins = opts.bins ?? 30;
   const all = [...ohlc].filter((r) => r.length >= 5 && r.every(Number.isFinite) && r[2] >= r[3]).sort((a, b) => a[0] - b[0]);
   const rows = all.slice(-lookback);
-  const title = "Key levels (daily)";
+  const tf = opts.timeframe ?? "1D", daily = tf === "1D", unit = daily ? "daily" : tf;
+  const title = daily ? "Key levels (daily)" : `Key levels (${tf})`;
   if (rows.length < 30) {
-    return finding<LevelsValue>({ kind: "technicals.levels", subject, title, value: null, availability: rows.length ? "PARTIAL" : "EMPTY", sources: [source], method: "Needs ≥ 30 daily bars.", caveats: [`Only ${rows.length} daily bars available.`] });
+    return finding<LevelsValue>({ kind: "technicals.levels", subject, title, value: null, availability: rows.length ? "PARTIAL" : "EMPTY", sources: [source], method: `Needs ≥ 30 closed ${unit} bars.`, caveats: [`Only ${rows.length} closed ${unit} bars available.`] });
   }
   const highs = rows.map((r) => r[2]), lows = rows.map((r) => r[3]), closes = rows.map((r) => r[4]);
   const close = closes[closes.length - 1]!;
@@ -114,7 +121,7 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
     ...sp.lows.map((i) => ({ price: lows[i]!, t: rows[i]![0], basis: "swing" as const, weight: 1 })),
   ];
   const volByDay = new Map<number, number>();
-  for (const [t, v] of opts.volumes ?? []) if (Number.isFinite(t) && Number.isFinite(v)) volByDay.set(Math.floor(t / 86400_000), v);
+  for (const [t, v] of daily ? opts.volumes ?? [] : []) if (Number.isFinite(t) && Number.isFinite(v)) volByDay.set(Math.floor(t / 86400_000), v);
   const vn = volByDay.size ? volumeNodes(rows.map((r) => ({ t: r[0], h: r[2], l: r[3], c: r[4], v: volByDay.get(Math.floor(r[0] / 86400_000)) ?? 0 })), bins) : null;
   for (const n of vn?.nodes ?? []) pivots.push({ price: n.price, t: rows[rows.length - 1]![0], basis: "volume", weight: 0 });
 
@@ -148,19 +155,19 @@ export function keyLevels(subject: string, ohlc: [number, number, number, number
     close, atr14, tolerance, lookbackBars: rows.length, swingWindow: w, supports, resistances,
     breakout: r0 ? { level: r0.high, trigger: r0.high + buffer, zone: r0 } : null,
     invalidation: s0 ? { level: s0.low, trigger: s0.low - buffer, zone: s0 } : null,
-    from: new Date(rows[0]![0]).toISOString(), to: new Date(rows[rows.length - 1]![0]).toISOString(), volumeUsed: !!vn,
+    from: new Date(rows[0]![0]).toISOString(), to: new Date(rows[rows.length - 1]![0]).toISOString(), volumeUsed: !!vn, timeframe: tf,
   };
   const caveats = [
     "Descriptive reference levels from past price reactions, not a forecast or a trading signal.",
     ...(r0 ? [] : ["No swing resistance above the current price inside the lookback (price is above every recorded swing high)."]),
     ...(s0 ? [] : ["No swing support below the current price inside the lookback (price is below every recorded swing low)."]),
-    ...(vn ? [] : ["Daily volume was not available, so zones use swing points only."]),
+    ...(vn ? [] : [daily ? "Daily volume was not available, so zones use swing points only." : "CoinGecko OHLC has no per-candle volume, so intraday zones use swing points only."]),
     ...(opts.closesOnly ? ["Daily closes only: highs and lows equal closes, so swing points and ATR are approximations."] : []),
   ];
   const fmt = (z?: LevelZone) => (z ? `${z.low.toPrecision(5)}–${z.high.toPrecision(5)}` : null);
   return finding<LevelsValue>({
     kind: "technicals.levels", subject, title, value, availability: r0 || s0 ? (vn ? "AVAILABLE" : "PARTIAL") : "PARTIAL", sources: [{ ...source, sourceTimestamp: value.to }],
-    method: `Daily bars, last ${rows.length}. Swing high/low = extreme of a ±${w}-bar window. Pivots within max(0.5×ATR14, 0.75% of price) are merged into a zone${vn ? `; volume-by-price over ${bins} bins adds high-volume nodes (≥ 1.5× mean bin)` : ""}. Breakout reference = nearest resistance top + max(0.25×ATR14, 0.25%); invalidation reference = nearest support bottom − the same buffer. Formulas: docs/BABYGECKO.md.`,
+    method: `${daily ? "Daily" : `Closed ${tf}`} bars, last ${rows.length}${opts.candleNote ? ` (${opts.candleNote})` : ""}. Swing high/low = extreme of a ±${w}-bar window. Pivots within max(0.5×ATR14, 0.75% of price) are merged into a zone${vn ? `; volume-by-price over ${bins} bins adds high-volume nodes (≥ 1.5× mean bin)` : ""}. Breakout reference = nearest resistance top + max(0.25×ATR14, 0.25%); invalidation reference = nearest support bottom − the same buffer. Formulas: docs/BABYGECKO.md.`,
     caveats,
     metrics: [
       m("Close", close, "price"),

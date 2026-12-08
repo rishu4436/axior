@@ -5,7 +5,7 @@
  * decide SUPPORTED / PARTIAL / AMBIGUOUS / UNSUPPORTED with reason codes.
  */
 import { defaultCatalog, toRef } from "./catalog";
-import { parseFilters } from "./numbers";
+import { parseFilters, parseTrends } from "./numbers";
 import { findTimeframes } from "./timeframe";
 import type { AssetRef, CatalogEntry, Clarification, Indicator, IntentKind, ParsedIntent, ReasonCode, ResolveResult } from "./types";
 
@@ -14,7 +14,7 @@ export const MAX_INPUT_BYTES = 32 * 1024;
 /** Intents BabyGecko Core can actually answer in this release. Others resolve to NOT_IMPLEMENTED (shown honestly, never as working). */
 export const IMPLEMENTED_INTENTS: ReadonlySet<IntentKind> = new Set<IntentKind>([
   "ANALYZE_ASSET", "DRAW_LEVELS", "SHOW_INDICATOR", "ANALYZE_TREND", "COMPARE_ASSETS", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE",
-  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH",
+  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS", "EXECUTION_REPORT",
 ]);
 /** Intents that need an asset to answer. */
 const NEEDS_ASSET: ReadonlySet<IntentKind> = new Set<IntentKind>(["ANALYZE_ASSET", "DRAW_LEVELS", "ANALYZE_TREND", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE", "TOKEN_HEALTH", "RWA_ANALYSIS", "DRAW_FIBONACCI"]);
@@ -30,15 +30,15 @@ const PATTERNS: [IntentKind, RegExp][] = [
   ["EXPLAIN_MOVE", /\bwhy\b[\w\s]{0,30}\b(up|down|pump|pumping|dump|dumping|moving|moved|rallying|falling|dropping|crashing|rising)\b|\b(what moved|explain (the )?(move|drop|pump|rally))\b/],
   ["SUMMARIZE_NEWS", /\b(news|headlines?|articles?|insights?|what happened|latest updates?|khabar)\b/],
   ["SHOW_EVENTS", /\b(events?|catalysts?|calendar|unlocks?|earnings|dividends?|corporate actions?|upcoming)\b/],
-  ["PORTFOLIO_STRESS", /\b(stress[- ]?test|scenario|what if [\w\s]*(drops?|falls?|crash(es)?)|if [\w\s]{1,20} (drops?|falls?|crash(es)?) \d)/],
+  ["PORTFOLIO_STRESS", /\b(stress[- ]?test|scenario|what if [\w\s$&]*(drops?|falls?|crash(es)?|dumps?|tanks?|declines?|rises?|pumps?|gains?|depegs?|goes (up|down))|if [\w\s$&]{1,20} (drops?|falls?|crash(es)?|dumps?|tanks?|pumps?|rises?|depegs?) (by )?\d)/],
   ["PORTFOLIO_BRIEF", /\b(my (portfolio|holdings|positions|bags?|balance|account|pnl|p&l)|portfolio)\b/],
   ["WALLET_RESEARCH", /\b(wallet|address)\b/],
-  ["SCAN_MARKETS", /\b(scan|scanner|screen|screener|movers|gainers|losers|top tokens|find tokens|find coins|radar|megafilter|filter|filters)\b/],
+  ["SCAN_MARKETS", /\b(scan|scanner|screen|screener|movers|gainers|losers|top tokens|find tokens|find coins|radar|megafilter|filter|filters)\b|\b(find|show|list|search)\b[\w\s$]{0,20}?\b(tokens|coins|pools|memecoins)\b[\w\s]{0,10}?\b(with|where|that|above|over|under|below)\b/],
   ["TOKEN_HEALTH", /\b(safe|safety|rug|rugpull|honeypot|security|health|holders?|concentration|liquidity|risky|risk|mint authority|freeze authority)\b/],
   ["FUNDING_COMPARE", /\b(funding|funding rates?|basis|open interest|oi|perps? rates?)\b/],
   ["RWA_ANALYSIS", /\b(premium|discount|issuer|underlying|market hours|xstocks?|rwa|tokenized|tokenised|nav)\b/],
   ["LP_ANALYSIS", /\b(lp|liquidity pool position|provide liquidity|impermanent loss|il)\b/],
-  ["EXECUTION_REPORT", /\b(execution report|execution quality|my fills|receipts?|slippage report)\b/],
+  ["EXECUTION_REPORT", /\b(execution report|execution quality|execution costs?|my fills|receipts?|slippage report|compare my (swaps|trades|fills))\b|\breview (my )?(last|latest|recent)? ?(swap|trade|fill|order)s?\b/],
   ["STRATEGY_REPORT", /\b(strategy|strategies|backtest|back-test)\b/],
   ["REPLAY", /\b(replay|bar replay)\b/],
   ["ANALYZE_TREND", /\b(trend|trending|momentum|technicals?|technical analysis|ta|direction|bullish|bearish)\b/],
@@ -119,10 +119,10 @@ function findAssets(clause: string, originalClause: string, cat: CatalogEntry[])
   return { hits: hits.sort((a, b) => a.start - b.start), ambiguous, unknownTicker };
 }
 
-function indicatorOf(clause: string): Indicator | undefined {
-  if (/\brsi\b/.test(clause)) return "RSI"; if (/\bmacd\b/.test(clause)) return "MACD"; if (/\b(bollinger|bb)\b/.test(clause)) return "BOLLINGER";
-  if (/\batr\b/.test(clause)) return "ATR"; if (/\bvwap\b/.test(clause)) return "VWAP"; if (/\bema\s?\d*\b/.test(clause)) return "EMA";
-  if (/\b(sma\s?\d*|moving averages?)\b/.test(clause)) return "SMA"; return undefined;
+/** Every indicator named in the clause, in order, once each ("RSI and MACD" → [RSI, MACD]). */
+function indicatorsOf(clause: string): Indicator[] {
+  const pats: [Indicator, RegExp][] = [["RSI", /\brsi\b/], ["MACD", /\bmacd\b/], ["BOLLINGER", /\b(bollinger|bb)\b/], ["ATR", /\batr\b/], ["VWAP", /\bvwap\b/], ["EMA", /\bema\s?\d*\b/], ["SMA", /\b(sma\s?\d*|moving averages?)\b/]];
+  return pats.map(([k, re]) => { const m = re.exec(clause); return m ? { k, at: m.index } : null; }).filter((x): x is { k: Indicator; at: number } => !!x).sort((a, b) => a.at - b.at).map((x) => x.k);
 }
 
 /** Resolve free text (1 word to 1,000+ words, ≤ 32 KiB) into typed, read-only intents. */
@@ -149,7 +149,10 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
     const { text: clause, fixed } = typoFix(rawClause);
     const tokens = clause.split(/\s+/).filter(Boolean);
     const short = tokens.length <= 8 || /\?\s*$/.test(rawClause);
-    const exec = EXECUTION_RE.exec(clause);
+    // "review my last swap" names a past trade; only execution verbs outside that phrase count as an order request.
+    const reviewRe = PATTERNS.find(([k]) => k === "EXECUTION_REPORT")![1];
+    const execText = clause.replace(new RegExp(reviewRe.source, "g"), (m) => " ".repeat(m.length));
+    const exec = EXECUTION_RE.exec(execText);
     if (exec && !NEGATION.test(clause.slice(0, exec.index))) {
       // Allow "should I buy SOL?" research reading only as analysis, never as execution.
       executionAsked = true;
@@ -216,19 +219,22 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
       clarify = { kind: "timeframe", prompt: "Which timeframe should I use?", choices: tfs.map((t) => ({ label: t, value: t })) };
       reasons.add("TIMEFRAME_AMBIGUOUS"); return;
     }
-    const ind = indicatorOf(clause);
+    const inds = indicatorsOf(clause);
     const indOn = !/\b(remove|hide|turn off|disable|clear|off)\b/.test(clause);
     for (const kind of kinds) {
       if (NEEDS_ASSET.has(kind) && !assets.length) {
         if (!clarify) { reasons.add("ASSET_REQUIRED"); clarify = { kind: "asset", prompt: "Which asset do you mean?", choices: cat.filter((e) => e.tradable).slice(0, 6).map((e) => ({ label: e.symbol, value: e.canonicalId })) }; }
         continue;
       }
+      const variants = kind === "SHOW_INDICATOR" && inds.length > 1 ? inds : [inds[0]];
+      for (const ind of variants) {
       const pi: ParsedIntent = { kind, clause: orig.trim().slice(0, 200), assets: kind === "SCAN_MARKETS" || kind === "PORTFOLIO_BRIEF" || kind === "FUNDING_COMPARE" ? assets.slice(0, 1) : assets.slice(0, kind === "COMPARE_ASSETS" ? 4 : 1), timeframes: tfs, match: found.find((f) => f.kind === kind)?.match ?? 2 };
       if (kind === "SHOW_INDICATOR" && ind) { pi.indicator = ind; pi.indicatorOn = indOn; }
       if (kind === "WALLET_RESEARCH" && addresses[0]) pi.address = addresses[0];
-      if (kind === "SCAN_MARKETS") { const f = parseFilters(clause); pi.filters = f.filters; if (f.invalid.length) { reasons.add("FILTER_INVALID"); base.notes.push(`Could not use: ${f.invalid.join("; ")}`); } }
+      if (kind === "SCAN_MARKETS") { const f = parseFilters(clause); pi.filters = f.filters; const tr = parseTrends(clause); if (tr.length) pi.trends = tr; if (f.invalid.length) { reasons.add("FILTER_INVALID"); base.notes.push(`Could not use: ${f.invalid.join("; ")}`); } }
       if (!IMPLEMENTED_INTENTS.has(kind)) reasons.add("NOT_IMPLEMENTED");
       base.intents.push(pi);
+      }
     }
   });
 

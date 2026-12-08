@@ -68,15 +68,17 @@ const NARRATORS: Record<string, Narrator> = {
     return r != null ? [st("technicals", f, `${sym}'s latest daily volume is ${r.toFixed(2)}× its 30-day average (${usd(v.latest)} vs ${usd(v.avg30)}): participation is ${r >= 1.5 ? "elevated" : r <= 0.6 ? "light" : "normal"}.`)] : [];
   },
   "technicals.levels": (f) => {
+    const barsTxt = (v: LevelsValue) => (!v.timeframe || v.timeframe === "1D" ? `${v.lookbackBars} days` : `${v.lookbackBars} closed ${v.timeframe} candles`);
+    const closeTxt = (v: LevelsValue) => (!v.timeframe || v.timeframe === "1D" ? "daily close" : `${v.timeframe} candle close`);
     const v = f.value as LevelsValue | null; if (!v) return [];
     const out: BgStatement[] = [];
     const r = v.resistances[0], s = v.supports[0];
     if (r) out.push(st("levels", f, `Nearest resistance is ${pxText(r.low)}–${pxText(r.high)}, ${r.inZone ? "where price is trading now" : `${pct(r.distancePct, false)} above the close`}, built from ${r.touches} prior swing reaction${r.touches === 1 ? "" : "s"}${r.basis.includes("volume") ? " and a high-volume node" : ""}.`));
-    else out.push(st("levels", f, `There is no swing resistance above the close in the last ${v.lookbackBars} days: price is above every recorded swing high.`));
+    else out.push(st("levels", f, `There is no swing resistance above the close in the last ${barsTxt(v)}: price is above every recorded swing high.`));
     if (s) out.push(st("levels", f, `Nearest support is ${pxText(s.low)}–${pxText(s.high)}, ${s.inZone ? "where price is trading now" : `${pct(Math.abs(s.distancePct), false)} below the close`}, from ${s.touches} swing reaction${s.touches === 1 ? "" : "s"}${s.basis.includes("volume") ? " plus a high-volume node" : ""}.`));
-    if (!s) out.push(st("levels", f, `There is no swing support below the close in the last ${v.lookbackBars} days: price is below every recorded swing low, so no invalidation reference is drawn.`));
-    if (v.breakout) out.push(st("levels", f, `A daily close above ${pxText(v.breakout.trigger)} would clear that resistance zone (conventional breakout reference).`));
-    if (v.invalidation) out.push(st("levels", f, `A daily close below ${pxText(v.invalidation.trigger)} would lose that support zone (conventional invalidation reference for a long thesis).`));
+    if (!s) out.push(st("levels", f, `There is no swing support below the close in the last ${barsTxt(v)}: price is below every recorded swing low, so no invalidation reference is drawn.`));
+    if (v.breakout) out.push(st("levels", f, `A ${closeTxt(v)} above ${pxText(v.breakout.trigger)} would clear that resistance zone (conventional breakout reference).`));
+    if (v.invalidation) out.push(st("levels", f, `A ${closeTxt(v)} below ${pxText(v.invalidation.trigger)} would lose that support zone (conventional invalidation reference for a long thesis).`));
     return out;
   },
   "liquidity.dex": (f, sym) => {

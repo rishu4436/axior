@@ -6,8 +6,9 @@ import { create } from "zustand";
  * `version` increments on every page/market change so late assistant results can't be applied to the wrong context.
  * Holds only BabyGecko's own chart overlays; it never touches orders, positions, manual drawings or execution state.
  */
-export interface AssistantZone { kind: "support" | "resistance"; low: number; high: number; label: string }
-export interface AssistantOverlay { marketId: string; timeframe: string; evidenceId: string; zones: AssistantZone[]; sourceAt: string | null; drawnAt: number }
+export interface AssistantZone { kind: "support" | "resistance"; low: number; high: number; label: string; /** Candle interval the zone was computed on (absent = "1D"). */ timeframe?: string }
+export interface AssistantFib { timeframe: string; direction: "UP" | "DOWN"; high: { price: number; time: number }; low: { price: number; time: number }; levels: { ratio: number; price: number }[]; sourceAt: string | null }
+export interface AssistantOverlay { marketId: string; timeframe: string; evidenceId: string; zones: AssistantZone[]; sourceAt: string | null; drawnAt: number; fib?: AssistantFib }
 
 interface WorkspaceCtxState {
   /** Per page-load id, so persisted chat from an earlier visit is never shown as current. */

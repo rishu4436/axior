@@ -35,5 +35,7 @@ export const CHART_INTERVALS: Record<string, { days: 1 | 7 | 30 | 90 | 365; labe
   "4d": { days: 90, label: "4d candles (3M range)" },
 };
 export function chartIntervalFor(days: number): string { return days <= 2 ? "30m" : days <= 30 ? "4h" : "4d"; }
-/** The deterministic levels engine works on daily candles only. */
+/** Default timeframe of the deterministic levels engine. */
 export const LEVELS_TIMEFRAME = "1D";
+/** Timeframes the levels engine can compute: daily, plus intraday from CoinGecko hourly candles (2h/3h/4h aggregated, UTC-aligned). */
+export const LEVEL_TIMEFRAMES: readonly string[] = ["1h", "2h", "3h", "4h", "1D"];

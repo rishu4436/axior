@@ -11,9 +11,9 @@ import { BG_SECTIONS, byCanonical, CHART_INTERVALS, NAV_SECTIONS, validateAction
 import { useApp } from "@/store/app";
 import { useBabyGecko, type BgUiTab } from "@/store/babygecko";
 import { useWorkspaceCtx, type AssistantZone } from "@/store/workspace";
-import { tabQuery, type LevelsV } from "./data";
+import { fibFor, levelsFor, type LevelsV } from "./data";
 
-const IND_KEY = { RSI: "rsi", EMA: "ema50", SMA: "sma20", BOLLINGER: "bb" } as const;
+const IND_KEY = { RSI: "rsi", MACD: "macd", EMA: "ema50", SMA: "sma20", BOLLINGER: "bb" } as const;
 
 export function useDispatch() {
   const router = useRouter();
@@ -31,17 +31,32 @@ export function useDispatch() {
       case "SET_TIMEFRAME": { const m = CHART_INTERVALS[act.timeframe]; if (!m) return { ok: false, reason: "UNAVAILABLE", detail: act.timeframe }; useApp.getState().setWorkspace({ days: m.days }); break; }
       case "TOGGLE_INDICATOR": { const k = IND_KEY[act.indicator as keyof typeof IND_KEY]; if (!k) return { ok: false, reason: "UNAVAILABLE", detail: act.indicator }; const ws = useApp.getState().workspace; useApp.getState().setWorkspace({ indicators: { ...ws.indicators, [k]: act.on } }); break; }
       case "DRAW_ZONES": {
-        const d = (await qc.fetchQuery(tabQuery(act.marketId, "levels"))).data;
+        const tf = act.timeframe;
+        const { finding: f } = await levelsFor(qc, act.marketId, tf);
         if (useWorkspaceCtx.getState().version !== act.contextVersion) return { ok: false, reason: "STALE_CONTEXT", detail: "navigated while loading levels" };
-        const f = d.findings.find((x) => x.kind === "technicals.levels");
         const v = f?.value as LevelsV | null | undefined;
-        if (!f || !v) return { ok: false, reason: "UNAVAILABLE", detail: "levels unavailable" };
+        if (!f || !v) return { ok: false, reason: "UNAVAILABLE", detail: `${tf} levels unavailable` };
+        const sides = act.sides ?? ["support", "resistance"];
+        const sfx = tf === "1D" ? "" : ` ${tf}`;
         const zones: AssistantZone[] = [
-          ...v.supports.slice(0, 3).map((z, i) => ({ kind: "support" as const, low: z.low, high: z.high, label: `BG S${i + 1}` })),
-          ...v.resistances.slice(0, 3).map((z, i) => ({ kind: "resistance" as const, low: z.low, high: z.high, label: `BG R${i + 1}` })),
+          ...(sides.includes("support") ? v.supports.slice(0, 3).map((z, i) => ({ kind: "support" as const, low: z.low, high: z.high, label: `BG S${i + 1}${sfx}`, timeframe: tf })) : []),
+          ...(sides.includes("resistance") ? v.resistances.slice(0, 3).map((z, i) => ({ kind: "resistance" as const, low: z.low, high: z.high, label: `BG R${i + 1}${sfx}`, timeframe: tf })) : []),
         ];
         const src = f.sources[0];
-        useWorkspaceCtx.getState().setOverlay({ marketId: act.marketId, timeframe: act.timeframe, evidenceId: act.evidenceId, zones, sourceAt: src?.sourceTimestamp ?? src?.fetchedAt ?? f.computedAt, drawnAt: Date.now() });
+        const prev = useWorkspaceCtx.getState().overlays[act.marketId];
+        // Zones from other timeframes (or the other side of this one) stay; this timeframe+side is replaced, never duplicated.
+        const kept = (prev?.zones ?? []).filter((z) => (z.timeframe ?? "1D") !== tf || !sides.includes(z.kind));
+        useWorkspaceCtx.getState().setOverlay({ marketId: act.marketId, timeframe: tf, evidenceId: act.evidenceId, zones: [...kept, ...zones], sourceAt: src?.sourceTimestamp ?? src?.fetchedAt ?? f.computedAt, drawnAt: Date.now(), ...(prev?.fib ? { fib: prev.fib } : {}) });
+        break;
+      }
+      case "DRAW_FIBONACCI": {
+        const r = await fibFor(qc, act.marketId, act.timeframe);
+        if (useWorkspaceCtx.getState().version !== act.contextVersion) return { ok: false, reason: "STALE_CONTEXT", detail: "navigated while loading candles" };
+        if ("error" in r) return { ok: false, reason: "UNAVAILABLE", detail: r.error };
+        if (!r.fib.ok) return { ok: false, reason: "UNAVAILABLE", detail: r.fib.detail };
+        const prev = useWorkspaceCtx.getState().overlays[act.marketId];
+        useWorkspaceCtx.getState().setOverlay({ ...(prev ?? { marketId: act.marketId, timeframe: act.timeframe, evidenceId: "fib", zones: [], sourceAt: null }), drawnAt: Date.now(),
+          fib: { timeframe: act.timeframe, direction: r.fib.direction, high: r.fib.high, low: r.fib.low, levels: r.fib.levels, sourceAt: new Date(r.fetchedAt).toISOString() } });
         break;
       }
       case "CLEAR_ASSISTANT_OVERLAYS": { const m = useWorkspaceCtx.getState().marketId; if (m) useWorkspaceCtx.getState().clearOverlay(m); break; }

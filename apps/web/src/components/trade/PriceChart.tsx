@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { createChart, CandlestickSeries, LineSeries, createSeriesMarkers, type IChartApi, type ISeriesApi, type UTCTimestamp, type SeriesMarker, type Time, ColorType, CrosshairMode } from "lightweight-charts";
+import { createChart, CandlestickSeries, HistogramSeries, LineSeries, createSeriesMarkers, type IChartApi, type ISeriesApi, type UTCTimestamp, type SeriesMarker, type Time, ColorType, CrosshairMode } from "lightweight-charts";
 import { useQuery } from "@tanstack/react-query";
 import { Maximize2, Minimize2 } from "lucide-react";
 import { indicators, type Candle } from "@axior/financial-engine";
@@ -11,6 +11,7 @@ import { Segmented, SourceTag, ErrorNote } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import type { Fill, PerpPosition } from "@axior/paper-trading";
 
+const fmtFib = (x: number) => (x >= 1 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : x.toPrecision(4));
 interface ChartData { coinId: string; days: number; granularity: string; candles: Candle[]; prices: { time: number; value: number }[] }
 
 const css = (v: string) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
@@ -53,7 +54,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
     let main: ISeriesApi<"Candlestick"> | ISeriesApi<"Line">;
     // Keep BabyGecko zones within ±20% of the last close in view (farther zones are listed in the legend, not squeezed in).
     const last = candles[candles.length - 1]!.close;
-    const zp = (overlay?.zones ?? []).flatMap((z) => [z.low, z.high]).filter((x) => Math.abs(x / last - 1) <= 0.2);
+    const zp = [...(overlay?.zones ?? []).flatMap((z) => [z.low, z.high]), ...(overlay?.fib?.levels ?? []).map((l) => l.price)].filter((x) => Math.abs(x / last - 1) <= 0.2);
     const autoscaleInfoProvider = zp.length ? (orig: () => { priceRange: { minValue: number; maxValue: number } } | null) => { const r = orig(); if (!r) return r; return { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, ...zp), maxValue: Math.max(r.priceRange.maxValue, ...zp) } }; } : undefined;
     if (ws.chartType === "candles") {
       main = chart.addSeries(CandlestickSeries, { upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false, ...(autoscaleInfoProvider ? { autoscaleInfoProvider } : {}) });
@@ -81,6 +82,15 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
       r.createPriceLine({ price: 30, color: css("--border-strong"), lineWidth: 1, lineStyle: 2, axisLabelVisible: false });
       chart.panes()[1]?.setHeight(90);
     }
+    if (ws.indicators.macd) {
+      // MACD 12/26/9 on the same candles; histogram + MACD + signal in their own pane.
+      const pane = ws.indicators.rsi ? 2 : 1;
+      const m = indicators.macd(closes, 12, 26, 9);
+      const h = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane);
+      h.setData(m.histogram.flatMap((v, i) => (v == null ? [] : [{ time: candles[i]!.time, value: v, color: v >= 0 ? up : down }])));
+      line(m.macd, css("--brand"), pane); line(m.signal, "#E9B44C", pane);
+      chart.panes()[pane]?.setHeight(90);
+    }
     // Demo fill markers (synchronized with the ledger) and open-position price lines.
     const first = candles[0]!.time as number;
     const markers: SeriesMarker<Time>[] = fills
@@ -103,6 +113,10 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
       main.createPriceLine({ price: z.high, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: z.low === z.high ? z.label : `${z.label} top` });
       if (z.low !== z.high) main.createPriceLine({ price: z.low, color, lineWidth: 1, lineStyle: 3, axisLabelVisible: false, title: `${z.label} base` });
     }
+    // BabyGecko Fibonacci: dotted lines labeled with the ratio and the candle timeframe it was computed on.
+    for (const l of overlay?.fib?.levels ?? []) {
+      main.createPriceLine({ price: l.price, color: css("--brand"), lineWidth: 1, lineStyle: 1, axisLabelVisible: l.ratio === 0.5 || l.ratio === 0.618, title: `Fib ${(l.ratio * 100).toFixed(1)}% · ${overlay!.fib!.timeframe}` });
+    }
     chart.timeScale().fitContent();
     return () => {
       chart.remove();
@@ -111,7 +125,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
   }, [q.data, ws.chartType, ws.indicators, theme, fills, perps, assetId, overlay]);
 
   const ind = (k: keyof Workspace["indicators"], label: string) => (
-    <button aria-pressed={ws.indicators[k]} onClick={() => setWs({ indicators: { ...ws.indicators, [k]: !ws.indicators[k] } })} className={`rounded px-1.5 py-0.5 text-[11px] ${ws.indicators[k] ? "bg-raised text-fg" : "text-fg-3 hover:text-fg-2"}`}>{label}</button>
+    <button aria-pressed={!!ws.indicators[k]} onClick={() => setWs({ indicators: { ...ws.indicators, [k]: !ws.indicators[k] } })} className={`rounded px-1.5 py-0.5 text-[11px] ${ws.indicators[k] ? "bg-raised text-fg" : "text-fg-3 hover:text-fg-2"}`}>{label}</button>
   );
 
   return (
@@ -120,7 +134,7 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
         <Segmented label="Timeframe" value={ws.days} onChange={(d) => setWs({ days: d })} options={[{ value: 1, label: "1D" }, { value: 7, label: "7D" }, { value: 30, label: "1M" }, { value: 90, label: "3M" }, { value: 365, label: "1Y" }]} />
         <Segmented label="Chart type" value={ws.chartType} onChange={(t) => setWs({ chartType: t })} options={[{ value: "candles", label: "Candles" }, { value: "line", label: "Line" }]} />
         <div className="flex items-center gap-0.5" role="group" aria-label="Indicators">
-          {ind("sma20", "SMA 20")}{ind("ema50", "EMA 50")}{ind("bb", "BB 20,2")}{ind("rsi", "RSI 14")}
+          {ind("sma20", "SMA 20")}{ind("ema50", "EMA 50")}{ind("bb", "BB 20,2")}{ind("rsi", "RSI 14")}{ind("macd", "MACD 12,26,9")}
         </div>
         <div className="ml-auto flex items-center gap-2">
           {q.data && <span className="hidden text-[11px] text-fg-3 xl:inline">{q.data.data.granularity} candles</span>}
@@ -135,9 +149,10 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
         {q.error && <ErrorNote error={q.error} />}
         {q.data && q.data.data.candles.length === 0 && <p className="p-4 text-fg-3">CoinGecko returned no candle history for this asset and timeframe.</p>}
         <div ref={elRef} className="absolute inset-0" aria-label="Price chart" role="img" />
-        {overlay && overlay.zones.length > 0 && (
+        {overlay && (overlay.zones.length > 0 || overlay.fib) && (
           <div className="absolute left-2 top-2 z-10 flex items-center gap-2 rounded-md border border-line bg-surface/90 px-2 py-1 text-[10px] text-fg-2 backdrop-blur" data-testid="chart-bg-overlay">
-            <span><b className="text-fg">BabyGecko zones</b> · daily levels engine · {overlay.zones.filter((z) => z.kind === "support").length} support / {overlay.zones.filter((z) => z.kind === "resistance").length} resistance{overlay.sourceAt ? ` · ${new Date(overlay.sourceAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST` : ""}</span>
+            {overlay.zones.length > 0 && <span><b className="text-fg">BabyGecko zones</b> · {[...new Set(overlay.zones.map((z) => z.timeframe ?? "1D"))].join(" + ")} levels engine · {overlay.zones.filter((z) => z.kind === "support").length} support / {overlay.zones.filter((z) => z.kind === "resistance").length} resistance{overlay.sourceAt ? ` · ${new Date(overlay.sourceAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST` : ""}</span>}
+            {overlay.fib && <span data-testid="chart-bg-fib"><b className="text-fg">Fibonacci</b> · {overlay.fib.timeframe} candles · {overlay.fib.direction === "UP" ? "up-swing" : "down-swing"} {fmtFib(overlay.fib.low.price)} → {fmtFib(overlay.fib.high.price)}</span>}
             <button onClick={() => clearOverlay(assetId)} className="rounded border border-line px-1 text-fg-3 hover:text-fg" data-testid="chart-bg-overlay-clear">Clear</button>
           </div>
         )}

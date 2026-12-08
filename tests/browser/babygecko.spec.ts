@@ -113,9 +113,210 @@ test.describe("desktop 1440", () => {
     await input.fill("RSI");
     await input.press("Enter");
     await expect(page.getByRole("button", { name: "RSI 14" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-    await input.fill("show fibonacci");
+    await input.fill("show RSI and MACD 1h");
     await input.press("Enter");
-    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/not available in BabyGecko Core yet/i, { timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "MACD 12,26,9" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/1h candles are not available on this chart/);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-macd.png` });
+    await input.fill("draw fibonacci");
+    await input.press("Enter");
+    // Either confirmed-swing Fibonacci levels are drawn from the chart's candles, or the reason none were drawn is stated.
+    await expect(page.getByTestId("chart-bg-fib").or(page.getByTestId("bg-chat-note").filter({ hasText: /No valid swing|Fibonacci unavailable|rate limit|Data unavailable/i }).first())).toBeVisible({ timeout: 60_000 });
+    if (await page.getByTestId("chart-bg-fib").count()) {
+      await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/Retracements: 38\.2%/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-fib.png` });
+      await input.fill("clear babygecko drawings");
+      await input.press("Enter");
+      await expect(page.getByTestId("chart-bg-fib")).toHaveCount(0, { timeout: 15_000 });
+    }
+    expect(mutations).toEqual([]);
+  });
+
+  test("chat: intraday levels per timeframe are labeled, merged, and never substituted (§5.2/§7.1)", async ({ page, request }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    // API: a supported intraday timeframe returns a real finding or an explicit availability; others are rejected.
+    const r4 = await request.get("/api/v1/intelligence/babygecko/sol/levels?tf=4h", { timeout: 120_000 });
+    expect(r4.status()).toBe(200);
+    const f4 = (await r4.json()).data.finding;
+    expect(f4.title).toBe("Key levels (4h)");
+    if (f4.value) { expect(f4.value.timeframe).toBe("4h"); expect(f4.method).toMatch(/Closed 4h bars/); }
+    else expect(f4.caveats.length).toBeGreaterThan(0);
+    expect((await request.get("/api/v1/intelligence/babygecko/sol/levels?tf=15m")).status()).toBe(400);
+
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("draw 2 hour support, 3 hour resistance");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toBeVisible({ timeout: 90_000 });
+    // Each timeframe is either drawn and labeled, or its unavailability is stated (keyless previews have no hourly candles).
+    for (const tf of ["2h", "3h"]) await expect(ans).toContainText(new RegExp(`\\(${tf}\\) on the chart|${tf} levels for SOL are unavailable`), { timeout: 30_000 });
+    if (await ans.getByText(/\(2h\) on the chart/).count()) {
+      await expect(ans).toContainText(/^2h: Nearest support/m);
+      await expect(page.getByTestId("chart-bg-overlay")).toContainText(/2h \+ 3h levels engine|3h \+ 2h levels engine/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-intraday-levels.png` });
+    }
+    // Follow-up reuses the prior request on the new timeframe; 4h is available on every CoinGecko plan.
+    await input.fill("and on 4h?");
+    await input.press("Enter");
+    const fu = page.getByTestId("bg-chat-answer").last();
+    await expect(fu).toContainText(/Follow-up: read as "support and resistance on 4h"/, { timeout: 90_000 });
+    await expect(fu).toContainText(/\(4h\) on the chart|4h levels for SOL are unavailable|rate limit/);
+    await input.fill("draw resistance on 15m");
+    await input.press("Enter");
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/15m resistance is not computed/, { timeout: 30_000 });
+    expect(mutations).toEqual([]);
+  });
+
+  test("chat: Market Scout runs Megafilter with a defined volume trend, or says nothing was scanned (§9)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/markets");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("find Solana tokens with liquidity above $100k and increasing volume");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/match Liquidity > \$100K · Volume increasing|Megafilter needs a CoinGecko paid key|rate limit|Data unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/match Liquidity > \$100K/).count()) {
+      await expect(ans).toContainText(/pools evaluated/);
+      await ans.getByText(/Sources, method & caveats/).click().catch(() => {});
+      await expect(ans).toContainText(/Increasing volume = the pool's last-1h USD volume is above its average hourly volume over the 5 hours before that/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-scout.png` });
+    } else if (await ans.getByText(/Megafilter needs/).count()) {
+      await expect(ans).toContainText(/Nothing was scanned/);
+    }
+    await input.fill("scan tokens with growing holders");
+    await input.press("Enter");
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/"Holders increasing" was not evaluated/, { timeout: 90_000 });
+    expect(mutations).toEqual([]);
+  });
+
+  test("voice: listening, transcribing, stopped, denied, no-match, page-hide stop, unsupported; never auto-sends (§5.3)", async ({ page, browser }) => {
+    // Stub the Web Speech API (headless Chromium has no speech service); the stub only drives events, like a real recognizer.
+    await page.addInitScript(() => {
+      class FakeSR {
+        lang = ""; interimResults = false; continuous = false;
+        onresult: unknown = null; onerror: unknown = null; onend: unknown = null; onspeechend: unknown = null;
+        start() { (window as unknown as { __sr: unknown; __srLang: string }).__sr = this; (window as unknown as { __srLang: string }).__srLang = this.lang; }
+        stop() { setTimeout(() => (this.onend as () => void)?.(), 0); }
+        abort() { (window as unknown as { __srAborted: number }).__srAborted = ((window as unknown as { __srAborted?: number }).__srAborted ?? 0) + 1; (this.onerror as (e: { error: string }) => void)?.({ error: "aborted" }); (this.onend as () => void)?.(); }
+      }
+      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeSR;
+    });
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const mic = page.getByTestId("bg-chat-mic"), status = page.getByTestId("bg-voice-status"), input = page.getByTestId("bg-chat-input");
+    const sr = (js: string) => page.evaluate(js);
+    const answers = await page.getByTestId("bg-chat-answer").count();
+
+    await mic.click();
+    await expect(status).toHaveAttribute("data-state", "listening");
+    await expect(page.getByTestId("bg-voice-disclosure")).toContainText(/may send audio to the browser vendor/);
+    expect(await sr("window.__srLang")).toMatch(/^en-(US|IN)$/);
+    await sr(`window.__sr.onresult({ results: [Object.assign([{ transcript: "draw one hour support" }], { isFinal: false })] })`);
+    await expect(status).toHaveAttribute("data-state", "transcribing");
+    await expect(input).toHaveValue("draw one hour support");
+    await sr(`window.__sr.onresult({ results: [Object.assign([{ transcript: "draw one hour support and resistance" }], { isFinal: true })] }); window.__sr.onend()`);
+    await expect(status).toHaveAttribute("data-state", "stopped");
+    await expect(input).toHaveValue("draw one hour support and resistance");
+    await page.waitForTimeout(500);
+    expect(await page.getByTestId("bg-chat-answer").count()).toBe(answers); // transcript is editable; nothing was sent
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-voice-stopped.png` });
+
+    await mic.click();
+    await sr(`window.__sr.onerror({ error: "not-allowed" }); window.__sr.onend()`);
+    await expect(status).toHaveAttribute("data-state", "denied");
+    await mic.click();
+    await sr(`window.__sr.onend()`);
+    await expect(status).toHaveAttribute("data-state", "nomatch");
+    await mic.click();
+    await expect(status).toHaveAttribute("data-state", "listening");
+    await sr(`Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange"))`);
+    await expect(status).toHaveAttribute("data-state", "stopped");
+    expect(await sr("window.__srAborted")).toBe(1);
+    expect(mutations).toEqual([]);
+
+    const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p2 = await ctx2.newPage();
+    await p2.addInitScript(() => { const w = window as unknown as Record<string, unknown>; w.SpeechRecognition = undefined; w.webkitSpeechRecognition = undefined; });
+    await p2.goto("/trade/sol");
+    await p2.getByTestId("babygecko-mini").click();
+    await p2.getByTestId("babygecko-tab-chat").click();
+    await expect(p2.getByTestId("bg-chat-mic")).toHaveAttribute("aria-label", "Voice input is not supported in this browser");
+    await p2.getByTestId("bg-chat-mic").click({ force: true }); // aria-disabled: Playwright treats it as not enabled
+    await expect(p2.getByTestId("bg-voice-status")).toContainText(/not supported in this browser\. Type your request instead/);
+    await ctx2.close();
+  });
+
+  test("chat: public wallet research separates P&L, trades and transfers, and never shows 0 P&L for missing data (§10.1)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/portfolio");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("analyze wallet 6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/holds \d+ verified asset|rate limit|Data unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/holds \d+ verified asset/).count()) {
+      for (const part of [/CoinGecko-computed P&L|P&L: /, /Recent DEX trades|DEX trades: /, /Token transfers \(latest page|Transfers: /]) await expect(ans).toContainText(part);
+      await expect(ans).not.toContainText(/realized \$0\.00, unrealized \$0\.00/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-wallet.png` });
+    }
+    expect(mutations).toEqual([]);
+  });
+
+  test("chat: execution report reviews the last PAPER fill against its recorded reference (§11)", async ({ page }) => {
+    const mutations: string[] = [];
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible({ timeout: 60_000 });
+    await page.getByPlaceholder("0.0", { exact: true }).fill("2");
+    await page.getByRole("button", { name: /^Buy SOL · Demo$/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Demo buy filled" })).toBeVisible();
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("review my last swap");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/PAPER buy 2 SOL filled at \$[\d.,]+ vs reference \$[\d.,]+: shortfall [\d.]+ bps/, { timeout: 30_000 });
+    await expect(ans).toContainText(/total measured cost/);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-exec.png` });
+    expect(mutations).toEqual([]);
+  });
+
+  test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/portfolio");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("what if SOL drops 30% and BTC drops 20%");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/Hypothetical scenario \(SOL -30%, BTC -20%\)|rate limit|Data unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/Hypothetical scenario/).count()) {
+      await expect(ans).toContainText(/Not held, so no effect: .*BTC/);
+      await expect(ans).toContainText(/no forecast, no orders/);
+    }
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-stress.png` });
     expect(mutations).toEqual([]);
   });
 

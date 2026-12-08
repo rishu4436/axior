@@ -1,4 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { verifiedAssets } from "@axior/asset-registry";
+import { CHART_INTERVALS, fibRetracement, type FibResult } from "@axior/babygecko";
 import type { BgAlert, BgAlertStatus, BgEvent, BgProfile, BgSection, BgTab, NewsLike } from "@axior/intelligence/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
@@ -16,6 +18,16 @@ export const ASSETS = verifiedAssets();
 export const API_TAB: Record<BgUiTab, BgTab> = { brief: "brief", chat: "brief", levels: "levels", news: "news", onchain: "onchain", risk: "onchain", events: "events" };
 export const fetchTab = (id: string, tab: BgTab) => api<BgData>(`/api/v1/intelligence/babygecko/${id}?tab=${tab}`);
 export const tabQuery = (id: string, tab: BgTab, enabled = true) => ({ queryKey: ["babygecko", id, tab], queryFn: () => fetchTab(id, tab), staleTime: 120_000, enabled, retry: 1 });
+/** Intraday support/resistance (1h/2h/3h/4h) from the read-only levels route. */
+export const intradayLevelsQuery = (id: string, tf: string) => ({ queryKey: ["babygecko", id, "levels", tf], queryFn: () => api<{ finding: Finding; statements: BgStatement[] }>(`/api/v1/intelligence/babygecko/${id}/levels?tf=${encodeURIComponent(tf)}`), staleTime: 120_000, retry: 1 });
+/** Levels finding + statements for a timeframe: "1D" from the Levels tab, intraday from the levels route. */
+export async function levelsFor(qc: QueryClient, id: string, tf: string): Promise<{ finding: Finding | undefined; statements: BgStatement[] }> {
+  if (tf === "1D") {
+    const d = (await qc.fetchQuery(tabQuery(id, "levels"))).data;
+    return { finding: d.findings.find((x) => x.kind === "technicals.levels"), statements: d.statements.filter((x) => x.kind === "technicals.levels") };
+  }
+  return (await qc.fetchQuery(intradayLevelsQuery(id, tf))).data;
+}
 export const rwaQuery = { queryKey: ["rwa-intel"], queryFn: () => api<{ assets: RwaIntelAsset[]; fetchedAt: number; feedsGeneratedAt: string }>("/api/v1/rwa/intelligence"), staleTime: 120_000 };
 
 const IST = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
@@ -47,4 +59,18 @@ export function rwaStatements(d: { assets: RwaIntelAsset[]; fetchedAt: number } 
   const pm = x.onChain?.pendingMultiplier;
   const events: BgEvent[] = pm ? [{ id: `multiplier:${pm.effectiveAt}`, title: `${x.symbol} share multiplier changes to ${pm.value}`, at: new Date(pm.effectiveAt).toISOString(), verified: true, detail: "Scheduled on-chain in the Token-2022 scaled-UI-amount extension (a corporate action such as a dividend or split).", source: { provider: "solana-rpc", endpoint: `mint ${x.mint.slice(0, 6)}…`, url: `https://solscan.io/token/${x.mint}` } }] : [];
   return { statements: out, events, sessionOpen: so };
+}
+
+/** Same query key and payload as the terminal chart, so BabyGecko computes on exactly the candles the user sees. */
+export interface ChartCandles { coinId: string; days: number; granularity: string; candles: { time: number; open: number; high: number; low: number; close: number }[] }
+export const chartQuery = (coinId: string, days: number) => ({ queryKey: ["chart", coinId, days], queryFn: () => api<ChartCandles>(`/api/v1/charts/${coinId}?days=${days}`), staleTime: 60_000 });
+
+/** Fibonacci on the chart's own CoinGecko candles for a timeframe in CHART_INTERVALS. */
+export async function fibFor(qc: QueryClient, assetId: string, timeframe: string): Promise<{ fib: FibResult; fetchedAt: number; granularity: string } | { error: string }> {
+  const a = ASSETS.find((x) => x.id === assetId);
+  const m = CHART_INTERVALS[timeframe];
+  if (!a?.coingeckoId) return { error: "no CoinGecko chart for this asset" };
+  if (!m) return { error: `${timeframe} candles are not available on the chart` };
+  const r = await qc.fetchQuery(chartQuery(a.coingeckoId, m.days));
+  return { fib: fibRetracement(r.data.candles), fetchedAt: r.meta.fetchedAt, granularity: r.data.granularity };
 }

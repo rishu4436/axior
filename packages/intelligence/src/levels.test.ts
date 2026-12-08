@@ -127,3 +127,21 @@ describe("BabyGecko profiles and alerts", () => {
     expect(detectAlerts({ subject: "bonk", symbol: "BONK", now, trade: { notionalUsd: 100, poolReserveUsd: 2_000_000, poolEndpoint: "p", poolFetchedAt: null }, concentration: { prevTop10Pct: 40, prevAt: "2026-12-07T00:00:00Z", currTop10Pct: 41, currAt: "2026-12-08T00:00:00Z", endpoint: "i" }, financing: { fromId: "perp", toId: "lend", benefitUsd: 0.2, days: 30, fetchedAt: null } })).toEqual([]);
   });
 });
+
+describe("key levels on intraday candles (§7.1)", () => {
+  it("labels the timeframe, ignores daily volume, and says why volume is missing", () => {
+    const rows = rangeSeries();
+    const vols: [number, number][] = rows.map((r) => [r[0], 1_000_000]);
+    const f = keyLevels("x", rows, S, { timeframe: "2h", volumes: vols, candleNote: "UTC-aligned from 1h" });
+    expect(f.title).toBe("Key levels (2h)");
+    expect(f.value!.timeframe).toBe("2h");
+    expect(f.value!.volumeUsed).toBe(false);
+    expect(f.method).toMatch(/^Closed 2h bars, last 140 \(UTC-aligned from 1h\)/);
+    expect(f.caveats.join(" ")).toMatch(/no per-candle volume/);
+  });
+  it("daily stays the default", () => expect(keyLevels("x", rangeSeries(), S).value!.timeframe).toBe("1D"));
+  it("too few closed intraday bars is PARTIAL with the reason, never invented", () => {
+    const f = keyLevels("x", rangeSeries(20), S, { timeframe: "4h" });
+    expect(f.value).toBeNull(); expect(f.caveats[0]).toMatch(/Only 20 closed 4h bars/);
+  });
+});

@@ -3,7 +3,7 @@ import { byId, byMint, ISSUERS, WSOL_MINT } from "@axior/asset-registry";
 import type { CgEnvelope } from "@axior/coingecko";
 import { usEquitySessionOpen } from "@axior/alerts";
 import {
-  availabilityFromError, categoryOf, iso, preTradeAssessment, toNum, unavailable, walletActivity, walletComposition, walletPerformance,
+  availabilityFromError, categoryOf, iso, preTradeAssessment, toNum, unavailable, walletActivity, walletComposition, walletPerformance, walletTransfers,
   type Finding, type SourceRef, type ValuedHolding,
 } from "@axior/intelligence";
 import { readWalletTokens } from "@axior/solana/read";
@@ -53,13 +53,14 @@ export async function walletIntel(address: string): Promise<{ address: string; f
   });
   const keyless = !env.COINGECKO_API_KEY;
   const needKey = (kind: string, title: string) => unavailable(kind, subject, title, "NOT_CONFIGURED", "CoinGecko wallet endpoints (Analyst+)", "Needs a CoinGecko Analyst+ key on this deployment.");
-  const [perf, act] = keyless
-    ? [needKey("portfolio.performance", "Trading performance (CoinGecko)"), needKey("portfolio.activity", "Recent DEX trades")]
+  const [perf, act, xfer] = keyless
+    ? [needKey("portfolio.performance", "Trading performance (CoinGecko)"), needKey("portfolio.activity", "Recent DEX trades"), needKey("portfolio.transfers", "Token transfers")]
     : await Promise.all([
       safe("portfolio.performance", subject, "Trading performance (CoinGecko)", "CoinGecko wallet PnL", async () => { const e = await cgi.walletPnl(address, "solana", P1); return walletPerformance(subject, e.data, cgSrc(e)); }),
       safe("portfolio.activity", subject, "Recent DEX trades", "CoinGecko wallet trades", async () => { const e = await cgi.walletTrades("solana", address, P1); return walletActivity(subject, e.data, cgSrc(e), (mint) => byMint(mint)?.symbol ?? null); }),
+      safe("portfolio.transfers", subject, "Token transfers", "CoinGecko wallet transfers", async () => { const e = await cgi.walletTransfers("solana", address, P1); return walletTransfers(subject, e.data, cgSrc(e), address); }),
     ]);
-  return { address, findings: [composition, perf, act], generatedAt: new Date().toISOString() };
+  return { address, findings: [composition, perf, act, xfer], generatedAt: new Date().toISOString() };
 }
 
 /** Pre-trade check for one asset and size. Optional and advisory: the order panel never waits for it. */
