@@ -194,3 +194,22 @@ test.describe("mobile 390", () => {
     await page.screenshot({ path: `${SHOTS}/mobile-390-picker.png` });
   });
 });
+
+test.describe("page context bubbles (P1)", () => {
+  for (const [path, id, src] of [["/funding", /^funding-sol:/, /CoinGecko \/derivatives/], ["/earn", /^earn-usdc:/, /(Kamino|Jupiter Lend) public API/]] as const) {
+    test(`${path}: bubble is sourced data or absent (never invented)`, async ({ page }) => {
+      await fresh(page);
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(path);
+      await expect(page.getByTestId("babygecko-mini")).toBeVisible();
+      const bubble = page.getByTestId("babygecko-bubble");
+      // Wait for the page's own data; when the provider is unavailable the launcher stays logo-only.
+      await bubble.waitFor({ timeout: 45_000 }).catch(() => undefined);
+      if (await bubble.isVisible()) {
+        expect(await bubble.getAttribute("data-insight")).toMatch(id);
+        await expect(bubble).toContainText(src);
+        await page.screenshot({ path: `${SHOTS}/desktop-1440${path.replace("/", "-")}-bubble.png` });
+      }
+    });
+  }
+});

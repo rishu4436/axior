@@ -64,6 +64,9 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
   useEffect(() => () => rec.current?.abort(), []);
 
   const ctxKey = useWorkspaceCtx((s) => `${s.session}:${s.version}`);
+  // Navigating away (new context version) or closing the panel cancels in-flight chat data requests.
+  const inflight = useRef<AbortController | null>(null);
+  useEffect(() => () => { inflight.current?.abort(); }, [ctxKey]);
   const curTopic = assetId ? byRegistryId(assetId)?.symbol ?? "General" : null;
   const send = async (raw: string) => {
     const t = raw.trim();
@@ -74,9 +77,12 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
     const prev = prevMsg ? byRegistryId(prevMsg.topic.toLowerCase()) : undefined;
     push({ id: `u${Date.now()}`, role: "user", text: t.slice(0, 2000) + (t.length > 2000 ? "…" : ""), at: Date.now(), topic: curTopic ?? "General", contextVersion: w.version, ctxKey: `${w.session}:${w.version}` });
     setText(""); setNotice(null); setBusy("Reading data");
-    const r = await answer(t, { version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, ...(prev ? { previousAsset: toRef(prev) } : {}) }, qc);
-    push({ ...r.msg, ctxKey: `${w.session}:${w.version}` });
+    const ac = new AbortController(); inflight.current = ac;
+    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, ...(prev ? { previousAsset: toRef(prev) } : {}) }, qc);
+    if (inflight.current === ac) inflight.current = null;
     setBusy(null);
+    if (r.aborted || ac.signal.aborted) { setNotice("You moved to another view, so that request was cancelled. Ask again here."); return; }
+    push({ ...r.msg, ctxKey: `${w.session}:${w.version}` });
     // Apply chart/UI actions only if the same context is still on screen.
     if (useWorkspaceCtx.getState().version === w.version) for (const a of r.autoApply) { const c = await dispatch(a); if (!c.ok) setNotice(`Not applied: ${c.detail}`); }
     else if (r.autoApply.length) setNotice("You moved to another view while BabyGecko was working, so nothing was applied to this chart.");
