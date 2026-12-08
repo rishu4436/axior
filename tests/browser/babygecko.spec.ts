@@ -132,6 +132,46 @@ test.describe("desktop 1440", () => {
     expect(mutations).toEqual([]);
   });
 
+  test("chat: intraday levels per timeframe are labeled, merged, and never substituted (§5.2/§7.1)", async ({ page, request }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    // API: a supported intraday timeframe returns a real finding or an explicit availability; others are rejected.
+    const r4 = await request.get("/api/v1/intelligence/babygecko/sol/levels?tf=4h", { timeout: 120_000 });
+    expect(r4.status()).toBe(200);
+    const f4 = (await r4.json()).data.finding;
+    expect(f4.title).toBe("Key levels (4h)");
+    if (f4.value) { expect(f4.value.timeframe).toBe("4h"); expect(f4.method).toMatch(/Closed 4h bars/); }
+    else expect(f4.caveats.length).toBeGreaterThan(0);
+    expect((await request.get("/api/v1/intelligence/babygecko/sol/levels?tf=15m")).status()).toBe(400);
+
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("draw 2 hour support, 3 hour resistance");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toBeVisible({ timeout: 90_000 });
+    // Each timeframe is either drawn and labeled, or its unavailability is stated (keyless previews have no hourly candles).
+    for (const tf of ["2h", "3h"]) await expect(ans).toContainText(new RegExp(`\\(${tf}\\) on the chart|${tf} levels for SOL are unavailable`), { timeout: 30_000 });
+    if (await ans.getByText(/\(2h\) on the chart/).count()) {
+      await expect(ans).toContainText(/^2h: Nearest support/m);
+      await expect(page.getByTestId("chart-bg-overlay")).toContainText(/2h \+ 3h levels engine|3h \+ 2h levels engine/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-intraday-levels.png` });
+    }
+    // Follow-up reuses the prior request on the new timeframe; 4h is available on every CoinGecko plan.
+    await input.fill("and on 4h?");
+    await input.press("Enter");
+    const fu = page.getByTestId("bg-chat-answer").last();
+    await expect(fu).toContainText(/Follow-up: read as "support and resistance on 4h"/, { timeout: 90_000 });
+    await expect(fu).toContainText(/\(4h\) on the chart|4h levels for SOL are unavailable|rate limit/);
+    await input.fill("draw resistance on 15m");
+    await input.press("Enter");
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/15m resistance is not computed/, { timeout: 30_000 });
+    expect(mutations).toEqual([]);
+  });
+
   test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
