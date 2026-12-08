@@ -128,7 +128,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | Asset news + CoinGecko Insights with attribution, no fake URLs | DONE | Existing intelligence + BabyGecko News tab. |
 | "Key points" article bubble | N/A | AXIOR has no article pages. |
-| Dedup/cluster syndicated headlines | PARTIAL | Existing dedupe by URL/title. |
+| Dedup/cluster syndicated headlines | NOT STARTED | No headline clustering verified in BabyGecko's news path. |
 | Explain move (move first, association only) | DONE | Chat EXPLAIN_MOVE. |
 | Personal feed (holdings/watchlist first) | NOT STARTED | |
 | Events with provenance / NOT_COLLECTED | PARTIAL | Events tab: market-hours/session + CoinGecko-available items; NOT_COLLECTED shown where no feed. |
@@ -140,7 +140,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 | Filter AST + chips + scope statement | PARTIAL | Parser → filters (k/m/b/lakh/crore), described in answer; run over top-100 Solana coins. |
 | Megafilter server-side + bounded post-filter | NOT STARTED | Existing long-tail Megafilter route exists; not wired to chat. |
 | "Increasing volume" / "growing holders" definitions | NOT STARTED | Not evaluated (never passed as true). |
-| Token health: authorities, Token-2022 extensions, GT score, holders concentration | PARTIAL | Existing on-chain tab + BabyGecko Risk view (authorities, top-holder share, GT score where covered); partial HHI and top-trader coverage not built. |
+| Token health: authorities, Token-2022 extensions, GT score, holders concentration | PARTIAL | BabyGecko Risk/On-chain views: on-chain mint/freeze authorities and issuer controls, security checks, top-10 holder share, holder growth, flows and large trades where CoinGecko covers them; GT score, partial HHI and top-trader coverage not built. |
 
 ### §10 Wallet and portfolio (P0)
 
