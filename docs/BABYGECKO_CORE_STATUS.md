@@ -57,3 +57,8 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 ## Not assessable (defined in the missing spec part)
 
 Priorities and acceptance criteria for these §0 scope items are in spec lines 201+, which were not available: personal feed, portfolio performance & stress testing, historical replay, derivatives expansion, protection insights in BabyGecko, trade journal / execution analysis, LP planner, expanded RWA premium research, and any §5.2+ details. Current state: stress testing, Fibonacci, replay, LP, execution and strategy reports are **NOT STARTED** and answer "not available in BabyGecko Core yet". Existing Funding, Protection Center, RWA intelligence and Strategy Lab are unchanged.
+
+## Progress log (IST)
+
+- 2026-12-09 00:10 IST — **P0 in production.** PR #37 → next, release PR #38 → main (f9169eb). CI green (verify, secrets, e2e-preview: 63 passed, 3 flaky-on-retry). Candidate dpl_3uvW1B4BJs7eRpzKcr7DrhG8WjYN verified at 1440/390, then `vercel promote`d; https://axior-app.vercel.app/api/v1/version reports f9169eb. Smoke: Jupiter spot quote USDC→SOL ok, Lend markets 362 borrow / 79 earn with all three sources ok; BabyGecko chat/zones, picker, SOL views pass against production. Rollback: 4dc62e6 / dpl_2eKdgWaqnCBH23aoXaXMDT8uqJky.
+- P1 in PR #39: Funding and Earn & Borrow bubbles, chat AbortController on navigation, degraded header states.
