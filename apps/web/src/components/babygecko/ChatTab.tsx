@@ -88,7 +88,7 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
     push({ id: `u${Date.now()}`, role: "user", text: t.slice(0, 2000) + (t.length > 2000 ? "…" : ""), at: Date.now(), topic: curTopic ?? "General", contextVersion: w.version, ctxKey: `${w.session}:${w.version}` });
     setText(""); setNotice(null); setBusy("Reading data");
     const ac = new AbortController(); inflight.current = ac;
-    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, ...(prev ? { previousAsset: toRef(prev) } : {}), ...(lastAns?.kinds?.length && lastAns.ctxKey === `${w.session}:${w.version}` ? { previousKinds: lastAns.kinds } : {}) }, qc);
+    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, receipts: app.receipts, ...(prev ? { previousAsset: toRef(prev) } : {}), ...(lastAns?.kinds?.length && lastAns.ctxKey === `${w.session}:${w.version}` ? { previousKinds: lastAns.kinds } : {}) }, qc);
     if (inflight.current === ac) inflight.current = null;
     setBusy(null);
     if (r.aborted || ac.signal.aborted) { setNotice("You moved to another view, so that request was cancelled. Ask again here."); return; }

@@ -14,7 +14,7 @@ export const MAX_INPUT_BYTES = 32 * 1024;
 /** Intents BabyGecko Core can actually answer in this release. Others resolve to NOT_IMPLEMENTED (shown honestly, never as working). */
 export const IMPLEMENTED_INTENTS: ReadonlySet<IntentKind> = new Set<IntentKind>([
   "ANALYZE_ASSET", "DRAW_LEVELS", "SHOW_INDICATOR", "ANALYZE_TREND", "COMPARE_ASSETS", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE",
-  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS",
+  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS", "EXECUTION_REPORT",
 ]);
 /** Intents that need an asset to answer. */
 const NEEDS_ASSET: ReadonlySet<IntentKind> = new Set<IntentKind>(["ANALYZE_ASSET", "DRAW_LEVELS", "ANALYZE_TREND", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE", "TOKEN_HEALTH", "RWA_ANALYSIS", "DRAW_FIBONACCI"]);
@@ -38,7 +38,7 @@ const PATTERNS: [IntentKind, RegExp][] = [
   ["FUNDING_COMPARE", /\b(funding|funding rates?|basis|open interest|oi|perps? rates?)\b/],
   ["RWA_ANALYSIS", /\b(premium|discount|issuer|underlying|market hours|xstocks?|rwa|tokenized|tokenised|nav)\b/],
   ["LP_ANALYSIS", /\b(lp|liquidity pool position|provide liquidity|impermanent loss|il)\b/],
-  ["EXECUTION_REPORT", /\b(execution report|execution quality|my fills|receipts?|slippage report)\b/],
+  ["EXECUTION_REPORT", /\b(execution report|execution quality|execution costs?|my fills|receipts?|slippage report|compare my (swaps|trades|fills))\b|\breview (my )?(last|latest|recent)? ?(swap|trade|fill|order)s?\b/],
   ["STRATEGY_REPORT", /\b(strategy|strategies|backtest|back-test)\b/],
   ["REPLAY", /\b(replay|bar replay)\b/],
   ["ANALYZE_TREND", /\b(trend|trending|momentum|technicals?|technical analysis|ta|direction|bullish|bearish)\b/],
@@ -149,7 +149,10 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
     const { text: clause, fixed } = typoFix(rawClause);
     const tokens = clause.split(/\s+/).filter(Boolean);
     const short = tokens.length <= 8 || /\?\s*$/.test(rawClause);
-    const exec = EXECUTION_RE.exec(clause);
+    // "review my last swap" names a past trade; only execution verbs outside that phrase count as an order request.
+    const reviewRe = PATTERNS.find(([k]) => k === "EXECUTION_REPORT")![1];
+    const execText = clause.replace(new RegExp(reviewRe.source, "g"), (m) => " ".repeat(m.length));
+    const exec = EXECUTION_RE.exec(execText);
     if (exec && !NEGATION.test(clause.slice(0, exec.index))) {
       // Allow "should I buy SOL?" research reading only as analysis, never as execution.
       executionAsked = true;

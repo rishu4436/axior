@@ -279,6 +279,27 @@ test.describe("desktop 1440", () => {
     expect(mutations).toEqual([]);
   });
 
+  test("chat: execution report reviews the last PAPER fill against its recorded reference (§11)", async ({ page }) => {
+    const mutations: string[] = [];
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible({ timeout: 60_000 });
+    await page.getByPlaceholder("0.0", { exact: true }).fill("2");
+    await page.getByRole("button", { name: /^Buy SOL · Demo$/ }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Demo buy filled" })).toBeVisible();
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("review my last swap");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/PAPER buy 2 SOL filled at \$[\d.,]+ vs reference \$[\d.,]+: shortfall [\d.]+ bps/, { timeout: 30_000 });
+    await expect(ans).toContainText(/total measured cost/);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-exec.png` });
+    expect(mutations).toEqual([]);
+  });
+
   test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });

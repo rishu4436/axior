@@ -5,7 +5,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
@@ -13,6 +13,7 @@ import { pxText } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
 import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
+import type { StoredReceipt } from "@/store/app";
 import { ASSETS, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
@@ -20,6 +21,8 @@ export interface ChatCtx {
   mode: "demo" | "live"; demo: DemoAccount | null; walletAddr: string | null; previousAsset?: AssetRef;
   /** Intent kinds BabyGecko answered last turn, so a bare "and on 4h?" repeats that request on the new timeframe. */
   previousKinds?: string[];
+  /** Settled swap receipts recorded by AXIOR in this browser (FORK / MAINNET_SETTLED). Only the connected wallet's are used. */
+  receipts?: StoredReceipt[];
   /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
   signal?: AbortSignal;
 }
@@ -35,7 +38,7 @@ const usdS = (x: number) => `${x < 0 ? "-" : x > 0 ? "+" : ""}${usdC(Math.abs(x)
 const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
 
 const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
-  LP_ANALYSIS: "LP planning", EXECUTION_REPORT: "Execution reports in chat",
+  LP_ANALYSIS: "LP planning",
   STRATEGY_REPORT: "Strategy reports in chat", REPLAY: "Historical replay",
 };
 
@@ -317,6 +320,40 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       if (usable(xf)) { const v = xf!.value as { transfers: number; in: number; out: number }; const last = xf!.table?.rows[0]; p.lines.push({ text: `Token transfers (latest page, separate from trades): ${v.in} in, ${v.out} out.`, source: { ...src(xf!), ...(last?.[5] ? { url: `https://solscan.io/tx/${String(last[5])}` } : {}) } }); }
       else p.notes.push(`Transfers: ${xf?.caveats[0] ?? "unavailable"}`);
       p.caveats.push("Read on request only. No identity is inferred, nothing is monitored in the background, and no wallet is followed or copied. Provider-indexed history can be incomplete.");
+      break;
+    }
+    case "EXECUTION_REPORT": {
+      p.private = true;
+      const days = execWindowDays(text), since = days ? Date.now() - days * 86400_000 : 0;
+      const lastOnly = !days && /\b(last|latest|most recent)\b/i.test(i.clause);
+      const win = days ? `last ${days === 1 ? "24 hours" : `${days} days`}` : lastOnly ? "most recent" : "all recorded";
+      if (c.mode === "demo") {
+        const fills = (c.demo?.fills ?? []).filter((f) => f.instrument === "SPOT" && (f.side === "BUY" || f.side === "SELL") && f.at >= since).sort((a, b) => b.at - a.at);
+        const rows = (lastOnly ? fills.slice(0, 1) : fills).map((f) => execRow({ id: f.id, at: f.at, side: f.side as "BUY" | "SELL", symbol: f.symbol, quantity: Number(f.quantity), referencePrice: Number(f.referencePrice) > 0 ? Number(f.referencePrice) : null, fillPrice: Number(f.fillPrice), fee: f.fee != null && f.fee !== "" ? Number(f.fee) : null, label: "PAPER", priceSource: f.priceSource, priceObservedAt: f.priceObservedAt }));
+        if (!rows.length) { p.notes.push(`No demo (PAPER) spot fills in the ${win} window. Nothing to review.`); break; }
+        const sum = execSummary(rows);
+        const bps = (x: number | null) => (x == null ? "—" : `${x >= 0 ? "" : "−"}${Math.abs(x).toFixed(1)} bps`);
+        if (rows.length === 1) {
+          const r = rows[0]!;
+          p.lines.push({ text: `PAPER ${r.side.toLowerCase()} ${r.quantity} ${r.symbol} filled at ${pxText(r.fillPrice)} vs reference ${r.referencePrice ? pxText(r.referencePrice) : "not recorded"}: shortfall ${bps(r.shortfallBps)}${r.shortfallUsd != null ? ` (${usdS(r.shortfallUsd)})` : ""}, fee ${r.fee != null ? usdC(r.fee) : "not recorded"}, total measured cost ${r.totalCostUsd != null ? usdS(r.totalCostUsd) : "not measurable"}.`, source: { provider: "AXIOR demo ledger", endpoint: `fill ${r.id.slice(0, 8)} · reference ${r.priceSource ?? "?"}`, at: new Date(r.priceObservedAt ?? r.at).toISOString() } });
+        } else {
+          p.lines.push({ text: `PAPER spot fills, ${win}: ${sum.count} fill${sum.count === 1 ? "" : "s"} (${sum.measured} measured${sum.omitted ? `, ${sum.omitted} without a reference price omitted` : ""}), ${usdC(sum.notional)} notional, notional-weighted shortfall ${bps(sum.weightedBps)} (${usdS(sum.shortfallUsd)}), fees ${usdC(sum.feesUsd)}, total measured cost ${usdS(sum.totalCostUsd)}.${sum.worst ? ` Worst: ${sum.worst.side.toLowerCase()} ${sum.worst.symbol} at ${bps(sum.worst.shortfallBps)}.` : ""}`, source: { provider: "AXIOR demo ledger", endpoint: "demo fills", at: new Date(rows[0]!.at).toISOString() } });
+          p.table = { head: ["Time (IST)", "Side", "Asset", "Qty", "Fill", "Reference", "Shortfall", "Fee", "Label"], rows: rows.slice(0, 10).map((r) => [new Date(r.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }), r.side, r.symbol, String(r.quantity), pxText(r.fillPrice), r.referencePrice ? pxText(r.referencePrice) : "—", bps(r.shortfallBps), r.fee != null ? usdC(r.fee) : "—", r.label]) };
+        }
+        p.method = "Shortfall vs the reference price recorded at fill time: buy = (fill − ref) ÷ ref, sell = (ref − fill) ÷ ref, in bps; negative = favorable. Aggregate weighted by fill notional; fills without a reference are omitted, not counted as zero.";
+        p.caveats.push("PAPER receipts: demo fills use AXIOR's simulated slippage and fee assumptions, so this measures the simulation, not a venue. No venue ranking is made from demo data.");
+      } else {
+        const rs = (c.receipts ?? []).filter((r) => c.walletAddr && r.wallet === c.walletAddr && r.reconciledAt >= since).sort((a, b) => b.reconciledAt - a.reconciledAt);
+        const pick = lastOnly ? rs.slice(0, 1) : rs.slice(0, 10);
+        if (!c.walletAddr) { p.notes.push("Connect a wallet to review its settled swap receipts. Nothing is read without a connected wallet."); break; }
+        if (!pick.length) { p.notes.push(`No settled swap receipts recorded by AXIOR for this wallet in the ${win} window. Swaps made outside AXIOR are not included.`); break; }
+        for (const r of pick) {
+          const ok = r.minimumRespected ? "minimum received respected" : "minimum received NOT respected";
+          p.lines.push({ text: `${r.classification} swap ${r.inputSymbol} → ${r.outputSymbol}: actual output vs quote ${Number(r.shortfallBps) >= 0 ? "short by" : "better by"} ${Math.abs(Number(r.shortfallBps)).toFixed(1)} bps; ${ok}; network fee ${(Number(r.feeLamports) / 1e9).toFixed(6)} SOL.`, source: { provider: r.classification === "FORK" ? "Local fork" : "Solana mainnet", endpoint: `tx ${r.signature.slice(0, 8)}… slot ${r.slot}`, at: new Date(r.reconciledAt).toISOString(), ...(r.classification === "MAINNET_SETTLED" ? { url: `https://solscan.io/tx/${r.signature}` } : {}) } });
+        }
+        p.method = "Benchmark: the Jupiter quote the swap was approved on (quoted vs actual output from the confirmed transaction). Mid-price shortfall is not computed for live receipts.";
+        p.caveats.push("Only swaps AXIOR recorded in this browser for the connected wallet. FORK receipts are local-fork simulations and are never mixed with MAINNET_SETTLED. One receipt is not evidence of a venue's quality.");
+      }
       break;
     }
     case "SCAN_MARKETS": {

@@ -131,3 +131,8 @@ describe("scanner: liquidity, FDV and trend predicates (§9)", () => {
   it.each([["volume is rising", "volume", "up"], ["growing holders", "holders", "up"], ["declining volume", "volume", "down"]])("%s", (t, m, d) => expect(parseTrends(t)[0]).toMatchObject({ metric: m, dir: d }));
   it("describe", () => expect(describeTrend({ metric: "volume", dir: "up", text: "" })).toBe("Volume increasing"));
 });
+
+describe("execution report intent (§11)", () => {
+  for (const t of ["review my last swap", "show my execution costs this week", "compare my swaps", "execution report"]) it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("EXECUTION_REPORT"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
+  it("review is never an order", () => expect(resolveIntent("review my last swap and buy more").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
+});
