@@ -16,6 +16,7 @@ import { api } from "@/lib/api";
 import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
 import type { StoredReceipt } from "@/store/app";
+import type { LastBacktest } from "@/store/strategy";
 import { ASSETS, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
@@ -29,6 +30,8 @@ export interface ChatCtx {
   watchlist?: string[]; feedRecent?: string[]; feedMuted?: string[];
   /** Level watches already on ("assetId:timeframe"). */
   levelWatches?: string[];
+  /** The Strategy Lab's latest backtest in this session (explanation is deterministic, computed by the Lab). */
+  lastBacktest?: LastBacktest | null;
   /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
   signal?: AbortSignal;
 }
@@ -44,7 +47,7 @@ const usdS = (x: number) => `${x < 0 ? "-" : x > 0 ? "+" : ""}${usdC(Math.abs(x)
 const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
 
 const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
-  STRATEGY_REPORT: "Strategy reports in chat", REPLAY: "Historical replay",
+  REPLAY: "Historical replay",
 };
 
 async function tab(qc: QueryClient, id: string, t: "brief" | "levels" | "news" | "onchain" | "events"): Promise<BgData> {
@@ -339,6 +342,18 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       if (usable(xf)) { const v = xf!.value as { transfers: number; in: number; out: number }; const last = xf!.table?.rows[0]; p.lines.push({ text: `Token transfers (latest page, separate from trades): ${v.in} in, ${v.out} out.`, source: { ...src(xf!), ...(last?.[5] ? { url: `https://solscan.io/tx/${String(last[5])}` } : {}) } }); }
       else p.notes.push(`Transfers: ${xf?.caveats[0] ?? "unavailable"}`);
       p.caveats.push("Read on request only. No identity is inferred, nothing is monitored in the background, and no wallet is followed or copied. Provider-indexed history can be incomplete.");
+      break;
+    }
+    case "STRATEGY_REPORT": {
+      const lb = c.lastBacktest;
+      const open: ChatButton = { label: lb ? "Open Strategy Lab" : "Open Strategy Lab to run one", action: { type: "OPEN_RESEARCH_SECTION", section: "strategies", contextVersion: c.version }, testId: "bg-open-strategies" };
+      if (!lb) { p.notes.push("No backtest has been run in this session. Run one in the Strategy Lab, then ask again; BabyGecko explains the run on screen rather than inventing one."); p.buttons.push(open); break; }
+      const src = { provider: "AXIOR", endpoint: `Strategy Lab backtest (${lb.period.from} → ${lb.period.to}, CoinGecko daily closes)`, at: new Date(lb.at).toISOString() };
+      p.lines.push(...[...lb.explanation.rules, ...lb.explanation.results].map((t) => ({ text: t, source: src })));
+      p.caveats.push(...lb.explanation.cautions);
+      p.method = lb.explanation.method;
+      p.notes.push(`Explaining "${lb.name}" as last run in the Strategy Lab. This is a description of a simulation, not a recommendation.`);
+      p.buttons.push(open);
       break;
     }
     case "LP_ANALYSIS": {
