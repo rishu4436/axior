@@ -13,7 +13,7 @@ import { useBabyGecko, type BgUiTab } from "@/store/babygecko";
 import { useWorkspaceCtx, type AssistantZone } from "@/store/workspace";
 import { tabQuery, type LevelsV } from "./data";
 
-const IND_KEY = { RSI: "rsi", EMA: "ema50", SMA: "sma20", BOLLINGER: "bb" } as const;
+const IND_KEY = { RSI: "rsi", MACD: "macd", EMA: "ema50", SMA: "sma20", BOLLINGER: "bb" } as const;
 
 export function useDispatch() {
   const router = useRouter();

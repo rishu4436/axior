@@ -98,9 +98,14 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       const ind = i.indicator as Indicator | undefined;
       if (!ind) break;
       const onChart = CHART_INDICATORS.has(ind);
-      if (!onChart) p.notes.push(`${ind} is not available as a chart overlay yet. The chart offers RSI 14, EMA 50, SMA 20 and Bollinger 20,2.`);
-      if (ind === "MACD" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^MACD/.test(s.text)).map(line)); }
-      if (ind === "RSI" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^RSI/.test(s.text)).map(line)); }
+      if (!onChart) p.notes.push(`${ind} is not available as a chart overlay yet. The chart offers RSI 14, MACD 12,26,9, EMA 50, SMA 20 and Bollinger 20,2.`);
+      const tfAsk = i.timeframes.find((t) => t !== c.chartTf);
+      if (tfAsk && c.page === "trade" && id && c.marketId === id) {
+        if (CHART_INTERVALS[tfAsk]) p.auto.push({ type: "SET_TIMEFRAME", timeframe: tfAsk, marketId: id, contextVersion: c.version });
+        else p.notes.push(`${tfAsk} candles are not available on this chart (30m, 4h and 4d are); indicators stay on ${c.chartTf}.`);
+      }
+      if (ind === "MACD" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^MACD/.test(s.text)).map((s) => ({ ...line(s), text: `Daily candles: ${s.text}` }))); }
+      if (ind === "RSI" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^RSI/.test(s.text)).map((s) => ({ ...line(s), text: `Daily candles: ${s.text}` }))); }
       if (onChart) {
         const act: WorkspaceAction = { type: "TOGGLE_INDICATOR", indicator: ind, on: i.indicatorOn !== false, contextVersion: c.version };
         if (c.page === "trade") { p.auto.push(act); p.notes.push(`${i.indicatorOn === false ? "Removed" : "Turned on"} ${ind} on the chart.`); }
@@ -264,6 +269,7 @@ export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise
       msg.notes!.push(st === 429 ? "Data provider rate limit reached; try again in a minute. Nothing is shown rather than guessing." : `Data unavailable for that request (${(e as Error).message}). Nothing is shown rather than guessing.`);
     }
   }
+  msg.notes = [...new Set(msg.notes)];
   if (methods.size) msg.method = [...methods].join(" ");
   if (!r.intents.length && !r.clarify) {
     msg.text = r.reasons.includes("EXECUTION_NOT_SUPPORTED") ? "BabyGecko is read-only and can't place, change or sign trades." : r.reasons.includes("ASSET_UNKNOWN") ? "I couldn't match that asset." : "I didn't find a request I can answer. Try one of these:";

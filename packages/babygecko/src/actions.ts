@@ -7,7 +7,7 @@ import type { WorkspaceAction, WorkspaceActionType, Indicator } from "./types";
 
 export const ACTION_TYPES: readonly WorkspaceActionType[] = ["SET_TIMEFRAME", "DRAW_ZONES", "TOGGLE_INDICATOR", "CLEAR_ASSISTANT_OVERLAYS", "OPEN_ASSET", "OPEN_RESEARCH_SECTION", "APPLY_SCANNER_FILTERS", "OPEN_EXECUTION_REPORT"] as const;
 /** Indicators the terminal chart can actually draw today. Others are reported unavailable, not faked. */
-export const CHART_INDICATORS: ReadonlySet<Indicator> = new Set<Indicator>(["RSI", "EMA", "SMA", "BOLLINGER"]);
+export const CHART_INDICATORS: ReadonlySet<Indicator> = new Set<Indicator>(["RSI", "MACD", "EMA", "SMA", "BOLLINGER"]);
 const TF = /^(\d{1,3}m|\d{1,2}h|1D|1W|\d{1,2}d)$/;
 const ID = /^[a-z0-9:._-]{1,120}$/i;
 /** Assistant tabs plus existing workspace destinations (navigation only). */

@@ -119,10 +119,10 @@ function findAssets(clause: string, originalClause: string, cat: CatalogEntry[])
   return { hits: hits.sort((a, b) => a.start - b.start), ambiguous, unknownTicker };
 }
 
-function indicatorOf(clause: string): Indicator | undefined {
-  if (/\brsi\b/.test(clause)) return "RSI"; if (/\bmacd\b/.test(clause)) return "MACD"; if (/\b(bollinger|bb)\b/.test(clause)) return "BOLLINGER";
-  if (/\batr\b/.test(clause)) return "ATR"; if (/\bvwap\b/.test(clause)) return "VWAP"; if (/\bema\s?\d*\b/.test(clause)) return "EMA";
-  if (/\b(sma\s?\d*|moving averages?)\b/.test(clause)) return "SMA"; return undefined;
+/** Every indicator named in the clause, in order, once each ("RSI and MACD" → [RSI, MACD]). */
+function indicatorsOf(clause: string): Indicator[] {
+  const pats: [Indicator, RegExp][] = [["RSI", /\brsi\b/], ["MACD", /\bmacd\b/], ["BOLLINGER", /\b(bollinger|bb)\b/], ["ATR", /\batr\b/], ["VWAP", /\bvwap\b/], ["EMA", /\bema\s?\d*\b/], ["SMA", /\b(sma\s?\d*|moving averages?)\b/]];
+  return pats.map(([k, re]) => { const m = re.exec(clause); return m ? { k, at: m.index } : null; }).filter((x): x is { k: Indicator; at: number } => !!x).sort((a, b) => a.at - b.at).map((x) => x.k);
 }
 
 /** Resolve free text (1 word to 1,000+ words, ≤ 32 KiB) into typed, read-only intents. */
@@ -216,19 +216,22 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
       clarify = { kind: "timeframe", prompt: "Which timeframe should I use?", choices: tfs.map((t) => ({ label: t, value: t })) };
       reasons.add("TIMEFRAME_AMBIGUOUS"); return;
     }
-    const ind = indicatorOf(clause);
+    const inds = indicatorsOf(clause);
     const indOn = !/\b(remove|hide|turn off|disable|clear|off)\b/.test(clause);
     for (const kind of kinds) {
       if (NEEDS_ASSET.has(kind) && !assets.length) {
         if (!clarify) { reasons.add("ASSET_REQUIRED"); clarify = { kind: "asset", prompt: "Which asset do you mean?", choices: cat.filter((e) => e.tradable).slice(0, 6).map((e) => ({ label: e.symbol, value: e.canonicalId })) }; }
         continue;
       }
+      const variants = kind === "SHOW_INDICATOR" && inds.length > 1 ? inds : [inds[0]];
+      for (const ind of variants) {
       const pi: ParsedIntent = { kind, clause: orig.trim().slice(0, 200), assets: kind === "SCAN_MARKETS" || kind === "PORTFOLIO_BRIEF" || kind === "FUNDING_COMPARE" ? assets.slice(0, 1) : assets.slice(0, kind === "COMPARE_ASSETS" ? 4 : 1), timeframes: tfs, match: found.find((f) => f.kind === kind)?.match ?? 2 };
       if (kind === "SHOW_INDICATOR" && ind) { pi.indicator = ind; pi.indicatorOn = indOn; }
       if (kind === "WALLET_RESEARCH" && addresses[0]) pi.address = addresses[0];
       if (kind === "SCAN_MARKETS") { const f = parseFilters(clause); pi.filters = f.filters; if (f.invalid.length) { reasons.add("FILTER_INVALID"); base.notes.push(`Could not use: ${f.invalid.join("; ")}`); } }
       if (!IMPLEMENTED_INTENTS.has(kind)) reasons.add("NOT_IMPLEMENTED");
       base.intents.push(pi);
+      }
     }
   });
 

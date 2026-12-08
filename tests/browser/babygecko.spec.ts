@@ -113,6 +113,11 @@ test.describe("desktop 1440", () => {
     await input.fill("RSI");
     await input.press("Enter");
     await expect(page.getByRole("button", { name: "RSI 14" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+    await input.fill("show RSI and MACD 1h");
+    await input.press("Enter");
+    await expect(page.getByRole("button", { name: "MACD 12,26,9" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/1h candles are not available on this chart/);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-macd.png` });
     await input.fill("show fibonacci");
     await input.press("Enter");
     await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/not available in BabyGecko Core yet/i, { timeout: 30_000 });

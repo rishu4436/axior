@@ -95,3 +95,12 @@ describe("scanner filters", () => {
   it("rejects negative liquidity / volume", () => expect(parseFilters("volume above -5m").invalid.length).toBe(1));
   it("scan intent carries filters", () => { const r = resolveIntent("scan Solana tokens with volume above 10m and up more than 3%"); expect(r.intents[0]!.kind).toBe("SCAN_MARKETS"); expect(r.intents[0]!.filters!.length).toBe(2); });
 });
+
+describe("multiple indicators (§5.2 'show RSI and MACD 1h')", () => {
+  it("one intent per indicator, once each, timeframe kept", () => {
+    const r = resolveIntent("show RSI and MACD 1h", { activeAsset: SOL });
+    expect(r.intents.map((i) => i.indicator)).toEqual(["RSI", "MACD"]); expect(r.intents.every((i) => i.timeframes.includes("1h"))).toBe(true);
+  });
+  it("no duplicates when repeated", () => expect(resolveIntent("rsi rsi and rsi", { activeAsset: SOL }).intents).toHaveLength(1));
+  it("remove both", () => expect(resolveIntent("remove rsi and macd", { activeAsset: SOL }).intents.map((i) => i.indicatorOn)).toEqual([false, false]));
+});
