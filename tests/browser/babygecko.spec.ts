@@ -104,6 +104,9 @@ test.describe("desktop 1440", () => {
     await expect(page.getByTestId("chart-bg-overlay").or(page.getByTestId("bg-chat-note").filter({ hasText: /unavailable|No zones|rate limit/i }).first())).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-zones.png` });
     if (await page.getByTestId("chart-bg-overlay").count()) {
+      // detectZones V1: every drawn nearest zone states its evidence (state, independent touches, relative strength), never a probability.
+      await expect(ans).toContainText(/(confirmed|provisional|broken)[^.]*independent touch/);
+      await expect(ans).not.toContainText(/chance|probability of/i);
       await page.getByTestId("chart-bg-overlay-clear").click();
       await expect(page.getByTestId("chart-bg-overlay")).toHaveCount(0);
     }
