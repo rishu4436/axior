@@ -7,10 +7,22 @@ import type { Finding } from "./envelope";
 import type { LevelsValue } from "./analytics/levels";
 import type { BgSection } from "./babygecko";
 
-export interface BgStatement { section: BgSection; text: string; findingId: string; kind: string; source: { provider: string; endpoint: string; at: string | null; url?: string } }
+export interface BgStatement { section: BgSection; text: string; findingId: string; kind: string; source: { provider: string; endpoint: string; at: string | null; url?: string };
+  /** Optional longer context behind a "details" expander (e.g. full issuer description). */
+  details?: { label: string; value: string }[];
+}
 
 const USABLE = new Set(["AVAILABLE", "PARTIAL", "STALE"]);
 export const sig = (x: number, d = 4) => (Math.abs(x) >= 1000 ? x.toLocaleString("en-US", { maximumFractionDigits: 2 }) : Number(x.toPrecision(d)).toString());
+const SUB = "₀₁₂₃₄₅₆₇₈₉";
+/** Dollar amount for sentences. Prices below $0.0001 use subscript-zero notation: $0.00000193 → $0.0₅193. */
+export const pxText = (x: number): string => {
+  const a = Math.abs(x);
+  if (!Number.isFinite(a) || a === 0 || a >= 0.0001) return `$${sig(x)}`;
+  const [mant, e] = a.toExponential(3).split("e");
+  const zeros = -Number(e) - 1;
+  return `$${x < 0 ? "-" : ""}0.0${String(zeros).split("").map((d) => SUB[Number(d)]).join("")}${mant!.replace(".", "").replace(/0+$/, "") || "0"}`;
+};
 export const usd = (x: number) => (Math.abs(x) >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : Math.abs(x) >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : Math.abs(x) >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${sig(x)}`);
 export const pct = (x: number, signed = true) => `${signed && x > 0 ? "+" : ""}${x.toFixed(Math.abs(x) < 10 ? 2 : 1)}%`;
 const n = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -32,7 +44,7 @@ const NARRATORS: Record<string, Narrator> = {
   "fundamentals.snapshot": (f, sym) => {
     const v = f.value as any; const out: BgStatement[] = [];
     const p = n(v?.priceUsd), mc = n(v?.marketCapUsd), vol = n(v?.volume24hUsd), rank = n(v?.rank);
-    if (p != null) out.push(st("overview", f, `${sym} trades at $${sig(p)}${mc != null ? ` with a ${usd(mc)} market cap${rank != null ? ` (rank #${rank})` : ""}` : ""}${vol != null ? ` and ${usd(vol)} of 24h volume` : ""}.`));
+    if (p != null) out.push(st("overview", f, `${sym} trades at ${pxText(p)}${mc != null ? ` with a ${usd(mc)} market cap${rank != null ? ` (rank #${rank})` : ""}` : ""}${vol != null ? ` and ${usd(vol)} of 24h volume` : ""}.`));
     const c7 = n(v?.change7dPct), c30 = n(v?.change30dPct);
     if (c7 != null || c30 != null) out.push(st("overview", f, `Price change: ${[c7 != null ? `${pct(c7)} over 7 days` : null, c30 != null ? `${pct(c30)} over 30 days` : null].filter(Boolean).join(", ")}.`));
     const dd = n(v?.drawdownFromAthPct); if (dd != null) out.push(st("overview", f, `It is ${pct(dd, false).replace("-", "")} ${dd < 0 ? "below" : "above"} its all-time high.`));
@@ -59,12 +71,12 @@ const NARRATORS: Record<string, Narrator> = {
     const v = f.value as LevelsValue | null; if (!v) return [];
     const out: BgStatement[] = [];
     const r = v.resistances[0], s = v.supports[0];
-    if (r) out.push(st("levels", f, `Nearest resistance is $${sig(r.low)}–$${sig(r.high)}, ${r.inZone ? "where price is trading now" : `${pct(r.distancePct, false)} above the close`}, built from ${r.touches} prior swing reaction${r.touches === 1 ? "" : "s"}${r.basis.includes("volume") ? " and a high-volume node" : ""}.`));
+    if (r) out.push(st("levels", f, `Nearest resistance is ${pxText(r.low)}–${pxText(r.high)}, ${r.inZone ? "where price is trading now" : `${pct(r.distancePct, false)} above the close`}, built from ${r.touches} prior swing reaction${r.touches === 1 ? "" : "s"}${r.basis.includes("volume") ? " and a high-volume node" : ""}.`));
     else out.push(st("levels", f, `There is no swing resistance above the close in the last ${v.lookbackBars} days: price is above every recorded swing high.`));
-    if (s) out.push(st("levels", f, `Nearest support is $${sig(s.low)}–$${sig(s.high)}, ${s.inZone ? "where price is trading now" : `${pct(Math.abs(s.distancePct), false)} below the close`}, from ${s.touches} swing reaction${s.touches === 1 ? "" : "s"}${s.basis.includes("volume") ? " plus a high-volume node" : ""}.`));
+    if (s) out.push(st("levels", f, `Nearest support is ${pxText(s.low)}–${pxText(s.high)}, ${s.inZone ? "where price is trading now" : `${pct(Math.abs(s.distancePct), false)} below the close`}, from ${s.touches} swing reaction${s.touches === 1 ? "" : "s"}${s.basis.includes("volume") ? " plus a high-volume node" : ""}.`));
     if (!s) out.push(st("levels", f, `There is no swing support below the close in the last ${v.lookbackBars} days: price is below every recorded swing low, so no invalidation reference is drawn.`));
-    if (v.breakout) out.push(st("levels", f, `A daily close above $${sig(v.breakout.trigger)} would clear that resistance zone (conventional breakout reference).`));
-    if (v.invalidation) out.push(st("levels", f, `A daily close below $${sig(v.invalidation.trigger)} would lose that support zone (conventional invalidation reference for a long thesis).`));
+    if (v.breakout) out.push(st("levels", f, `A daily close above ${pxText(v.breakout.trigger)} would clear that resistance zone (conventional breakout reference).`));
+    if (v.invalidation) out.push(st("levels", f, `A daily close below ${pxText(v.invalidation.trigger)} would lose that support zone (conventional invalidation reference for a long thesis).`));
     return out;
   },
   "liquidity.dex": (f, sym) => {

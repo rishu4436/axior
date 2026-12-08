@@ -18,6 +18,7 @@ import { useBabyGecko, type BgMode } from "@/store/babygecko";
 import { AvailabilityBadge, FindingCard } from "@/components/intel/FindingCard";
 import type { Finding } from "@/components/intel/types";
 import { GeckoMark } from "./GeckoMark";
+import { Price } from "./format";
 import { useRwaIntel } from "@/components/RwaIntel";
 import type { BgEvent } from "@axior/intelligence/babygecko";
 
@@ -31,7 +32,10 @@ function useRwaExtras(assetId: string, enabled: boolean): { statements: BgStatem
     const at = new Date(d.fetchedAt).toISOString();
     const mk = (text: string, provider: string, endpoint: string, t: string | null = at, url?: string): BgStatement => ({ section: "rwa", text, findingId: `rwa:${assetId}`, kind: "rwa.profile", source: { provider, endpoint, at: t, ...(url ? { url } : {}) } });
     const out: BgStatement[] = [];
-    if (x.issuer) out.push(mk(`${x.symbol} is issued by ${x.issuer.legalName} (${x.issuer.jurisdiction}; ${x.issuer.regulator}). ${x.issuer.instrument}.`, "axior", "AXIOR verified issuer registry", null, x.issuer.sources[0]?.url));
+    if (x.issuer) out.push({ ...mk(`${x.symbol} is issued by ${x.issuer.legalName} (${x.issuer.jurisdiction.split(" (")[0]}).`, "axior", "AXIOR verified issuer registry", null, x.issuer.sources[0]?.url), details: [
+      { label: "Issuer", value: x.issuer.legalName }, { label: "Jurisdiction", value: x.issuer.jurisdiction }, { label: "Regulator / status", value: x.issuer.regulator },
+      { label: "Instrument", value: x.issuer.instrument }, { label: "Holder rights", value: x.issuer.holderRights }, { label: "Distribution", value: x.issuer.distribution },
+    ] });
     if (x.underlying) out.push(mk(`It tracks ${x.underlying}${x.onChain?.multiplier != null ? `; the on-chain share multiplier is ${x.onChain.multiplier}` : ""}.`, "solana-rpc", "Token-2022 mint"));
     const so = x.reference.sessionOpen ?? null;
     if (so != null) out.push(mk(`The underlying US market is ${so ? "open" : "closed"} now (regular session Mon–Fri 09:30–16:00 New York; holidays not modeled).${so ? "" : " The token keeps trading on-chain, so it can drift from the underlying until the next open."}`, "axior", "US equity session clock"));
@@ -82,6 +86,7 @@ export function BabyGecko() {
   useEffect(() => setHydrated(true), []);
   const desktop = useMedia("(min-width: 1024px)");
   const wide = useMedia("(min-width: 1280px)");
+  const xl = useMedia("(min-width: 1440px)");
   const routed = routeAsset(pathname);
   const assetId = routed ?? st.assetId;
 
@@ -105,7 +110,8 @@ export function BabyGecko() {
     if (mode === "mini") return <MiniDock assetId={assetId} data={brief.data?.data} alerts={alerts.length} onOpen={() => setMode("brief")} />;
     return (
       <aside aria-label="BabyGecko" data-testid="babygecko" data-mode={mode}
-        className={`flex min-h-0 shrink-0 flex-col border-l border-line bg-surface ${mode === "deep" ? "w-[480px]" : "w-[340px]"} ${wide && mode === "brief" ? "relative" : "fixed bottom-0 right-0 top-12 z-40 shadow-2xl"}`}>
+        className={`flex min-h-0 shrink-0 flex-col border-l border-line bg-surface ${mode === "deep" ? "w-[480px]" : "w-[340px]"} ${(wide && mode === "brief") || (xl && mode === "deep") ? "relative" : "fixed bottom-0 right-0 top-12 z-40 shadow-2xl"}`}
+        data-docked={(wide && mode === "brief") || (xl && mode === "deep") ? "true" : "false"}>
         <Panel assetId={assetId} routed={!!routed} mode={mode} setMode={setMode} alerts={alerts} />
       </aside>
     );
@@ -114,8 +120,8 @@ export function BabyGecko() {
   if (mode === "mini") {
     return (
       <button onClick={() => setMode("brief")} data-testid="babygecko-mini" aria-label="Open BabyGecko"
-        className="fixed inset-x-2 bottom-[60px] z-30 flex h-10 items-center gap-2 rounded-lg border border-line bg-surface/95 px-3 text-left text-[12px] shadow-lg backdrop-blur lg:hidden">
-        <GeckoMark size={20} /><span className="font-semibold text-fg">BabyGecko</span><Capsule assetId={assetId} data={brief.data?.data} />
+        className="fixed inset-x-2 bottom-[60px] z-30 flex h-10 items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-line bg-surface/95 px-3 text-left text-[12px] shadow-lg backdrop-blur lg:hidden">
+        <GeckoMark size={20} /><span className="sr-only">BabyGecko</span><Capsule assetId={assetId} data={brief.data?.data} />
         {alerts.length > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-white">{alerts.length}</span>}
         <ChevronUp size={15} className="ml-auto text-fg-3" />
       </button>
@@ -154,11 +160,11 @@ function Capsule({ assetId, data }: { assetId: string; data?: BgData }) {
   const p = a?.coingeckoId ? prices.data?.data[a.coingeckoId] : undefined;
   const stance = data?.statements.find((s) => s.kind === "technicals.daily" && s.text.startsWith("Trend"));
   return (
-    <span className="flex min-w-0 items-center gap-1.5 text-fg-2" data-testid="babygecko-capsule">
-      <span className="font-medium text-fg">{a?.symbol ?? assetId}</span>
-      {p?.usd != null && <span className="num">${p.usd < 1 ? p.usd.toPrecision(4) : p.usd.toLocaleString("en-US", { maximumFractionDigits: 2 })}</span>}
+    <span className="flex min-w-0 items-center gap-1.5 overflow-hidden whitespace-nowrap text-fg-2" data-testid="babygecko-capsule">
+      <span className="shrink-0 font-medium text-fg">{a?.symbol ?? assetId}</span>
+      {p?.usd != null && <span className="num shrink-0"><Price x={p.usd} /></span>}
       {p?.change24h != null && <span className={`num ${p.change24h >= 0 ? "text-pos" : "text-neg"}`}>{fmtPct(p.change24h)}</span>}
-      {stance && <span className="hidden truncate text-fg-3 sm:inline">· {stance.text.replace(/^Trend \(daily\): \S+ is /, "").replace(/\.$/, "")}</span>}
+      {stance && (() => { const t = stance.text.replace(/^Trend \(daily\): \S+ is /, "").replace(/\.$/, ""); const short = t.split(",")[0]!; return <><span data-testid="babygecko-capsule-trend" title={t} className="truncate text-fg-3 sm:hidden">· {short}</span><span title={t} className="hidden truncate text-fg-3 sm:inline">· {t}</span></>; })()}
     </span>
   );
 }
@@ -271,6 +277,12 @@ function Statement({ s }: { s: BgStatement }) {
   return (
     <li className="leading-relaxed text-fg-2" data-kind={s.kind}>
       {s.text}
+      {s.details && s.details.length > 0 && (
+        <details className="mt-0.5 inline-block align-top" data-testid="babygecko-issuer-details">
+          <summary className="inline cursor-pointer text-[11px] text-brand-fg hover:underline">details</summary>
+          <dl className="my-1 space-y-0.5 rounded border border-line bg-raised p-2 text-[11px]">{s.details.map((d) => <div key={d.label}><dt className="inline text-fg-3">{d.label}: </dt><dd className="inline text-fg-2">{d.value}</dd></div>)}</dl>
+        </details>
+      )}
       <span className="ml-1 text-[10px] text-fg-3">— {PROVIDER[s.source.provider] ?? s.source.provider} · {when(s.source.at)}{s.source.url && <> · <a href={s.source.url} target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">source</a></>}</span>
     </li>
   );
@@ -329,12 +341,12 @@ function LevelsTab({ d }: { d: BgData }) {
   );
 }
 interface Zone { low: number; high: number; touches: number; distancePct: number; inZone: boolean }
-const px = (x: number) => (x < 1 ? x.toPrecision(4) : x.toLocaleString("en-US", { maximumFractionDigits: x < 100 ? 3 : 2 }));
+
 function LadderRow({ label, price, high, touches, dist, tone }: { label: string; price: number; high?: number; touches?: number; dist?: number; tone: string }) {
   return (
     <div className="flex items-baseline justify-between gap-2 border-b border-line/50 py-0.5 last:border-0">
       <span className={tone}>{label}</span>
-      <span className="num text-fg">${px(price)}{high != null && high !== price ? `–${px(high)}` : ""}{dist != null && <span className="ml-1 text-fg-3">{fmtPct(dist)}</span>}{touches != null && <span className="ml-1 text-fg-3">· {touches}×</span>}</span>
+      <span className="num text-fg"><Price x={price} />{high != null && high !== price ? <>–<Price x={high} /></> : null}{dist != null && <span className="ml-1 text-fg-3">{fmtPct(dist)}</span>}{touches != null && <span className="ml-1 text-fg-3">· {touches}×</span>}</span>
     </div>
   );
 }

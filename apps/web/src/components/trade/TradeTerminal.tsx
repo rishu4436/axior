@@ -159,7 +159,7 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
       <MarketStrip asset={asset} row={row} starred={watch.includes(asset.coingeckoId ?? "")} onToggleWatch={() => asset.coingeckoId && toggleWatch(asset.coingeckoId)} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible">
         {hydrated && ws.watchlistOpen && (
-          <aside className="hidden w-48 shrink-0 border-r border-line bg-surface xl:block" aria-label="Watchlist"><Watchlist current={asset.id} rows={rows} /></aside>
+          <aside className="trade-watchlist hidden w-48 shrink-0 border-r border-line bg-surface xl:block" aria-label="Watchlist"><Watchlist current={asset.id} rows={rows} /></aside>
         )}
         <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col">
           <div className="relative order-1 h-[360px] shrink-0 lg:order-none lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink">
