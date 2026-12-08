@@ -97,7 +97,7 @@ describe("BabyGecko profiles and alerts", () => {
     expect(BG_SECTION_ORDER.stablecoin[0]).toBe("peg");
     expect(BG_SECTION_ORDER.stablecoin).not.toContain("technicals");
     expect(BG_SECTION_ORDER.stablecoin).not.toContain("levels");
-    expect(BG_SECTION_ORDER.memecoin.slice(0, 4)).toEqual(["overview", "security", "liquidity", "holders"]);
+    expect(BG_SECTION_ORDER.memecoin.slice(0, 4)).toEqual(["security", "overview", "liquidity", "holders"]);
     expect(BG_SECTION_ORDER.tokenized_equity[0]).toBe("rwa");
   });
   it("raises resistance-approach only within the threshold of a computed zone", () => {
