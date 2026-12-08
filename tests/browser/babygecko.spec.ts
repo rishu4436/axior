@@ -126,7 +126,7 @@ test.describe("desktop 1440", () => {
     await input.fill("draw fibonacci");
     await input.press("Enter");
     // Either confirmed-swing Fibonacci levels are drawn from the chart's candles, or the reason none were drawn is stated.
-    await expect(page.getByTestId("chart-bg-fib").or(page.getByTestId("bg-chat-note").filter({ hasText: /No valid swing|Fibonacci unavailable|rate limit|Data unavailable/i }).first())).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId("chart-bg-fib").or(page.getByTestId("bg-chat-note").filter({ hasText: /No valid swing|Fibonacci unavailable|rate limit|Data unavailable/i }).first()).first()).toBeVisible({ timeout: 60_000 });
     if (await page.getByTestId("chart-bg-fib").count()) {
       await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/Retracements: 38\.2%/);
       await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-fib.png` });
