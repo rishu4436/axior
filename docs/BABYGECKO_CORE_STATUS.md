@@ -1,0 +1,57 @@
+# BabyGecko Core & Universal Trading Terminal — implementation status
+
+Spec: `docs/BABYGECKO_CORE_SPEC.md` (rev 2026-12-08). **Only spec lines 1–200 (§0 – start of §5.1 contracts) were available to the build agent; the remaining ~340 lines and the `visuals/` images were not.** Items defined only in the missing part are listed under "Not assessable".
+
+Rollback point: production `4dc62e6` / `dpl_2eKdgWaqnCBH23aoXaXMDT8uqJky` (verified via `/api/v1/version`, 2026-12-08).
+Baseline at 4dc62e6: `pnpm typecheck` pass, `pnpm test` 388/388 pass.
+
+Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A.
+
+## P0
+
+| § | Item | Status | Evidence / gap |
+|---|---|---|---|
+| 1 | Inspect repo, record SHA, baseline tests, screenshots | DONE | SHA/deploy above; baseline 388 tests; before screenshots 1440×900 + 390×844. 1280×800 and light-theme baselines not captured; fork tests not run (no funded or fork transactions in this build). |
+| 2.1 | Single nav rail, no standalone Intelligence item | DONE | Unchanged from v1 (browser test `nav: Intelligence is no longer a primary destination`). |
+| 2.1 | Terminal header: pair button, favorite, price/change/source time | DONE | `PairPicker` trigger + star in `MarketStrip`. |
+| 2.1 | Remove always-visible token list | DONE | Watchlist sidebar removed; favorites live in the picker. |
+| 2.1 | 48–56 px launcher lower-right, optional 220–280 px bubble, avoids order buttons | DONE | Launcher 52 px desktop / 48 px mobile; order panel reserves a 76 px band; test asserts launcher is below the Buy button. |
+| 2.1 | Bubble: one page-aware observation, expand, dismiss, accessible | DONE | `babygecko-bubble` (role=status, polite), dismiss, 2-line clamp. |
+| 2.2 | Searchable combobox / mobile full sheet | DONE | Desktop fixed popover, mobile full-screen sheet (tests). |
+| 2.2 | Search by name, ticker, mint, CoinGecko ID | DONE | Local registry + debounced (350 ms), abortable CoinGecko `/search`. |
+| 2.2 | Search by pool | NOT STARTED | — |
+| 2.2 | Switch base/quote independently | PARTIAL | Quote side shows USDC only (the only quote AXIOR routes); no fabricated pairs. |
+| 2.2 | Favorites first, empty state, star without closing | PARTIAL | Done; persisted per browser (existing watchlist), not per wallet. |
+| 2.2 | Results: icon fallback, chain, truncated mint + copy, verified badge, capability label | DONE | Labels: Tradable / RWA · tradable / Research only. |
+| 2.2 | Canonical-ID keys, symbol collisions → explicit choice | DONE | Keys `solana:<mint>` / `cg:<id>`; nothing auto-selects. |
+| 2.2 | Keyboard, ARIA combobox, focus return | DONE | ↑↓/Enter/Esc, `aria-activedescendant`, focus returns to trigger (test). |
+| 2.2 | Loading/empty/rate-limited/error/offline states | DONE | Status line in picker. "Unsupported" folded into Research only. |
+| 2.2 | Atomic switch; no amounts/slippage/quotes carried over | DONE | Route change + `TradeTerminal` keyed by asset; BabyGecko overlays are per-market. |
+| 2.3 | 380–440 px resizable dock (min 320), reflow, drawer on narrower desktop | DONE | Default 400, 320–480 via drag or arrow keys; docked ≥1280 px, drawer below. |
+| 2.3 | Header: logo, context chip `SOL / USDC · 30m`, status, minimize, close, settings | DONE | |
+| 2.3 | Views Brief, Chat, Levels, News, On-chain, Risk, Events | DONE | |
+| 2.3 | Multiline input, mic, send, suggested chips | DONE | Mic = browser Web Speech API when present (disabled with reason otherwise); transcript shown before sending. |
+| 2.3 | Concise answers, expandable evidence, safe rendering, scroll anchoring | DONE | Plain text only (no HTML/markdown injection). |
+| 2.3 | UI states (idle, fetching, ready, degraded, rate-limited, unavailable, dismissed), reduced motion | PARTIAL | Idle/Loading/Ready/Rate-limited/Data unavailable; STALE is shown per finding, not in the header. |
+| 2.3 | Default collapsed; no auto-popup on route change; dedupe + 10-min cooldown | DONE | `pickInsight` unit tests. |
+| 2.3 | Typed chat buttons, undo only BabyGecko overlays | PARTIAL | Draw zones, Hide zones, Open asset, Open tab/section, evidence expander. "Compare pools", "Open execution report" not built. |
+| 2.4 | Trade / asset research context | DONE | |
+| 2.4 | Markets context | PARTIAL | Bubble = largest 24h mover (≥$10M vol) from CoinGecko; Megafilter explanation not in bubble. |
+| 2.4 | Portfolio context | PARTIAL | Demo 24h holdings change (estimated, shown only when all marks exist); live wallet 24h not built. |
+| 2.4 | RWA context | PARTIAL | US session open/closed bubble; premium per asset in chat. |
+| 2.4 | Wallet investigation | PARTIAL | Chat: public-address balances (verified vs unverified), no identity inference, no history/P&L. |
+| 2.4 | Funding / Earn & Borrow / Strategies / Tx preview context | NOT STARTED | Logo-only bubble (honest idle); chat suggestions per page. |
+| 2.4 | Landing/Home "Did you know?" | N/A | `/` redirects to `/trade/sol`; reviewed glossary exists in code but there is no landing page. |
+| 2.4 | News list / article states | N/A | AXIOR has no news pages; news is inside BabyGecko and asset research. |
+| 2.4 | Context switches immediately, wallet dialogs take precedence, mute, private context per account | DONE | Wallet menu / connecting / tx-pending hide the assistant; account change drops private chat. |
+| 2.5 | Mobile launcher above nav + safe-area, bottom sheet w/ drag handle, picker sheet | DONE | 390×844 tests; 360×800 not separately tested. |
+| 2.5 | Accessibility, light theme | PARTIAL | Semantic roles, focus, polite live regions, reduced motion; light theme not visually verified this release. |
+| 3 | Competitive patterns adapted, nothing cloned | DONE | Original gecko mark retained. |
+| 4 | `packages/babygecko` pure TS + workspace context store | DONE | `@axior/babygecko`, `apps/web/src/store/workspace.ts`. |
+| 4 | No path to mutations: import-graph + runtime validation | DONE | `tests/security/intelligence-readonly.test.ts` (now incl. BabyGecko dirs), `tests/security/babygecko-readonly.test.ts`, `actions.test.ts`; browser test records zero non-GET/mutation requests during chat. |
+| 4 | contextVersion / stale guards / AbortController | PARTIAL | Version guard on every action and auto-apply; picker requests abort; chat data requests are not aborted on navigation (results are discarded instead). |
+| 5.1 | Deterministic intent engine (normalization, clauses, negation, quotes, typo, assets, timeframes, filters, statuses) | DONE | 69 unit tests in `packages/babygecko/src/intent.test.ts`. |
+
+## Not assessable (defined in the missing spec part)
+
+Priorities and acceptance criteria for these §0 scope items are in spec lines 201+, which were not available: personal feed, portfolio performance & stress testing, historical replay, derivatives expansion, protection insights in BabyGecko, trade journal / execution analysis, LP planner, expanded RWA premium research, and any §5.2+ details. Current state: stress testing, Fibonacci, replay, LP, execution and strategy reports are **NOT STARTED** and answer "not available in BabyGecko Core yet". Existing Funding, Protection Center, RWA intelligence and Strategy Lab are unchanged.

@@ -9,6 +9,7 @@ import { Dec } from "@axior/financial-engine";
 import { api, ApiError } from "@/lib/api";
 import { shortAddr } from "@/lib/format";
 import { useApp, type StoredReceipt } from "@/store/app";
+import { useWorkspaceCtx } from "@/store/workspace";
 import { Badge, Segmented } from "@/components/ui";
 import { QaMainnet, type QaPreparedInfo } from "./QaMainnet";
 
@@ -98,6 +99,8 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
       if (rc) addReceipt({ ...rc, inputSymbol: input.symbol, outputSymbol: output.symbol, inputDecimals: input.decimals, outputDecimals: output.decimals });
     },
   });
+  // UI-only signal: while the wallet is asked to sign, the assistant hides (wallet dialogs have precedence). Does not affect execution.
+  useEffect(() => { useWorkspaceCtx.getState().setWalletDialog("tx-pending", submit.isPending); return () => useWorkspaceCtx.getState().setWalletDialog("tx-pending", false); }, [submit.isPending]);
   // Any change to the order invalidates a prepared transaction.
   useEffect(() => { prep.reset(); submit.reset(); setAuthorized(false); }, [input.mint, output.mint, atomic, slippage, target]); // eslint-disable-line react-hooks/exhaustive-deps
 
