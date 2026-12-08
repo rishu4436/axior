@@ -9,7 +9,6 @@ import { api } from "@/lib/api";
 import { Badge, EmptyState, ErrorNote, Panel } from "@/components/ui";
 import { RwaInstrumentIntel, useRwaIntel } from "@/components/RwaIntel";
 import { FindingCard } from "./FindingCard";
-import { ExplainPanel } from "./ExplainPanel";
 import { LatestInsightCard, type LatestInsightData } from "./LatestInsight";
 import type { Finding } from "./types";
 
@@ -70,7 +69,6 @@ export function AssetResearch({ asset, tabs, category }: { asset: AssetRecord; t
           <div key={f.id} className={`min-w-0 ${f.table && f.table.rows.length > 3 ? "lg:col-span-2" : ""}`}><FindingCard f={f} /></div>
         ))}
       </div>
-      {q.data && q.data.data.findings.length > 0 && <ExplainPanel assetId={asset.id} tab={tab} tabLabel={LABEL[tab]} />}
       <p className="text-[10px] text-fg-3">Research is informational and read-only. It never places, signs or blocks a trade. Generated {q.data ? new Date(q.data.data.generatedAt).toLocaleString() : "…"}.</p>
     </div>
   );

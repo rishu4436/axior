@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useApp } from "@/store/app";
 import { useHydrated } from "@/lib/hooks";
 import { Panel, Segmented } from "@/components/ui";
-import { AiProviderSettings } from "@/components/AiProviderSettings";
 
 function Row({ label, desc, children }: { label: string; desc?: string; children: React.ReactNode }) {
   return <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-0"><div><div className="text-[13px]">{label}</div>{desc && <div className="text-[11px] text-fg-3">{desc}</div>}</div>{children}</div>;
@@ -28,9 +27,8 @@ export function SettingsView() {
           <div className="flex gap-1">{["10000", "50000", "100000"].map((b) => <button key={b} onClick={() => { s.resetDemo(b); setDone(`Demo reset to ${Number(b).toLocaleString()} USDC`); }} className="num rounded-md border border-line px-2.5 py-1.5 text-[12px] hover:bg-hover">{Number(b) / 1000}k</button>)}</div>
         </Row>
       </Panel>
-      <Panel title="AI explanations (optional)"><AiProviderSettings /></Panel>
       <Panel title="Data & privacy">
-        <Row label="Where your data lives" desc="Demo account, watchlist and layout are stored in this browser only. AXIOR's API keys stay on the server and are never sent to the browser. An optional AI key you add above stays in this browser."><span className="text-[11px] text-fg-3">Local storage</span></Row>
+        <Row label="Where your data lives" desc="Demo account, watchlist and layout are stored in this browser only. AXIOR's API keys stay on the server and are never sent to the browser."><span className="text-[11px] text-fg-3">Local storage</span></Row>
       </Panel>
       {done && <p role="status" className="text-[12px] text-pos">{done}</p>}
     </div>

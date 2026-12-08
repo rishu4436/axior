@@ -10,7 +10,11 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/funding", label: "Funding", short: "Funding", icon: Percent, match: /^\/funding/ },
   { href: "/earn", label: "Earn & Borrow", short: "Earn", icon: PiggyBank, match: /^\/earn/ },
   { href: "/strategies", label: "Strategies", short: "Strategies", icon: FlaskConical, match: /^\/strategies/ },
-  { href: "/intelligence", label: "Intelligence", short: "Intel", icon: Sparkles, match: /^\/intelligence/ },
+];
+
+/** Research routes stay available (BabyGecko links to them, and the command palette lists them) but are not a primary destination. */
+export const SECONDARY_NAV: NavItem[] = [
+  { href: "/intelligence", label: "Research & protection", short: "Research", icon: Sparkles, match: /^\/intelligence/ },
 ];
 
 export const UTILITY_NAV: NavItem[] = [

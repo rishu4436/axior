@@ -1,5 +1,12 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useBabyGecko } from "@/store/babygecko";
+
+/** Share the typed order size with BabyGecko (liquidity warning only). Read-only: BabyGecko never changes the ticket. */
+function usePublishTicket(assetId: string, notionalUsd: number | null) {
+  useEffect(() => { useBabyGecko.getState().set({ ticket: notionalUsd != null && notionalUsd > 0 ? { assetId, notionalUsd } : null }); }, [assetId, notionalUsd]);
+  useEffect(() => () => useBabyGecko.getState().set({ ticket: null }), []);
+}
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { AlertTriangle, CheckCircle2, Info, Lock, RefreshCw, XCircle } from "lucide-react";
@@ -69,6 +76,7 @@ function DemoSpot({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
   const px = type === "MARKET" ? est : lim;
   const notional = px && q ? px.mul(q) : null;
   const fee = notional ? notional.mul(String(DEMO_ASSUMPTIONS.spotFeeBps)).div("10000", "CEIL") : null;
+  usePublishTicket(asset.id, notional ? notional.toNumber() : null);
   const holding = demo?.spot[asset.id];
   const avail = holding ? Dec.from(holding.quantity).sub(Dec.from(holding.reservedQty)) : Dec.ZERO;
 
@@ -201,6 +209,7 @@ function LiveSpot({ asset, price, solPrice }: { asset: AssetRecord; price: Price
   const input = side === "BUY" ? USDC : asset;
   const output = side === "BUY" ? asset : USDC;
   const amt = parseDec(debounced);
+  usePublishTicket(asset.id, amt ? (side === "BUY" ? amt.toNumber() : price.usd != null ? amt.toNumber() * price.usd : null) : null);
   const atomic = amt ? amt.toAtomic(input.decimals, "FLOOR") : 0n;
   const qs = atomic > 0n ? `inputMint=${input.mint}&outputMint=${output.mint}&amount=${atomic}&slippageBps=${slippage}` : null;
   const quote = useQuery({ queryKey: ["quote", qs], queryFn: () => api<NormalizedQuote>(`/api/v1/quotes?${qs}`), enabled: !!qs, staleTime: 25_000, retry: false });

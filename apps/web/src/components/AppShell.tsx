@@ -4,13 +4,16 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronsLeft, ChevronsRight, MoreHorizontal, X } from "lucide-react";
 import { AxiorLogo } from "./Brand";
-import { PRIMARY_NAV, UTILITY_NAV, MOBILE_PRIMARY } from "./nav";
+import { PRIMARY_NAV, SECONDARY_NAV, UTILITY_NAV, MOBILE_PRIMARY } from "./nav";
 import { TopBar } from "./TopBar";
 import { CommandPalette } from "./CommandPalette";
 import { DemoPriceEngine } from "./DemoPriceEngine";
 import { AlertEngine } from "./alerts/AlertEngine";
 import { BuildBadge } from "./BuildBadge";
 import { useApp } from "@/store/app";
+import { BabyGecko } from "./babygecko/BabyGecko";
+import { GeckoMark } from "./babygecko/GeckoMark";
+import { useBabyGecko } from "@/store/babygecko";
 
 function RailLink({ item, collapsed, active }: { item: (typeof PRIMARY_NAV)[number]; collapsed: boolean; active: boolean }) {
   const Icon = item.icon;
@@ -48,6 +51,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           {PRIMARY_NAV.map((n) => (
             <RailLink key={n.href} item={n} collapsed={isCollapsed} active={n.match.test(pathname)} />
           ))}
+          <button onClick={() => useBabyGecko.getState().set({ mode: useBabyGecko.getState().mode === "mini" ? "brief" : "mini" })} data-testid="rail-babygecko" title="BabyGecko · Available across all workspaces"
+            className="mt-2 flex items-center gap-3 rounded-md border border-line px-2.5 py-2 text-left text-[12px] text-fg-2 hover:bg-hover hover:text-fg">
+            <GeckoMark size={18} />
+            {!isCollapsed && <span className="min-w-0"><span className="block font-medium text-fg">BabyGecko</span><span className="block text-[10px] leading-tight text-fg-3">Available across all workspaces</span></span>}
+          </button>
         </div>
         <div className="flex flex-col gap-0.5 border-t border-line p-2">
           {UTILITY_NAV.map((n) => (
@@ -63,8 +71,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" className="min-h-0 flex-1 overflow-y-auto pb-16 lg:pb-0">{children}</main>
+        <main id="main" className="min-h-0 flex-1 overflow-y-auto pb-28 lg:pb-0">{children}</main>
       </div>
+      <BabyGecko />
 
       {/* Mobile: compact bottom navigation (desktop rail is hidden at this size) */}
       <nav aria-label="Primary mobile" className="fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch border-t border-line bg-surface/95 backdrop-blur lg:hidden">
@@ -91,7 +100,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button onClick={() => setMoreOpen(false)} aria-label="Close" className="rounded p-1 text-fg-3 hover:text-fg"><X size={16} /></button>
             </div>
             <div className="grid grid-cols-2 gap-1">
-              {[...PRIMARY_NAV.filter((n) => !MOBILE_PRIMARY.includes(n.href)), ...UTILITY_NAV].map((n) => (
+              {[...PRIMARY_NAV.filter((n) => !MOBILE_PRIMARY.includes(n.href)), ...SECONDARY_NAV, ...UTILITY_NAV].map((n) => (
                 <RailLink key={n.href} item={n} collapsed={false} active={n.match.test(pathname)} />
               ))}
             </div>
