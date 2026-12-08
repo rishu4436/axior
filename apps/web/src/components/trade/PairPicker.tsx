@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronDown, Copy, ExternalLink, Search, ShieldCheck, Star, X } from "lucide-react";
+import { Check, ChevronDown, Copy, Search, ShieldCheck, Star, X } from "lucide-react";
 import type { AssetRecord } from "@axior/asset-registry";
 import { ApiError, api } from "@/lib/api";
 import { TRADABLE, USDC, isRwa } from "@/lib/assets";
@@ -11,7 +11,8 @@ import { useApp } from "@/store/app";
 interface Remote { id: string; name: string; symbol: string; rank: number | null; thumb: string | null; solana: { assetId: string; mint: string } | null }
 type Filter = "all" | "crypto" | "rwa" | "pools";
 interface Pool { poolAddress: string; name: string; dex: string; baseMint: string; baseSymbol: string | null; quoteSymbol: string | null; liquidityUsd: number | null; volume24hUsd: number | null; flags: string[]; tradable: { assetId: string } | null }
-type Row = { key: string; kind: "local"; a: AssetRecord } | { key: string; kind: "remote"; r: Remote } | { key: string; kind: "pool"; p: Pool };
+interface Jup { mint: string; symbol: string; name: string; liquidityUsd: number | null; holderCount: number | null; isVerified: boolean | null; tokenProgram: string | null; registryId: string | null }
+type Row = { key: string; kind: "local"; a: AssetRecord } | { key: string; kind: "remote"; r: Remote } | { key: string; kind: "pool"; p: Pool } | { key: string; kind: "jup"; j: Jup };
 
 function Icon({ src, label }: { src: string | null | undefined; label: string }) {
   const [bad, setBad] = useState(false);
@@ -40,7 +41,7 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
   const [side, setSide] = useState<"base" | "quote">("base");
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [remote, setRemote] = useState<{ q: string; rows: Remote[]; pools: Pool[]; state: "idle" | "loading" | "ok" | "error" | "rate"; msg?: string; note?: string }>({ q: "", rows: [], pools: [], state: "idle" });
+  const [remote, setRemote] = useState<{ q: string; rows: Remote[]; pools: Pool[]; jup?: Jup[]; state: "idle" | "loading" | "ok" | "error" | "rate"; msg?: string; note?: string }>({ q: "", rows: [], pools: [], state: "idle" });
   const [active, setActive] = useState(0);
   const [copied, setCopied] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
@@ -76,8 +77,11 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
           const r = await api<Pool[]>(`/api/v1/search/pools?q=${encodeURIComponent(t)}`, { signal: ctl.signal });
           if (!ctl.signal.aborted) setRemote({ q: t, rows: [], pools: r.data, state: "ok", note: r.meta.plan === "keyless" ? r.meta.notes?.[0] : undefined });
         } else {
-          const r = await api<Remote[]>(`/api/v1/search?q=${encodeURIComponent(t)}`, { signal: ctl.signal });
-          if (!ctl.signal.aborted) setRemote({ q: t, rows: r.data, pools: [], state: "ok" });
+          // CoinGecko (global identity) and Jupiter Tokens V2 (Solana metadata) in parallel; either may fail independently.
+          const [cg, jp] = await Promise.allSettled([api<Remote[]>(`/api/v1/search?q=${encodeURIComponent(t)}`, { signal: ctl.signal }), filter === "rwa" ? Promise.resolve(null) : api<Jup[]>(`/api/v1/search/tokens?q=${encodeURIComponent(t)}`, { signal: ctl.signal })]);
+          if (ctl.signal.aborted) return;
+          if (cg.status === "rejected") throw cg.reason;
+          setRemote({ q: t, rows: cg.value.data, pools: [], jup: jp.status === "fulfilled" && jp.value ? jp.value.data : [], state: "ok" });
         }
       } catch (e) {
         if (ctl.signal.aborted) return;
@@ -96,8 +100,11 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
     const ordered = [...local].sort((a, b) => Number(favSet.has(b.coingeckoId ?? "")) - Number(favSet.has(a.coingeckoId ?? "")));
     const out: Row[] = (t ? ordered : ordered).map((a) => ({ key: `solana:${a.mint}`, kind: "local", a }));
     if (t && filter !== "rwa") for (const r of remote.rows) if (!r.solana) out.push({ key: `cg:${r.id}`, kind: "remote", r });
+    // Solana tokens from Jupiter not already listed as AXIOR markets (dedupe by mint, never by symbol).
+    const known = new Set(local.map((a) => a.mint));
+    if (t && filter !== "rwa") for (const j of (remote.jup ?? []).filter((x) => !known.has(x.mint) && !x.registryId).slice(0, 8)) out.push({ key: `jup:${j.mint}`, kind: "jup", j });
     return out;
-  }, [q, filter, favSet, remote.rows, remote.pools]);
+  }, [q, filter, favSet, remote.rows, remote.pools, remote.jup]);
   const favCount = TRADABLE.filter((a) => favSet.has(a.coingeckoId ?? "")).length;
   useEffect(() => setActive(0), [q, filter]);
 
@@ -105,10 +112,12 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
     if (!row) return;
     if (row.kind === "pool") {
       if (row.p.tradable) { close(); if (row.p.tradable.assetId !== asset.id) router.push(`/trade/${row.p.tradable.assetId}`); }
-      else window.open(`https://www.geckoterminal.com/solana/pools/${row.p.poolAddress}`, "_blank", "noopener,noreferrer");
+      else { close(); router.push(`/research/solana/${row.p.baseMint}`); }
       return;
     }
-    if (row.kind === "remote") { window.open(`https://www.coingecko.com/en/coins/${row.r.id}`, "_blank", "noopener,noreferrer"); return; }
+    // Research-only results open AXIOR's research page (no trading); external sites are linked from there.
+    if (row.kind === "remote") { close(); router.push(`/research/coin/${row.r.id}`); return; }
+    if (row.kind === "jup") { close(); router.push(`/research/solana/${row.j.mint}`); return; }
     close();
     if (row.a.id !== asset.id) router.push(`/trade/${row.a.id}`);
   };
@@ -186,7 +195,7 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
                     if (row.kind === "pool") {
                       const p = row.p;
                       return (
-                        <li key={row.key} id={id} role="option" aria-selected={i === active} aria-disabled={p.tradable ? undefined : "true"} onMouseEnter={() => setActive(i)} onClick={() => choose(row)} data-testid="pair-picker-pool" data-tradable={p.tradable ? "1" : "0"}
+                        <li key={row.key} id={id} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => choose(row)} data-testid="pair-picker-pool" data-tradable={p.tradable ? "1" : "0"}
                           className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[12px] ${i === active ? "bg-hover" : ""}`}>
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1"><span className="font-medium text-fg">{p.name}</span><span className="truncate text-fg-3">{p.dex}</span></span>
@@ -196,19 +205,32 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
                           </span>
                           {p.tradable
                             ? <span className="shrink-0 rounded bg-brand-soft px-1.5 py-px text-[10px] text-brand-fg">Open {p.baseSymbol ?? "market"}</span>
-                            : <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-raised px-1.5 py-px text-[10px] text-fg-3">Research only <ExternalLink size={9} /></span>}
+                            : <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-raised px-1.5 py-px text-[10px] text-fg-3">Research only</span>}
+                        </li>
+                      );
+                    }
+                    if (row.kind === "jup") {
+                      const j = row.j;
+                      return (
+                        <li key={row.key} id={id} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => choose(row)} data-testid="pair-picker-token"
+                          className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[12px] ${i === active ? "bg-hover" : ""}`}>
+                          <span className="w-[13px]" />
+                          <Icon src={null} label={j.symbol} />
+                          <span className="min-w-0 flex-1"><span className="flex items-center gap-1"><span className="font-medium text-fg">{j.symbol}</span><span className="truncate text-fg-3">{j.name}</span></span>
+                            <span className="block text-[10px] text-fg-3">Solana mint <span className="num">{shortAddr(j.mint)}</span> · Liq {j.liquidityUsd != null ? fmtUsd(j.liquidityUsd, { compact: true }) : "—"}{j.tokenProgram?.startsWith("Tokenz") ? " · Token-2022" : ""} · Jupiter metadata</span></span>
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-raised px-1.5 py-px text-[10px] text-fg-3">Research only</span>
                         </li>
                       );
                     }
                     const r = row.r;
                     return (
-                      <li key={row.key} id={id} role="option" aria-selected={i === active} aria-disabled="true" onMouseEnter={() => setActive(i)} onClick={() => choose(row)} data-testid="pair-picker-research"
+                      <li key={row.key} id={id} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => choose(row)} data-testid="pair-picker-research"
                         className={`flex cursor-pointer items-center gap-2 px-3 py-1.5 text-[12px] ${i === active ? "bg-hover" : ""}`}>
                         <span className="w-[13px]" />
                         <Icon src={r.thumb} label={r.symbol} />
                         <span className="min-w-0 flex-1"><span className="flex items-center gap-1"><span className="font-medium text-fg">{r.symbol}</span><span className="truncate text-fg-3">{r.name}</span></span>
                           <span className="block text-[10px] text-fg-3">CoinGecko ID {r.id}{r.rank ? ` · rank #${r.rank}` : ""}</span></span>
-                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-raised px-1.5 py-px text-[10px] text-fg-3">Research only <ExternalLink size={9} /></span>
+                        <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-raised px-1.5 py-px text-[10px] text-fg-3">Research only</span>
                       </li>
                     );
                   })}
@@ -216,7 +238,7 @@ export function PairPicker({ asset, image }: { asset: AssetRecord; image?: strin
                   {rows.length === 0 && remote.state !== "loading" && !(filter === "pools" && q.trim().length < 2) && <li className="px-3 py-3 text-[12px] text-fg-3" data-testid="pair-picker-empty">No market matches “{q}”.</li>}
                 </ul>
                 <p className="border-t border-line px-3 py-1.5 text-[10px] text-fg-3" role="status" aria-live="polite" data-testid="pair-picker-status">
-                  {remote.state === "loading" ? "Searching CoinGecko…" : remote.state === "rate" ? "CoinGecko search is rate-limited; showing AXIOR markets only." : remote.state === "error" ? `CoinGecko search unavailable (${remote.msg}); showing AXIOR markets only.` : remote.state === "ok" && filter === "pools" ? (remote.note ?? `CoinGecko onchain: ${remote.pools.length} pool(s). Pools open the terminal only when the base token is a verified AXIOR market; AXIOR still routes via Jupiter, not this pool.`) : remote.state === "ok" ? `CoinGecko search: ${remote.rows.filter((r) => !r.solana).length} research-only result(s). Only verified AXIOR markets are tradable.` : "↑↓ to move · Enter to open · Esc to close"}
+                  {remote.state === "loading" ? "Searching CoinGecko…" : remote.state === "rate" ? "CoinGecko search is rate-limited; showing AXIOR markets only." : remote.state === "error" ? `CoinGecko search unavailable (${remote.msg}); showing AXIOR markets only.` : remote.state === "ok" && filter === "pools" ? (remote.note ?? `CoinGecko onchain: ${remote.pools.length} pool(s). Pools open the terminal only when the base token is a verified AXIOR market; AXIOR still routes via Jupiter, not this pool.`) : remote.state === "ok" ? `CoinGecko search: ${remote.rows.filter((r) => !r.solana).length} research-only result(s)${remote.jup?.length ? ` · Jupiter: ${rows.filter((x) => x.kind === "jup").length} Solana token(s)` : ""}. Only verified AXIOR markets are tradable.` : "↑↓ to move · Enter to open · Esc to close"}
                 </p>
               </>
             )}
