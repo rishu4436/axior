@@ -105,9 +105,9 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | 6.1 favorites/registry/recent + CoinGecko `/search` | DONE | Pair picker. |
 | 6.1 `/onchain/search/pools` with relationships | DONE | Picker "Pools" filter (PR #41). |
-| 6.1 Jupiter Tokens V2, onchain token info, Token-2022 from RPC for discovered mints | NOT STARTED | |
-| 6.1 Dynamic research route for any resolved asset | NOT STARTED | Research-only results link out to CoinGecko/GeckoTerminal. |
-| 6.2 Capability matrix (DISCOVERED … LIVE_ELIGIBLE) | PARTIAL | Labels Tradable / RWA · tradable / Research only; live eligibility still the existing reviewed registry (unchanged, by design). |
+| 6.1 Jupiter Tokens V2, onchain token info, Token-2022 from RPC for discovered mints | DONE | #55: `/api/v1/search/tokens` (Jupiter Tokens V2 search, keyless, 5-min cache; metadata/routing only, not a safety verdict). Picker lists Jupiter-only Solana tokens as "Research only" (deduped by mint against the registry). The token research page reads the mint account over Solana RPC (owner program, decimals, mint/freeze authority, Token-2022 extensions), CoinGecko onchain token info and closed daily pool candles, and flags Jupiter-vs-chain mismatches. |
+| 6.1 Dynamic research route for any resolved asset | DONE | #55: `/research/coin/{coingeckoId}` (global: markets, 30-day 4h OHLC, Solana mint per CoinGecko) and `/research/solana/{mint}`. Research-only picker rows (CoinGecko, Jupiter, non-tradable pools) open these pages instead of external sites; registry markets show "Open AXIOR market". Invalid ids render not-found. Keyless CoinGecko throttling shows an explicit "data unavailable" state, never numbers. |
+| 6.2 Capability matrix (DISCOVERED … LIVE_ELIGIBLE) | DONE | #55: `capabilityMatrix` on every research page: DISCOVERED, RESEARCH_AVAILABLE, QUOTE_AVAILABLE (NOT_CHECKED: no quote is requested from a research page), DEMO_AVAILABLE, LIVE_ELIGIBLE (only from a VERIFIED registry entry, unchanged policy), RESTRICTED (named risks such as active freeze authority). |
 | 6.3 Markets categories / sorting / 10 new-asset test | PARTIAL | Existing Markets tabs; no new categories; 10-asset coverage test not done. |
 
 ### §7 Technical engine and chart controls (P0)
@@ -191,7 +191,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 | Item | Status | Evidence / gap |
 |---|---|---|
 | In-app alerts while open (existing alert engine) | DONE (existing) | Protection Center; BabyGecko shows asset alerts in the bubble. |
-| Approaching-level / breakout triggers from BabyGecko zones | NOT STARTED | |
+| Approaching-level / breakout triggers from BabyGecko zones | DONE | #55: "alert me when SOL nears daily resistance" (or the "Alert me near these levels" button) adds a level watch. The existing alert engine evaluates it every 30 s while the app is open: approaching (within a configurable %, default 1%) / testing / beyond-but-unconfirmed from the live mark; "confirmed breakout" only from the levels engine's BROKEN state (2 closed candles beyond the edge + 0.15×ATR) after the watch started. Zones refresh every 15 min (intraday) / 60 min (daily); stale prices or zones evaluate nothing. Listed, removable and threshold-configurable under Intelligence → Protection; per-alert mute. No push, background workers or webhooks. |
 
 ### §17 Provider map and API efficiency (P0)
 
