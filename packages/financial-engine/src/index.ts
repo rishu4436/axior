@@ -10,3 +10,4 @@ export * as indicators from "./indicators";
 export type { Candle } from "./indicators";
 export * from "./costv2";
 export * from "./zones";
+export * from "./lp";
