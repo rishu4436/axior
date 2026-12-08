@@ -18,6 +18,16 @@ export const ASSETS = verifiedAssets();
 export const API_TAB: Record<BgUiTab, BgTab> = { brief: "brief", chat: "brief", levels: "levels", news: "news", onchain: "onchain", risk: "onchain", events: "events" };
 export const fetchTab = (id: string, tab: BgTab) => api<BgData>(`/api/v1/intelligence/babygecko/${id}?tab=${tab}`);
 export const tabQuery = (id: string, tab: BgTab, enabled = true) => ({ queryKey: ["babygecko", id, tab], queryFn: () => fetchTab(id, tab), staleTime: 120_000, enabled, retry: 1 });
+/** Intraday support/resistance (1h/2h/3h/4h) from the read-only levels route. */
+export const intradayLevelsQuery = (id: string, tf: string) => ({ queryKey: ["babygecko", id, "levels", tf], queryFn: () => api<{ finding: Finding; statements: BgStatement[] }>(`/api/v1/intelligence/babygecko/${id}/levels?tf=${encodeURIComponent(tf)}`), staleTime: 120_000, retry: 1 });
+/** Levels finding + statements for a timeframe: "1D" from the Levels tab, intraday from the levels route. */
+export async function levelsFor(qc: QueryClient, id: string, tf: string): Promise<{ finding: Finding | undefined; statements: BgStatement[] }> {
+  if (tf === "1D") {
+    const d = (await qc.fetchQuery(tabQuery(id, "levels"))).data;
+    return { finding: d.findings.find((x) => x.kind === "technicals.levels"), statements: d.statements.filter((x) => x.kind === "technicals.levels") };
+  }
+  return (await qc.fetchQuery(intradayLevelsQuery(id, tf))).data;
+}
 export const rwaQuery = { queryKey: ["rwa-intel"], queryFn: () => api<{ assets: RwaIntelAsset[]; fetchedAt: number; feedsGeneratedAt: string }>("/api/v1/rwa/intelligence"), staleTime: 120_000 };
 
 const IST = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });

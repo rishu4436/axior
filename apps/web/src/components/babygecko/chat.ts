@@ -5,7 +5,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, LEVELS_TIMEFRAME, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
@@ -13,11 +13,13 @@ import { pxText } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
 import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
-import { ASSETS, fibFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
+import { ASSETS, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
   version: number; page: PageKind; marketId: string | null; chartTf: string;
   mode: "demo" | "live"; demo: DemoAccount | null; walletAddr: string | null; previousAsset?: AssetRef;
+  /** Intent kinds BabyGecko answered last turn, so a bare "and on 4h?" repeats that request on the new timeframe. */
+  previousKinds?: string[];
   /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
   signal?: AbortSignal;
 }
@@ -76,22 +78,45 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
     case "DRAW_LEVELS": {
       if (!a) break;
       if (!id) { notInUniverse(a); p.notes.push("Support/resistance zones are computed only for verified AXIOR assets."); break; }
-      const d = await tab(qc, id, "levels");
-      const f = d.findings.find((x) => x.kind === "technicals.levels");
-      if (!f || !USABLE.has(f.availability) || !f.value) { p.notes.push(`Levels for ${a.symbol} are unavailable (${f?.availability ?? "no data"}): ${f?.caveats[0] ?? "the levels engine returned nothing"}. No zones were drawn.`); break; }
-      const v = f.value as LevelsV;
-      const other = i.timeframes.filter((t) => t !== LEVELS_TIMEFRAME);
-      p.lines.push(...d.statements.filter((s) => s.kind === "technicals.levels").slice(0, 3).map(line));
-      p.method = f.method;
-      const draw: WorkspaceAction = { type: "DRAW_ZONES", marketId: id, timeframe: LEVELS_TIMEFRAME, evidenceId: f.id, contextVersion: c.version };
-      if (other.length) {
-        p.notes.push(`The levels engine works on daily candles. ${other.join(", ")} levels are not computed, and BabyGecko will not substitute another timeframe silently.`);
-        if (here) p.buttons.push({ label: "Draw daily zones instead", action: draw, testId: "bg-draw-zones" });
-      } else if (here) {
-        p.auto.push(draw);
-        p.notes.push(`Drew ${v.supports.length} support and ${v.resistances.length} resistance zone${v.resistances.length === 1 ? "" : "s"} (daily) on the chart.`);
-        p.buttons.push({ label: "Hide zones", action: { type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }, testId: "bg-hide-zones" });
-      } else p.buttons.push(openBtn(a, c.version, `Open ${a.symbol} to draw zones`));
+      // No timeframe asked: the active chart's interval when the engine supports it, otherwise daily, stated (never silent).
+      const chartOk = here && LEVEL_TIMEFRAMES.includes(c.chartTf);
+      const reqs = levelRequests(i.clause).map((q) => {
+        if (q.timeframe) return { ...q, timeframe: q.timeframe };
+        if (here && !chartOk) p.notes.push(`The chart shows ${c.chartTf} candles, which the levels engine does not use, so these are daily zones.`);
+        return { ...q, timeframe: chartOk ? c.chartTf : LEVELS_TIMEFRAME };
+      });
+      if (here && reqs.length === 1 && reqs[0]!.timeframe !== c.chartTf && CHART_INTERVALS[reqs[0]!.timeframe]) p.auto.push({ type: "SET_TIMEFRAME", timeframe: reqs[0]!.timeframe, marketId: id, contextVersion: c.version });
+      const methods: string[] = [];
+      let drew = false;
+      for (const q of reqs.slice(0, 4)) {
+        const tf = q.timeframe, label = tf === "1D" ? "daily" : tf;
+        const sideTxt = q.sides.length === 2 ? "support and resistance" : q.sides[0]!;
+        const dailyBtn: ChatButton = { label: "Draw daily zones instead", action: { type: "DRAW_ZONES", marketId: id, timeframe: LEVELS_TIMEFRAME, evidenceId: `technicals.levels:${id}`, contextVersion: c.version, ...(q.sides.length === 1 ? { sides: q.sides } : {}) }, testId: "bg-draw-zones" };
+        if (!LEVEL_TIMEFRAMES.includes(tf)) {
+          p.notes.push(`${tf} ${sideTxt} is not computed: the levels engine supports ${LEVEL_TIMEFRAMES.join(", ")}. Nothing was drawn for ${tf}, and no other timeframe is substituted.`);
+          if (here) p.buttons.push(dailyBtn);
+          continue;
+        }
+        const { finding: f, statements } = await levelsFor(qc, id, tf);
+        if (!f || !USABLE.has(f.availability) || !f.value) {
+          p.notes.push(`${tf === "1D" ? "Daily" : tf} levels for ${a.symbol} are unavailable (${f?.availability ?? "no data"}): ${f?.caveats[0] ?? "the levels engine returned nothing"} Nothing was drawn for ${tf}.`);
+          if (here && tf !== "1D") p.buttons.push(dailyBtn);
+          continue;
+        }
+        const v = f.value as LevelsV;
+        const want = (t: string) => q.sides.length === 2 || (q.sides[0] === "support" ? /support/i.test(t) && !/resistance/i.test(t) : /resistance/i.test(t));
+        p.lines.push(...statements.filter((st) => want(st.text)).slice(0, 3).map((st) => ({ ...line(st), text: `${tf === "1D" ? "Daily" : tf}: ${st.text}` })));
+        methods.push(f.method);
+        const draw: WorkspaceAction = { type: "DRAW_ZONES", marketId: id, timeframe: tf, evidenceId: f.id, contextVersion: c.version, ...(q.sides.length === 1 ? { sides: q.sides } : {}) };
+        if (here) {
+          p.auto.push(draw); drew = true;
+          const ns = q.sides.includes("support") ? Math.min(3, v.supports.length) : 0, nr = q.sides.includes("resistance") ? Math.min(3, v.resistances.length) : 0;
+          p.notes.push(`Drew ${[q.sides.includes("support") ? `${ns} support` : "", q.sides.includes("resistance") ? `${nr} resistance` : ""].filter(Boolean).join(" and ")} zone${ns + nr === 1 ? "" : "s"} (${label}) on the chart.`);
+          if (tf !== "1D" && c.chartTf !== tf && !(reqs.length === 1 && CHART_INTERVALS[tf])) p.notes.push(`Zones are price bands computed on ${tf} candles; the chart is showing ${c.chartTf} candles${CHART_INTERVALS[tf] ? "" : ` (the chart has no ${tf} candle view)`}.`);
+        } else p.buttons.push(openBtn(a, c.version, `Open ${a.symbol} to draw zones`));
+      }
+      if (methods.length) p.method = [...new Set(methods)].join(" ");
+      if (drew) p.buttons.push({ label: "Hide zones", action: { type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }, testId: "bg-hide-zones" });
       break;
     }
     case "SHOW_INDICATOR": {
@@ -314,9 +339,19 @@ async function globalSnapshot(a: AssetRef, p: Part, c: ChatCtx) {
 export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise<ChatResult> {
   const active = c.marketId ? ASSETS.find((x) => x.id === c.marketId) : undefined;
   const activeRef: AssetRef | undefined = active ? { chain: "solana", kind: active.categories.includes("TOKENIZED_SECURITY") ? "rwa" : "spl", canonicalId: `solana:${active.mint}`, symbol: active.symbol, name: active.name, mint: active.mint, ...(active.coingeckoId ? { coinId: active.coingeckoId } : {}) } : undefined;
-  const r = resolveIntent(text, { activeAsset: activeRef, previousAsset: c.previousAsset, chartTimeframe: c.chartTf });
+  let r = resolveIntent(text, { activeAsset: activeRef, previousAsset: c.previousAsset, chartTimeframe: c.chartTf });
+  // Bare timeframe follow-up ("and on 4h?"): repeat the previous chart request on that timeframe, and say so.
+  const fu = !r.intents.length && !r.clarify ? followUpTimeframes(text) : null;
+  const FOLLOW: Record<string, string> = { DRAW_LEVELS: "support and resistance", DRAW_FIBONACCI: "draw fibonacci" };
+  const prevKind = c.previousKinds?.find((k) => FOLLOW[k]);
+  let followNote: string | null = null;
+  if (fu && prevKind) {
+    const as = `${FOLLOW[prevKind]} on ${fu.join(" and ")}`;
+    r = resolveIntent(as, { activeAsset: activeRef, previousAsset: c.previousAsset, chartTimeframe: c.chartTf });
+    followNote = `Follow-up: read as "${as}".`;
+  }
   const topicAsset = r.intents.find((i) => i.assets[0])?.assets[0] ?? activeRef;
-  const msg: ChatMsg = { id: uid(), role: "assistant", text: "", at: Date.now(), topic: topicAsset?.symbol ?? "General", contextVersion: c.version, status: r.status, lines: [], notes: [...r.notes], buttons: [], caveats: [] };
+  const msg: ChatMsg = { id: uid(), role: "assistant", text: "", at: Date.now(), topic: topicAsset?.symbol ?? "General", contextVersion: c.version, status: r.status, lines: [], notes: [...(followNote ? [followNote] : []), ...r.notes], buttons: [], caveats: [], kinds: r.intents.map((i) => i.kind) };
   const auto: WorkspaceAction[] = [];
   if (r.reasons.includes("INPUT_TOO_LONG")) { msg.text = "That message is longer than 32 KiB. Please shorten it."; return { msg, autoApply: [] }; }
   if (r.reasons.includes("EXECUTION_NOT_SUPPORTED") && activeRef) msg.buttons!.push(openBtn(activeRef, c.version, "Open the order form"));
