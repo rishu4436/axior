@@ -19,7 +19,7 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 2.1 | Bubble: one page-aware observation, expand, dismiss, accessible | DONE | `babygecko-bubble` (role=status, polite), dismiss, 2-line clamp. |
 | 2.2 | Searchable combobox / mobile full sheet | DONE | Desktop fixed popover, mobile full-screen sheet (tests). |
 | 2.2 | Search by name, ticker, mint, CoinGecko ID | DONE | Local registry + debounced (350 ms), abortable CoinGecko `/search`. |
-| 2.2 | Search by pool | NOT STARTED | — |
+| 2.2 | Search by pool | DONE | Picker “Pools” filter → /api/v1/search/pools (CoinGecko onchain, paid key; keyless says so). Shows DEX, liquidity, 24h volume, heuristic flags, copyable pool address. Opens the terminal only when the base token is a verified AXIOR market (AXIOR still routes via Jupiter, not the chosen pool); otherwise research-only link to GeckoTerminal. |
 | 2.2 | Switch base/quote independently | PARTIAL | Quote side shows USDC only (the only quote AXIOR routes); no fabricated pairs. |
 | 2.2 | Favorites first, empty state, star without closing | PARTIAL | Done; persisted per browser (existing watchlist), not per wallet. |
 | 2.2 | Results: icon fallback, chain, truncated mint + copy, verified badge, capability label | DONE | Labels: Tradable / RWA · tradable / Research only. |
