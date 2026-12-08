@@ -21,6 +21,7 @@ export type Indicator = "RSI" | "MACD" | "EMA" | "SMA" | "ATR" | "BOLLINGER" | "
 export type WorkspaceAction =
   | { type: "SET_TIMEFRAME"; timeframe: string; marketId: string; contextVersion: number }
   | { type: "DRAW_ZONES"; marketId: string; timeframe: string; evidenceId: string; contextVersion: number }
+  | { type: "DRAW_FIBONACCI"; marketId: string; timeframe: string; contextVersion: number }
   | { type: "TOGGLE_INDICATOR"; indicator: Indicator; on: boolean; contextVersion: number }
   | { type: "CLEAR_ASSISTANT_OVERLAYS"; contextVersion: number }
   | { type: "OPEN_ASSET"; asset: AssetRef; contextVersion: number }

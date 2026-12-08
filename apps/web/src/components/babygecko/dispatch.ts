@@ -11,7 +11,7 @@ import { BG_SECTIONS, byCanonical, CHART_INTERVALS, NAV_SECTIONS, validateAction
 import { useApp } from "@/store/app";
 import { useBabyGecko, type BgUiTab } from "@/store/babygecko";
 import { useWorkspaceCtx, type AssistantZone } from "@/store/workspace";
-import { tabQuery, type LevelsV } from "./data";
+import { fibFor, tabQuery, type LevelsV } from "./data";
 
 const IND_KEY = { RSI: "rsi", MACD: "macd", EMA: "ema50", SMA: "sma20", BOLLINGER: "bb" } as const;
 
@@ -41,7 +41,18 @@ export function useDispatch() {
           ...v.resistances.slice(0, 3).map((z, i) => ({ kind: "resistance" as const, low: z.low, high: z.high, label: `BG R${i + 1}` })),
         ];
         const src = f.sources[0];
-        useWorkspaceCtx.getState().setOverlay({ marketId: act.marketId, timeframe: act.timeframe, evidenceId: act.evidenceId, zones, sourceAt: src?.sourceTimestamp ?? src?.fetchedAt ?? f.computedAt, drawnAt: Date.now() });
+        const prevFib = useWorkspaceCtx.getState().overlays[act.marketId]?.fib;
+        useWorkspaceCtx.getState().setOverlay({ marketId: act.marketId, timeframe: act.timeframe, evidenceId: act.evidenceId, zones, sourceAt: src?.sourceTimestamp ?? src?.fetchedAt ?? f.computedAt, drawnAt: Date.now(), ...(prevFib ? { fib: prevFib } : {}) });
+        break;
+      }
+      case "DRAW_FIBONACCI": {
+        const r = await fibFor(qc, act.marketId, act.timeframe);
+        if (useWorkspaceCtx.getState().version !== act.contextVersion) return { ok: false, reason: "STALE_CONTEXT", detail: "navigated while loading candles" };
+        if ("error" in r) return { ok: false, reason: "UNAVAILABLE", detail: r.error };
+        if (!r.fib.ok) return { ok: false, reason: "UNAVAILABLE", detail: r.fib.detail };
+        const prev = useWorkspaceCtx.getState().overlays[act.marketId];
+        useWorkspaceCtx.getState().setOverlay({ ...(prev ?? { marketId: act.marketId, timeframe: act.timeframe, evidenceId: "fib", zones: [], sourceAt: null }), drawnAt: Date.now(),
+          fib: { timeframe: act.timeframe, direction: r.fib.direction, high: r.fib.high, low: r.fib.low, levels: r.fib.levels, sourceAt: new Date(r.fetchedAt).toISOString() } });
         break;
       }
       case "CLEAR_ASSISTANT_OVERLAYS": { const m = useWorkspaceCtx.getState().marketId; if (m) useWorkspaceCtx.getState().clearOverlay(m); break; }

@@ -1,4 +1,6 @@
+import type { QueryClient } from "@tanstack/react-query";
 import { verifiedAssets } from "@axior/asset-registry";
+import { CHART_INTERVALS, fibRetracement, type FibResult } from "@axior/babygecko";
 import type { BgAlert, BgAlertStatus, BgEvent, BgProfile, BgSection, BgTab, NewsLike } from "@axior/intelligence/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
@@ -47,4 +49,18 @@ export function rwaStatements(d: { assets: RwaIntelAsset[]; fetchedAt: number } 
   const pm = x.onChain?.pendingMultiplier;
   const events: BgEvent[] = pm ? [{ id: `multiplier:${pm.effectiveAt}`, title: `${x.symbol} share multiplier changes to ${pm.value}`, at: new Date(pm.effectiveAt).toISOString(), verified: true, detail: "Scheduled on-chain in the Token-2022 scaled-UI-amount extension (a corporate action such as a dividend or split).", source: { provider: "solana-rpc", endpoint: `mint ${x.mint.slice(0, 6)}…`, url: `https://solscan.io/token/${x.mint}` } }] : [];
   return { statements: out, events, sessionOpen: so };
+}
+
+/** Same query key and payload as the terminal chart, so BabyGecko computes on exactly the candles the user sees. */
+export interface ChartCandles { coinId: string; days: number; granularity: string; candles: { time: number; open: number; high: number; low: number; close: number }[] }
+export const chartQuery = (coinId: string, days: number) => ({ queryKey: ["chart", coinId, days], queryFn: () => api<ChartCandles>(`/api/v1/charts/${coinId}?days=${days}`), staleTime: 60_000 });
+
+/** Fibonacci on the chart's own CoinGecko candles for a timeframe in CHART_INTERVALS. */
+export async function fibFor(qc: QueryClient, assetId: string, timeframe: string): Promise<{ fib: FibResult; fetchedAt: number; granularity: string } | { error: string }> {
+  const a = ASSETS.find((x) => x.id === assetId);
+  const m = CHART_INTERVALS[timeframe];
+  if (!a?.coingeckoId) return { error: "no CoinGecko chart for this asset" };
+  if (!m) return { error: `${timeframe} candles are not available on the chart` };
+  const r = await qc.fetchQuery(chartQuery(a.coingeckoId, m.days));
+  return { fib: fibRetracement(r.data.candles), fetchedAt: r.meta.fetchedAt, granularity: r.data.granularity };
 }
