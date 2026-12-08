@@ -41,7 +41,7 @@ test("trade terminal: demo spot market buy creates fill + ledger entries", async
   await expect(page.getByRole("img", { name: "Price chart" }).locator("canvas").first()).toBeVisible();
   // Wait for a reference price before trading.
   await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible();
-  await page.getByPlaceholder("0.0").fill("2");
+  await page.getByPlaceholder("0.0", { exact: true }).fill("2");
   await page.getByRole("button", { name: /^Buy SOL · Demo$/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Demo buy filled" })).toBeVisible();
   await page.getByRole("tab", { name: /Fills/ }).click();
@@ -58,7 +58,7 @@ test("trade terminal: demo limit order rests as open order", async ({ page }) =>
   await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible();
   await page.getByRole("radio", { name: "Limit" }).click();
   await page.getByLabel("Limit price (USDC)").fill("1");
-  await page.getByPlaceholder("0.0").fill("1");
+  await page.getByPlaceholder("0.0", { exact: true }).fill("1");
   await page.getByRole("button", { name: /Place limit SOL/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Demo limit buy placed" })).toBeVisible();
   await page.getByRole("tab", { name: /Open orders/ }).click();
@@ -83,7 +83,7 @@ test("trade terminal: live mode fetches a real Jupiter quote with true-cost brea
   await page.goto("/trade/sol");
   await page.getByRole("radiogroup", { name: "Trading mode" }).getByRole("radio", { name: "Live" }).click();
   await expect(page.getByText("Jupiter Swap V2 quote")).toBeVisible();
-  await page.getByPlaceholder("0.0").fill("25");
+  await page.getByPlaceholder("0.0", { exact: true }).fill("25");
   await expect(page.getByText("Minimum received")).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText("True cost")).toBeVisible();
   // Without a wallet, the execution panel offers no signing at all (prepare/simulate needs a connected wallet).
