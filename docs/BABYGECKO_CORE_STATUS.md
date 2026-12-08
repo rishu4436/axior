@@ -116,7 +116,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | 7.1 Real closed candles, validation | DONE | `validClosedCandles`: positive OHLC, high/low consistency, grid snap ≤ 1 min, unique ordered, open candle excluded (unit). (#47) |
 | 7.1 1m…1W timeframes incl. 2H/3H aggregation | PARTIAL | Levels: 1h/2h/3h/4h/1D. Chart: 1H (hourly OHLC, paid) + 30m/4h/4d (#54). 1m/5m/15m/6h/12h/1W not built; stated when asked. |
-| 7.2 `detectZones` per spec (ATR14, pivots L/R=3, clustering, scoring, states) | DONE | #55: pure `detectZones` in financial-engine: Wilder ATR14, pivots visible only after R closes, complete-link clusters ≤ 0.5×ATR (padding 0.15, cap 1.5×ATR), independent touches (gap + departure), reaction in ATR, PROVISIONAL/CONFIRMED/BROKEN/INVALIDATED + role reversal, renormalized score components, Decimal-safe bounds. Unit tests incl. perturbed-future no-look-ahead. Used by the levels engine at ≥ 50 bars; chat states state/touches/strength. No synthetic volume-at-price zones. |
+| 7.2 `detectZones` per spec (ATR14, pivots L/R=3, clustering, scoring, states) | DONE | #54: pure `detectZones` in financial-engine: Wilder ATR14, pivots visible only after R closes, complete-link clusters ≤ 0.5×ATR (padding 0.15, cap 1.5×ATR), independent touches (gap + departure), reaction in ATR, PROVISIONAL/CONFIRMED/BROKEN/INVALIDATED + role reversal, renormalized score components, Decimal-safe bounds. Unit tests incl. perturbed-future no-look-ahead. Used by the levels engine at ≥ 50 bars; chat states state/touches/strength. No synthetic volume-at-price zones. |
 | 7.2 Bands on real price scale, clear only assistant overlays | DONE | Price lines on the series' scale; autoscale includes zones; Clear. |
 | 7.3 RSI/EMA/SMA/Bollinger on chart | DONE | Existing chart indicators, enabled via chat. |
 | 7.3 MACD, ATR, VWAP, structure, volatility | PARTIAL | MACD 12,26,9 pane DONE (#46); ATR is used in levels but not drawn; VWAP/structure/volatility not built (reported unavailable). |
@@ -128,9 +128,9 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | Asset news + CoinGecko Insights with attribution, no fake URLs | DONE | Existing intelligence + BabyGecko News tab. |
 | "Key points" article bubble | N/A | AXIOR has no article pages. |
-| Dedup/cluster syndicated headlines | DONE | #56: canonical URL, normalized headline (syndication prefixes stripped), ≥ 80% stemmed word overlap within 48h; one row per story with "also <outlets>", counted once (News tab + feed). Different headlines about the same event are not merged. |
+| Dedup/cluster syndicated headlines | DONE | #54: canonical URL, normalized headline (syndication prefixes stripped), ≥ 80% stemmed word overlap within 48h; one row per story with "also <outlets>", counted once (News tab + feed). Different headlines about the same event are not merged. |
 | Explain move (move first, association only) | DONE | Chat EXPLAIN_MOVE. |
-| Personal feed (holdings/watchlist first) | DONE | #56: "my feed": holdings → watchlist → explicit chat research, stablecoins excluded; stablecoin-only holders get peg facts and no suggestions; per-asset interleave; last 7 days only; mute/unmute sources, clear research history (local). No push/background. |
+| Personal feed (holdings/watchlist first) | DONE | #54: "my feed": holdings → watchlist → explicit chat research, stablecoins excluded; stablecoin-only holders get peg facts and no suggestions; per-asset interleave; last 7 days only; mute/unmute sources, clear research history (local). No push/background. |
 | Events with provenance / NOT_COLLECTED | PARTIAL | Events tab: market-hours/session + CoinGecko-available items; NOT_COLLECTED shown where no feed. |
 
 ### §9 Market Scout, token health, on-chain (P0)
