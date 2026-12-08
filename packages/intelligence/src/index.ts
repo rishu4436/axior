@@ -6,3 +6,5 @@ export * from "./capabilities";
 export * from "./analytics";
 export * from "./tabs";
 export * from "./ai";
+export * from "./babygecko";
+export * from "./babygecko-narrate";

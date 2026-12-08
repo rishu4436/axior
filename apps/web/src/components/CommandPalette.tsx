@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useApp } from "@/store/app";
-import { PRIMARY_NAV, UTILITY_NAV } from "./nav";
+import { PRIMARY_NAV, SECONDARY_NAV, UTILITY_NAV } from "./nav";
 import { TRADABLE, isRwa } from "@/lib/assets";
 import { api } from "@/lib/api";
 
@@ -77,7 +77,7 @@ export function CommandPalette() {
             </Command.Group>
           )}
           <Command.Group heading="Navigate" className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:text-fg-3">
-            {[...PRIMARY_NAV, ...UTILITY_NAV].map((n) => (
+            {[...PRIMARY_NAV, ...SECONDARY_NAV, ...UTILITY_NAV].map((n) => (
               <Command.Item key={n.href} value={`go ${n.label}`} onSelect={() => go(n.href)} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 aria-selected:bg-hover">
                 <n.icon size={15} className="text-fg-3" /> {n.label}
               </Command.Item>
