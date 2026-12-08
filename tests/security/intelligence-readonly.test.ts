@@ -8,7 +8,7 @@ import { dirname, join, resolve } from "node:path";
  * building, signing, sending or simulation code. This walks the real static import graph.
  */
 const ROOT = resolve(__dirname, "../..");
-const ENTRY_DIRS = ["packages/intelligence/src", "apps/web/src/server/intel", "apps/web/src/app/api/v1/intelligence", "apps/web/src/components/intel", "apps/web/src/app/intelligence", "apps/web/src/app/api/cron"];
+const ENTRY_DIRS = ["packages/intelligence/src", "packages/babygecko/src", "apps/web/src/components/babygecko", "apps/web/src/server/intel", "apps/web/src/app/api/v1/intelligence", "apps/web/src/components/intel", "apps/web/src/app/intelligence", "apps/web/src/app/api/cron"];
 const FORBIDDEN_FILES = [
   "packages/solana/src/index.ts", "packages/solana/src/lifecycle.ts", "packages/solana/src/assemble.ts", "packages/solana/src/fork.ts", "packages/solana/src/jupiter.ts", "packages/solana/src/rpc.ts",
   "packages/lending/src/index.ts", "packages/lending/src/jupiter-lend.ts",

@@ -104,22 +104,22 @@ export function BabyGecko() {
   const alerts = useAlertsFor(assetId, brief.data?.data);
   if (!hydrated) return null;
   const mode = st.mode;
-  const setMode = (m: BgMode) => st.set({ mode: m });
+  const setView = (m: BgMode) => st.set({ mode: m });
 
   if (desktop) {
-    if (mode === "mini") return <MiniDock assetId={assetId} data={brief.data?.data} alerts={alerts.length} onOpen={() => setMode("brief")} />;
+    if (mode === "mini") return <MiniDock assetId={assetId} data={brief.data?.data} alerts={alerts.length} onOpen={() => setView("brief")} />;
     return (
       <aside aria-label="BabyGecko" data-testid="babygecko" data-mode={mode}
         className={`flex min-h-0 shrink-0 flex-col border-l border-line bg-surface ${mode === "deep" ? "w-[480px]" : "w-[340px]"} ${(wide && mode === "brief") || (xl && mode === "deep") ? "relative" : "fixed bottom-0 right-0 top-12 z-40 shadow-2xl"}`}
         data-docked={(wide && mode === "brief") || (xl && mode === "deep") ? "true" : "false"}>
-        <Panel assetId={assetId} routed={!!routed} mode={mode} setMode={setMode} alerts={alerts} />
+        <Panel assetId={assetId} routed={!!routed} mode={mode} setView={setView} alerts={alerts} />
       </aside>
     );
   }
   // Mobile: compact bottom sheet above the bottom navigation.
   if (mode === "mini") {
     return (
-      <button onClick={() => setMode("brief")} data-testid="babygecko-mini" aria-label="Open BabyGecko"
+      <button onClick={() => setView("brief")} data-testid="babygecko-mini" aria-label="Open BabyGecko"
         className="fixed inset-x-2 bottom-[60px] z-30 flex h-10 items-center gap-2 overflow-hidden whitespace-nowrap rounded-lg border border-line bg-surface/95 px-3 text-left text-[12px] shadow-lg backdrop-blur lg:hidden">
         <GeckoMark size={20} /><span className="sr-only">BabyGecko</span><Capsule assetId={assetId} data={brief.data?.data} />
         {alerts.length > 0 && <span className="rounded-full bg-brand px-1.5 text-[10px] font-semibold text-white">{alerts.length}</span>}
@@ -128,11 +128,11 @@ export function BabyGecko() {
     );
   }
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 lg:hidden" onClick={() => setMode("mini")}>
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/40 lg:hidden" onClick={() => setView("mini")}>
       <div role="dialog" aria-label="BabyGecko" data-testid="babygecko" data-mode={mode} onClick={(e) => e.stopPropagation()}
         className={`flex flex-col rounded-t-xl border-t border-line bg-surface ${mode === "deep" ? "h-[92dvh]" : "h-[62dvh]"}`}>
         <div className="mx-auto mt-1.5 h-1 w-10 rounded-full bg-line-strong" aria-hidden />
-        <Panel assetId={assetId} routed={!!routed} mode={mode} setMode={setMode} alerts={alerts} mobile />
+        <Panel assetId={assetId} routed={!!routed} mode={mode} setView={setView} alerts={alerts} mobile />
       </div>
     </div>
   );
@@ -187,7 +187,7 @@ function IconBtn({ label, onClick, children, pressed, testId }: { label: string;
   return <button onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} data-testid={testId} className={`rounded p-1 hover:bg-hover hover:text-fg ${pressed ? "text-brand-fg" : "text-fg-3"}`}>{children}</button>;
 }
 
-function Panel({ assetId, routed, mode, setMode, alerts, mobile }: { assetId: string; routed: boolean; mode: BgMode; setMode: (m: BgMode) => void; alerts: BgAlert[]; mobile?: boolean }) {
+function Panel({ assetId, routed, mode, setView, alerts, mobile }: { assetId: string; routed: boolean; mode: BgMode; setView: (m: BgMode) => void; alerts: BgAlert[]; mobile?: boolean }) {
   const st = useBabyGecko();
   const tab = st.tab;
   const deep = mode === "deep";
@@ -208,9 +208,9 @@ function Panel({ assetId, routed, mode, setMode, alerts, mobile }: { assetId: st
         </div>
         <IconBtn label={st.pinned ? "Unpin BabyGecko" : "Pin BabyGecko open"} onClick={() => st.set({ pinned: !st.pinned })} pressed={st.pinned} testId="babygecko-pin">{st.pinned ? <Pin size={14} /> : <PinOff size={14} />}</IconBtn>
         {deep
-          ? <IconBtn label="Quick brief" onClick={() => setMode("brief")} testId="babygecko-brief-mode"><Minimize2 size={14} /></IconBtn>
-          : <IconBtn label="Deep research" onClick={() => setMode("deep")} testId="babygecko-expand"><Maximize2 size={14} /></IconBtn>}
-        <IconBtn label="Collapse BabyGecko" onClick={() => setMode("mini")} testId="babygecko-collapse">{mobile ? <ChevronDown size={15} /> : <X size={14} />}</IconBtn>
+          ? <IconBtn label="Quick brief" onClick={() => setView("brief")} testId="babygecko-brief-mode"><Minimize2 size={14} /></IconBtn>
+          : <IconBtn label="Deep research" onClick={() => setView("deep")} testId="babygecko-expand"><Maximize2 size={14} /></IconBtn>}
+        <IconBtn label="Collapse BabyGecko" onClick={() => setView("mini")} testId="babygecko-collapse">{mobile ? <ChevronDown size={15} /> : <X size={14} />}</IconBtn>
       </header>
       <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-1.5 text-[11px]">
         {a?.icon && <img src={a.icon} alt="" width={16} height={16} className="rounded-full" />}
