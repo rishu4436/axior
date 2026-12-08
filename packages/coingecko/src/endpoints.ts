@@ -147,6 +147,9 @@ export function createEndpoints(client: CoinGeckoClient) {
         page: 1,
         ...p,
       }, TTL.megafilter),
+    /** Paid plans only (keyless 401 observed 2026-12-08). Pools whose name/token/address match the query. */
+    onchainSearchPools: (query: string, network = "solana") =>
+      client.get<{ data: OnchainPool[]; included?: unknown[] }>("/onchain/search/pools", { query, network, include: "base_token,quote_token,dex", page: 1 }, TTL.search, "/onchain/search/pools"),
     onchainPoolOhlcv: (network: string, pool: string, timeframe: "minute" | "hour" | "day", aggregate = 1, limit = 300) =>
       client.get<{ data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } }>(
         `/onchain/networks/${network}/pools/${pool}/ohlcv/${timeframe}`, { aggregate, limit, currency: "usd" }, TTL.onchainOhlcv, "/onchain/networks/{network}/pools/{pool}/ohlcv/{timeframe}"),
