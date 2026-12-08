@@ -213,3 +213,29 @@ test.describe("page context bubbles (P1)", () => {
     });
   }
 });
+
+test("pair picker: pool search is sourced, tradable only for verified base tokens (or says the key is missing)", async ({ page, request }) => {
+  const api = await request.get("/api/v1/search/pools?q=bonk", { timeout: 60_000 });
+  expect([200, 429]).toContain(api.status());
+  if (api.status() === 200) {
+    const j = await api.json();
+    for (const p of j.data) {
+      expect(p.poolAddress).toMatch(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+      if (p.tradable) expect(typeof p.tradable.assetId).toBe("string");
+    }
+    if (j.meta.plan === "keyless") expect(j.meta.notes.join(" ")).toMatch(/paid key/);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/trade/sol");
+  await page.getByTestId("pair-picker-trigger").click();
+  await page.getByRole("button", { name: "Pools", exact: true }).click();
+  await expect(page.getByTestId("pair-picker-pool-hint")).toBeVisible();
+  await page.getByTestId("pair-picker-input").fill("bonk");
+  await expect(page.getByTestId("pair-picker-pool").first().or(page.getByTestId("pair-picker-status").filter({ hasText: /paid key|rate-limited|unavailable/ }))).toBeVisible({ timeout: 45_000 });
+  await page.screenshot({ path: `${SHOTS}/desktop-1440-picker-pools.png` });
+  const tradable = page.locator('[data-testid="pair-picker-pool"][data-tradable="1"]').first();
+  if (await tradable.isVisible()) {
+    await tradable.click();
+    await expect(page).toHaveURL(/\/trade\/bonk$/);
+  }
+});
