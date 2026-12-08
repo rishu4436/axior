@@ -32,7 +32,7 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 2.3 | Views Brief, Chat, Levels, News, On-chain, Risk, Events | DONE | |
 | 2.3 | Multiline input, mic, send, suggested chips | DONE | Mic = browser Web Speech API when present (disabled with reason otherwise); transcript shown before sending. |
 | 2.3 | Concise answers, expandable evidence, safe rendering, scroll anchoring | DONE | Plain text only (no HTML/markdown injection). |
-| 2.3 | UI states (idle, fetching, ready, degraded, rate-limited, unavailable, dismissed), reduced motion | PARTIAL | Idle/Loading/Ready/Rate-limited/Data unavailable; STALE is shown per finding, not in the header. |
+| 2.3 | UI states (idle, fetching, ready, degraded, rate-limited, unavailable, dismissed), reduced motion | DONE | Header: Idle / Loading <bundle> / Ready / Ready · partial data / Ready · some data stale / Rate-limited / Data unavailable; STALE also per finding. |
 | 2.3 | Default collapsed; no auto-popup on route change; dedupe + 10-min cooldown | DONE | `pickInsight` unit tests. |
 | 2.3 | Typed chat buttons, undo only BabyGecko overlays | PARTIAL | Draw zones, Hide zones, Open asset, Open tab/section, evidence expander. "Compare pools", "Open execution report" not built. |
 | 2.4 | Trade / asset research context | DONE | |
@@ -40,7 +40,9 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 2.4 | Portfolio context | PARTIAL | Demo 24h holdings change (estimated, shown only when all marks exist); live wallet 24h not built. |
 | 2.4 | RWA context | PARTIAL | US session open/closed bubble; premium per asset in chat. |
 | 2.4 | Wallet investigation | PARTIAL | Chat: public-address balances (verified vs unverified), no identity inference, no history/P&L. |
-| 2.4 | Funding / Earn & Borrow / Strategies / Tx preview context | NOT STARTED | Logo-only bubble (honest idle); chat suggestions per page. |
+| 2.4 | Funding context | DONE | Bubble: SOL perp funding direction across venues with ≥ $1M volume (CoinGecko /derivatives, per-period, not annualized). |
+| 2.4 | Earn & Borrow context | DONE | Bubble: highest USDC supply rate across Jupiter Lend/Kamino markets, APY normalized to APR exactly as the Earn page does; venue API source + IST time. |
+| 2.4 | Strategies / Tx preview context | NOT STARTED | Logo-only bubble (honest idle); chat suggestions per page. |
 | 2.4 | Landing/Home "Did you know?" | N/A | `/` redirects to `/trade/sol`; reviewed glossary exists in code but there is no landing page. |
 | 2.4 | News list / article states | N/A | AXIOR has no news pages; news is inside BabyGecko and asset research. |
 | 2.4 | Context switches immediately, wallet dialogs take precedence, mute, private context per account | DONE | Wallet menu / connecting / tx-pending hide the assistant; account change drops private chat. |
@@ -49,9 +51,14 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 3 | Competitive patterns adapted, nothing cloned | DONE | Original gecko mark retained. |
 | 4 | `packages/babygecko` pure TS + workspace context store | DONE | `@axior/babygecko`, `apps/web/src/store/workspace.ts`. |
 | 4 | No path to mutations: import-graph + runtime validation | DONE | `tests/security/intelligence-readonly.test.ts` (now incl. BabyGecko dirs), `tests/security/babygecko-readonly.test.ts`, `actions.test.ts`; browser test records zero non-GET/mutation requests during chat. |
-| 4 | contextVersion / stale guards / AbortController | PARTIAL | Version guard on every action and auto-apply; picker requests abort; chat data requests are not aborted on navigation (results are discarded instead). |
+| 4 | contextVersion / stale guards / AbortController | DONE | Version guard on every action and auto-apply; picker requests abort; chat requests abort on navigation (no answer is posted to the new view; cached tab bundles are shared and simply discarded). |
 | 5.1 | Deterministic intent engine (normalization, clauses, negation, quotes, typo, assets, timeframes, filters, statuses) | DONE | 69 unit tests in `packages/babygecko/src/intent.test.ts`. |
 
 ## Not assessable (defined in the missing spec part)
 
 Priorities and acceptance criteria for these §0 scope items are in spec lines 201+, which were not available: personal feed, portfolio performance & stress testing, historical replay, derivatives expansion, protection insights in BabyGecko, trade journal / execution analysis, LP planner, expanded RWA premium research, and any §5.2+ details. Current state: stress testing, Fibonacci, replay, LP, execution and strategy reports are **NOT STARTED** and answer "not available in BabyGecko Core yet". Existing Funding, Protection Center, RWA intelligence and Strategy Lab are unchanged.
+
+## Progress log (IST)
+
+- 2026-12-09 00:10 IST — **P0 in production.** PR #37 → next, release PR #38 → main (f9169eb). CI green (verify, secrets, e2e-preview: 63 passed, 3 flaky-on-retry). Candidate dpl_3uvW1B4BJs7eRpzKcr7DrhG8WjYN verified at 1440/390, then `vercel promote`d; https://axior-app.vercel.app/api/v1/version reports f9169eb. Smoke: Jupiter spot quote USDC→SOL ok, Lend markets 362 borrow / 79 earn with all three sources ok; BabyGecko chat/zones, picker, SOL views pass against production. Rollback: 4dc62e6 / dpl_2eKdgWaqnCBH23aoXaXMDT8uqJky.
+- P1 in PR #39: Funding and Earn & Borrow bubbles, chat AbortController on navigation, degraded header states.

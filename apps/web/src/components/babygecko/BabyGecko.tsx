@@ -9,7 +9,8 @@ import { BG_PROFILE_LABEL, detectAlerts, type BgAlert } from "@axior/intelligenc
 import { chartIntervalFor, PAGE_LABEL, pageOf, pickInsight, suggestionsFor, LEVELS_TIMEFRAME, type Insight, type PageKind } from "@axior/babygecko";
 import { useTradablePrices } from "@/lib/hooks";
 import { fmtPct } from "@/lib/format";
-import type { MarketRow } from "@/lib/types";
+import type { FundingRow, MarketRow } from "@/lib/types";
+import type { EarnMarket } from "@axior/lending";
 import { api } from "@/lib/api";
 import { useApp } from "@/store/app";
 import { BG_UI_TABS, BG_UI_TAB_LABEL, BG_WIDTH, useBabyGecko, type BgMode, type BgUiTab } from "@/store/babygecko";
@@ -150,12 +151,17 @@ function useAlertsFor(assetId: string, d: BgData | undefined): BgAlert[] {
 }
 
 /** One material, page-aware observation for the collapsed bubble, built only from sourced data. Null = logo only. */
+/** Same hourly-compounding APY→APR conversion as @axior/lending (inlined: BabyGecko must not import lending/tx modules). */
+const apyToApr = (apy: number) => 8760 * (Math.pow(1 + apy, 1 / 8760) - 1);
+
 function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData | undefined, alerts: BgAlert[]): (Insight & { source: string }) | null {
   const demo = useApp((s) => s.demo);
   const mode = useApp((s) => s.mode);
   const prices = useTradablePrices();
   const markets = useQuery({ queryKey: ["markets", "solana", 1], queryFn: () => api<MarketRow[]>("/api/v1/markets?view=solana"), staleTime: 120_000, enabled: page === "markets" });
   const rwa = useQuery({ ...rwaQuery, enabled: page === "rwa" });
+  const funding = useQuery({ queryKey: ["funding"], queryFn: () => api<FundingRow[]>("/api/v1/funding"), staleTime: 120_000, enabled: page === "funding" });
+  const lending = useQuery({ queryKey: ["lending-markets"], queryFn: () => api<{ earn: EarnMarket[] }>("/api/v1/lending/markets"), staleTime: 60_000, enabled: page === "earn" });
   return useMemo(() => {
     const now = Date.now();
     if ((page === "trade" || page === "research") && routed && d) {
@@ -186,8 +192,24 @@ function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData 
       const x = rwa.data.data.assets.find((r) => r.reference.sessionOpen != null);
       if (x) return { id: `rwa-session:${x.reference.sessionOpen ? "open" : "closed"}`, page, assetId: null, priority: "low", text: x.reference.sessionOpen ? "US equity regular session is open: xStock premiums vs Pyth reference are live." : "US equity market is closed: xStocks keep trading on-chain and can drift from the underlying until the next open.", at: now, source: `AXIOR session clock · Pyth · ${when(rwa.data.data.fetchedAt)}` };
     }
+    if (page === "funding" && funding.data) {
+      const sol = funding.data.data.filter((r) => r.underlying === "SOL" && r.direction && (r.volume24hUsd ?? 0) >= 1_000_000);
+      if (sol.length >= 3) {
+        const longs = sol.filter((r) => r.direction === "LONGS_PAY_SHORTS").length, shorts = sol.filter((r) => r.direction === "SHORTS_PAY_LONGS").length;
+        return { id: `funding-sol:${longs}:${shorts}`, page, assetId: null, priority: "low", text: `SOL perpetuals on ${sol.length} venues with ≥ $1M 24h volume: longs pay shorts on ${longs}, shorts pay longs on ${shorts}. Rates are per funding period (not annualized).`, at: now, source: `CoinGecko /derivatives · ${when(funding.data.meta.fetchedAt)}` };
+      }
+    }
+    if (page === "earn" && lending.data) {
+      // Normalize APY (Kamino) to APR like the Earn page does, so venues are compared on one basis.
+      const usdc = lending.data.data.earn.filter((m) => m.asset.symbol === "USDC" && m.totalRate != null && Number.isFinite(m.totalRate)).map((m) => ({ m, apr: m.rateKind === "APY" ? apyToApr(m.totalRate!) : m.totalRate! }));
+      if (usdc.length >= 2) {
+        const { m: top, apr } = [...usdc].sort((a, b) => b.apr - a.apr)[0]!;
+        const venue = top.venue === "kamino" ? "Kamino" : "Jupiter Lend";
+        return { id: `earn-usdc:${top.id}`, page, assetId: null, priority: "low", text: `Highest USDC supply rate across ${usdc.length} venue markets: ${(apr * 100).toFixed(2)}% APR${top.rateKind === "APY" ? " (from APY)" : ""} on ${venue}${top.rewardsRate ? ", including rewards" : ""}. Variable, not a guarantee.`, at: now, source: `${venue} public API · ${when(top.fetchedAt)}` };
+      }
+    }
     return null;
-  }, [page, routed, d, alerts, assetId, markets.data, demo, mode, prices.data, rwa.data]);
+  }, [page, routed, d, alerts, assetId, markets.data, demo, mode, prices.data, rwa.data, funding.data, lending.data]);
 }
 
 function Launcher({ page, assetId, routed, data, alerts, busy, onOpen, mobile }: { page: PageKind; assetId: string; routed: boolean; data?: BgData; alerts: BgAlert[]; busy: boolean; onOpen: () => void; mobile: boolean }) {
@@ -249,7 +271,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
   const overlay = useWorkspaceCtx((s) => s.overlays[assetId]);
   const dispatch = useDispatch();
   const version = useWorkspaceCtx((s) => s.version);
-  const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? "Ready" : "Idle";
+  const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? (d.findings.some((f) => f.availability === "STALE") ? "Ready · some data stale" : d.findings.some((f) => !["AVAILABLE", "PARTIAL", "STALE", "NOT_APPLICABLE"].includes(f.availability)) ? "Ready · partial data" : "Ready") : "Idle";
   const chip = routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
   return (
     <>
@@ -259,7 +281,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
           <p className="text-[13px] font-semibold leading-tight text-fg">BabyGecko</p>
           <p className="flex items-center gap-1.5 text-[11px] leading-tight text-fg-3">
             <span className="truncate rounded bg-raised px-1 py-px text-fg-2" data-testid="babygecko-context">{chip}</span>
-            <span role="status" aria-live="polite" data-testid="babygecko-status" className={status === "Ready" ? "text-pos" : status === "Idle" ? "" : status.startsWith("Loading") ? "text-fg-2" : "text-warn"}>{status}</span>
+            <span role="status" aria-live="polite" data-testid="babygecko-status" className={status === "Ready" ? "text-pos" : status.startsWith("Ready") ? "text-warn" : status === "Idle" ? "" : status.startsWith("Loading") ? "text-fg-2" : "text-warn"}>{status}</span>
           </p>
           <p className="sr-only">Your market intelligence assistant</p>
         </div>
