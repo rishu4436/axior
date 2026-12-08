@@ -18,8 +18,10 @@ import { ASSETS, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type 
 export interface ChatCtx {
   version: number; page: PageKind; marketId: string | null; chartTf: string;
   mode: "demo" | "live"; demo: DemoAccount | null; walletAddr: string | null; previousAsset?: AssetRef;
+  /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
+  signal?: AbortSignal;
 }
-export interface ChatResult { msg: ChatMsg; autoApply: WorkspaceAction[] }
+export interface ChatResult { msg: ChatMsg; autoApply: WorkspaceAction[]; aborted?: boolean }
 
 const USABLE = new Set(["AVAILABLE", "PARTIAL", "STALE"]);
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -53,7 +55,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
   switch (i.kind) {
     case "ANALYZE_ASSET": case "ANALYZE_TREND": case "EXPLAIN_MOVE": {
       if (!a) break;
-      if (!id) { notInUniverse(a); await globalSnapshot(a, p); break; }
+      if (!id) { notInUniverse(a); await globalSnapshot(a, p, c); break; }
       const d = await tab(qc, id, "brief");
       const pick = i.kind === "ANALYZE_TREND" ? d.statements.filter((s) => s.section === "technicals" || s.kind === "technicals.levels").slice(0, 4)
         : i.kind === "EXPLAIN_MOVE" ? [...d.statements.filter((s) => s.section === "overview" || s.kind === "technicals.volume").slice(0, 3)]
@@ -119,7 +121,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       const list = i.assets.slice(0, 4);
       const ids = list.map((x) => x.coinId).filter(Boolean) as string[];
       if (ids.length < 2) { p.notes.push("Name two to four assets to compare."); break; }
-      const m = await api<MarketRow[]>(`/api/v1/markets?ids=${ids.join(",")}`);
+      const m = await api<MarketRow[]>(`/api/v1/markets?ids=${ids.join(",")}`, { signal: c.signal });
       const rows = list.map((x) => { const row = m.data.find((y) => y.id === x.coinId); return [x.symbol, row ? pxText(row.price ?? NaN) : "—", pctTxt(row?.change24h), pctTxt(row?.change7d), usdC(row?.marketCap), usdC(row?.volume24h), regId(x) ? "Tradable" : "Research only"]; });
       p.table = { head: ["Asset", "Price", "24h", "7d", "Mkt cap", "24h vol", "AXIOR"], rows };
       p.lines.push({ text: "Market snapshot", source: { provider: "CoinGecko", endpoint: "/coins/markets", at: new Date(m.meta.fetchedAt).toISOString() } });
@@ -182,7 +184,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       if (c.mode === "demo") {
         const acc = c.demo;
         if (!acc) { p.notes.push("No demo account yet."); break; }
-        const prices = await api<Record<string, { usd: number | null; change24h: number | null; lastUpdatedAt: number | null }>>(`/api/v1/prices?ids=${ASSETS.map((x) => x.coingeckoId).filter(Boolean).join(",")}`);
+        const prices = await api<Record<string, { usd: number | null; change24h: number | null; lastUpdatedAt: number | null }>>(`/api/v1/prices?ids=${ASSETS.map((x) => x.coingeckoId).filter(Boolean).join(",")}`, { signal: c.signal });
         const marks: Record<string, string | undefined> = {};
         for (const x of ASSETS) { const pr = x.coingeckoId ? prices.data[x.coingeckoId]?.usd : null; if (pr != null) marks[x.id] = String(pr); }
         const v = valueAccount(acc, marks);
@@ -200,7 +202,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
     case "WALLET_RESEARCH": {
       if (!i.address) { p.notes.push("Paste a public Solana address to research it."); break; }
       p.private = true;
-      const w = await api<{ address: string; holdings: { mint: string; symbol: string | null; uiAmountString: string; verified: boolean }[]; unverifiedCount: number }>(`/api/v1/wallet/${i.address}/balances`);
+      const w = await api<{ address: string; holdings: { mint: string; symbol: string | null; uiAmountString: string; verified: boolean }[]; unverifiedCount: number }>(`/api/v1/wallet/${i.address}/balances`, { signal: c.signal });
       const known = w.data.holdings.filter((h) => h.verified && Number(h.uiAmountString) > 0);
       p.lines.push({ text: `${i.address.slice(0, 4)}…${i.address.slice(-4)} holds ${known.length} verified asset${known.length === 1 ? "" : "s"} and ${w.data.unverifiedCount} unverified token account${w.data.unverifiedCount === 1 ? "" : "s"}.`, source: { provider: "Solana RPC", endpoint: "getBalance + getTokenAccountsByOwner", at: new Date(w.meta.fetchedAt).toISOString() } });
       if (known.length) p.table = { head: ["Asset", "Amount"], rows: known.slice(0, 8).map((h) => [h.symbol ?? h.mint.slice(0, 6), Number(h.uiAmountString).toLocaleString("en-US", { maximumFractionDigits: 4 })]) };
@@ -208,7 +210,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       break;
     }
     case "SCAN_MARKETS": {
-      const m = await api<MarketRow[]>("/api/v1/markets?view=solana");
+      const m = await api<MarketRow[]>("/api/v1/markets?view=solana", { signal: c.signal });
       const filters: ScanFilter[] = i.filters ?? [];
       const losers = /\b(losers|down|dump|worst)\b/i.test(i.clause);
       let rows = m.data.filter((row) => filters.every((f) => { const val = f.metric === "volume24h" ? row.volume24h : f.metric === "marketCap" ? row.marketCap : f.metric === "change24h" ? row.change24h : f.metric === "change7d" ? row.change7d : row.price; if (val == null) return false; return f.op === "gt" ? val > f.value : val < f.value; }));
@@ -228,9 +230,9 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
   return p;
 }
 
-async function globalSnapshot(a: AssetRef, p: Part) {
+async function globalSnapshot(a: AssetRef, p: Part, c: ChatCtx) {
   if (!a.coinId) return;
-  const m = await api<MarketRow[]>(`/api/v1/markets?ids=${a.coinId}`);
+  const m = await api<MarketRow[]>(`/api/v1/markets?ids=${a.coinId}`, { signal: c.signal });
   const row = m.data[0];
   if (!row) { p.notes.push(`CoinGecko returned no market data for ${a.symbol}.`); return; }
   p.lines.push({ text: `${row.name} trades at ${pxText(row.price ?? NaN)} (${pctTxt(row.change24h)} 24h, ${pctTxt(row.change7d)} 7d), market cap ${usdC(row.marketCap)}${row.rank ? ` (rank #${row.rank})` : ""}, 24h volume ${usdC(row.volume24h)}.`, source: { provider: "CoinGecko", endpoint: "/coins/markets", at: row.lastUpdated ?? new Date(m.meta.fetchedAt).toISOString() } });
@@ -249,6 +251,7 @@ export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise
   if (r.clarify) { msg.text = r.clarify.prompt; msg.chips = r.clarify.choices.map((ch) => (r.clarify!.kind === "asset" ? `${text.trim()} ${byCanonical(ch.value)?.symbol ?? ch.label}` : `${text.replace(/\bor\b/i, " ").trim()} on ${ch.value}`)).slice(0, 6); }
   const methods = new Set<string>();
   for (const i of r.intents.slice(0, 6)) {
+    if (c.signal?.aborted) return { msg, autoApply: [], aborted: true };
     try {
       const p = await handle(i, c, qc, r);
       msg.lines!.push(...p.lines); msg.notes!.push(...p.notes); msg.buttons!.push(...p.buttons); msg.caveats!.push(...p.caveats); auto.push(...p.auto);
@@ -256,6 +259,7 @@ export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise
       if (p.method) methods.add(p.method);
       if (p.private) msg.private = true;
     } catch (e) {
+      if (c.signal?.aborted) return { msg, autoApply: [], aborted: true };
       const st = (e as { status?: number }).status;
       msg.notes!.push(st === 429 ? "Data provider rate limit reached; try again in a minute. Nothing is shown rather than guessing." : `Data unavailable for that request (${(e as Error).message}). Nothing is shown rather than guessing.`);
     }

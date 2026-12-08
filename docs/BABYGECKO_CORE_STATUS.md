@@ -50,7 +50,7 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 3 | Competitive patterns adapted, nothing cloned | DONE | Original gecko mark retained. |
 | 4 | `packages/babygecko` pure TS + workspace context store | DONE | `@axior/babygecko`, `apps/web/src/store/workspace.ts`. |
 | 4 | No path to mutations: import-graph + runtime validation | DONE | `tests/security/intelligence-readonly.test.ts` (now incl. BabyGecko dirs), `tests/security/babygecko-readonly.test.ts`, `actions.test.ts`; browser test records zero non-GET/mutation requests during chat. |
-| 4 | contextVersion / stale guards / AbortController | PARTIAL | Version guard on every action and auto-apply; picker requests abort; chat data requests are not aborted on navigation (results are discarded instead). |
+| 4 | contextVersion / stale guards / AbortController | DONE | Version guard on every action and auto-apply; picker requests abort; chat requests abort on navigation (no answer is posted to the new view; cached tab bundles are shared and simply discarded). |
 | 5.1 | Deterministic intent engine (normalization, clauses, negation, quotes, typo, assets, timeframes, filters, statuses) | DONE | 69 unit tests in `packages/babygecko/src/intent.test.ts`. |
 
 ## Not assessable (defined in the missing spec part)
