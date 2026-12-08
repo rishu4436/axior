@@ -5,7 +5,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
@@ -307,10 +307,16 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       break;
     }
     case "SCAN_MARKETS": {
-      const m = await api<MarketRow[]>("/api/v1/markets?view=solana", { signal: c.signal });
       const filters: ScanFilter[] = i.filters ?? [];
+      const trends = i.trends ?? [];
+      const holders = trends.find((t) => t.metric === "holders");
+      if (holders) p.notes.push(`"${describeTrend(holders)}" was not evaluated: it needs at least two comparable holder-count observations per token, which this scan does not have. No token passes an unknown criterion.`);
+      const volTrend = trends.find((t) => t.metric === "volume");
+      const poolScan = filters.some((f) => f.metric === "liquidity" || f.metric === "fdv") || !!volTrend || /\b(pools?|megafilter)\b/i.test(i.clause);
+      if (poolScan) { await poolScout(p, c, filters, volTrend?.dir ?? null); break; }
+      const m = await api<MarketRow[]>("/api/v1/markets?view=solana", { signal: c.signal });
       const losers = /\b(losers|down|dump|worst)\b/i.test(i.clause);
-      let rows = m.data.filter((row) => filters.every((f) => { const val = f.metric === "volume24h" ? row.volume24h : f.metric === "marketCap" ? row.marketCap : f.metric === "change24h" ? row.change24h : f.metric === "change7d" ? row.change7d : row.price; if (val == null) return false; return f.op === "gt" ? val > f.value : val < f.value; }));
+      let rows = m.data.filter((row) => filters.every((f) => { const val = f.metric === "volume24h" ? row.volume24h : f.metric === "marketCap" ? row.marketCap : f.metric === "change24h" ? row.change24h : f.metric === "change7d" ? row.change7d : f.metric === "price" ? row.price : null; if (val == null) return false; return f.op === "gt" ? val > f.value : val < f.value; }));
       rows = rows.sort((x, y) => (losers ? (x.change24h ?? 0) - (y.change24h ?? 0) : (y.change24h ?? 0) - (x.change24h ?? 0))).slice(0, 8);
       p.lines.push({ text: `${rows.length} match${rows.length === 1 ? "" : "es"}${filters.length ? ` for ${filters.map(describeFilter).join(" · ")}` : ""}, sorted by 24h change${losers ? " (ascending)" : ""}.`, source: { provider: "CoinGecko", endpoint: "/coins/markets (solana-ecosystem, top 100 by market cap)", at: new Date(m.meta.fetchedAt).toISOString() } });
       if (rows.length) p.table = { head: ["Asset", "Price", "24h", "24h vol", "AXIOR"], rows: rows.map((row) => [row.symbol, pxText(row.price ?? NaN), pctTxt(row.change24h), usdC(row.volume24h), row.solana ? "Tradable" : "Research only"]) };
@@ -325,6 +331,30 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
   }
   void r;
   return p;
+}
+
+interface ScoutRowV { poolAddress: string; name: string; dex: string; baseSymbol: string | null; quoteSymbol: string | null; liquidity: number | null; volume24h: number | null; volumeH1: number | null; prevHourlyAvg: number | null; change24h: number | null; registryId: string | null }
+interface ScoutResp { available: boolean; rows: ScoutRowV[]; evaluated: number; unknownExcluded: Record<string, number>; duplicatesMerged: number; scope: string; volumeTrendDefinition: string; serverSide: string[] }
+const SCOUT_KEY: Partial<Record<ScanFilter["metric"], string>> = { liquidity: "liq", volume24h: "vol", fdv: "fdv", marketCap: "mcap", change24h: "chg" };
+
+/** Market Scout over CoinGecko Megafilter pools (paid key). Keyless: says nothing was scanned; never silently swaps in another universe. */
+async function poolScout(p: Part, c: ChatCtx, filters: ScanFilter[], trend: "up" | "down" | null) {
+  const qs = new URLSearchParams();
+  const skipped = filters.filter((f) => !SCOUT_KEY[f.metric]);
+  for (const f of filters) { const k = SCOUT_KEY[f.metric]; if (k) qs.set(`${k}_${f.op === "gt" ? "min" : "max"}`, String(f.value)); }
+  if (trend) qs.set("trend", trend);
+  const chips = [...filters.filter((f) => SCOUT_KEY[f.metric]).map(describeFilter), ...(trend ? [describeTrend({ metric: "volume", dir: trend, text: "" })] : [])];
+  if (skipped.length) p.notes.push(`Not available on the pool scan and NOT applied: ${skipped.map(describeFilter).join(", ")}. Results below are not filtered by ${skipped.length === 1 ? "it" : "them"}.`);
+  const r = await api<ScoutResp>(`/api/v1/markets/scout?${qs.toString()}`, { signal: c.signal });
+  const d = r.data;
+  if (!d.available) { p.notes.push(`${r.meta.notes?.[0] ?? "Megafilter is unavailable."} Interpreted filters: ${chips.join(" · ") || "none"}.`); return; }
+  const unk = Object.entries(d.unknownExcluded).map(([k, v]) => `${v} with unknown ${k === "volumeTrend" ? "volume trend" : k}`);
+  p.lines.push({ text: `${d.rows.length} token${d.rows.length === 1 ? "" : "s"} match ${chips.join(" · ") || "no filters"} — ${d.evaluated} pools evaluated${unk.length ? `, excluded ${unk.join(", ")}` : ""}${d.duplicatesMerged ? `, ${d.duplicatesMerged} extra pool${d.duplicatesMerged === 1 ? "" : "s"} of the same token merged` : ""}. Sorted by 24h volume.`, source: { provider: "CoinGecko", endpoint: "/onchain/pools/megafilter (Solana)", at: new Date(r.meta.fetchedAt).toISOString() } });
+  if (d.rows.length) p.table = { head: ["Token", "Pool", "Liquidity", "24h vol", "1h vol / prior 5h avg", "24h", "AXIOR"], rows: d.rows.slice(0, 10).map((x) => [x.baseSymbol ?? "?", `${x.quoteSymbol ? `${x.baseSymbol ?? "?"}/${x.quoteSymbol}` : x.name} · ${x.dex}`, usdC(x.liquidity), usdC(x.volume24h), x.volumeH1 != null && x.prevHourlyAvg ? `${usdC(x.volumeH1)} / ${usdC(x.prevHourlyAvg)}` : "—", pctTxt(x.change24h), x.registryId ? "Tradable" : "Research only"]) };
+  p.caveats.push(`Scope: ${d.scope}. Server-side filters: ${d.serverSide.join(", ") || "none"}; the rest evaluated on known values only.`);
+  if (trend) p.caveats.push(d.volumeTrendDefinition);
+  p.caveats.push("A match is a filter result, not a recommendation or a safety rating.");
+  for (const x of d.rows.filter((y) => y.registryId).slice(0, 3)) { const e = ASSETS.find((y) => y.id === x.registryId); if (e) p.buttons.push(openBtn({ chain: "solana", kind: "spl", canonicalId: `solana:${e.mint}`, symbol: e.symbol, name: e.name, mint: e.mint, ...(e.coingeckoId ? { coinId: e.coingeckoId } : {}) }, c.version)); }
 }
 
 async function globalSnapshot(a: AssetRef, p: Part, c: ChatCtx) {
