@@ -119,6 +119,26 @@ test.describe("desktop 1440", () => {
     expect(mutations).toEqual([]);
   });
 
+  test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/portfolio");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("what if SOL drops 30% and BTC drops 20%");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/Hypothetical scenario \(SOL -30%, BTC -20%\)|rate limit|Data unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/Hypothetical scenario/).count()) {
+      await expect(ans).toContainText(/Not held, so no effect: .*BTC/);
+      await expect(ans).toContainText(/no forecast, no orders/);
+    }
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-stress.png` });
+    expect(mutations).toEqual([]);
+  });
+
   test("pair picker: search, keyboard, favorites, research-only results", async ({ page }) => {
     await fresh(page);
     await page.goto("/trade/sol");

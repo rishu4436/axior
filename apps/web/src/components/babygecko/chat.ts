@@ -211,7 +211,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       const positions: StressPosition[] = []; const loans: StressLoan[] = []; let scope = "";
       if (c.mode === "demo") {
         const acc = c.demo; if (!acc) { p.notes.push("No demo account yet."); break; }
-        scope = "Demo account (spot holdings + cash; simulated loans)";
+        scope = `Demo account (spot holdings + cash${(acc.loans ?? []).some((x) => x.status === "OPEN") ? " + simulated loans" : ""})`;
         positions.push({ canonicalId: "demo:cash", symbol: "Cash (virtual USDC)", units: Number(acc.cash) + Number(acc.reservedCash), mark: 1, stable: true });
         for (const [aid, h] of Object.entries(acc.spot)) { const x = ASSETS.find((y) => y.id === aid); positions.push({ canonicalId: canon(aid), symbol: x?.symbol ?? aid, units: Number(h.quantity), mark: markOf(aid) }); }
         for (const l of (acc.loans ?? []).filter((x) => x.status === "OPEN")) {
