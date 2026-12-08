@@ -259,6 +259,26 @@ test.describe("desktop 1440", () => {
     await ctx2.close();
   });
 
+  test("chat: public wallet research separates P&L, trades and transfers, and never shows 0 P&L for missing data (§10.1)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/portfolio");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("analyze wallet 6ug4s5uoG2dxycww9wBxo7kQq9NPzEf1ZSmGMT6M76Ni");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/holds \d+ verified asset|rate limit|Data unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/holds \d+ verified asset/).count()) {
+      for (const part of [/CoinGecko-computed P&L|P&L: /, /Recent DEX trades|DEX trades: /, /Token transfers \(latest page|Transfers: /]) await expect(ans).toContainText(part);
+      await expect(ans).not.toContainText(/realized \$0\.00, unrealized \$0\.00/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-wallet.png` });
+    }
+    expect(mutations).toEqual([]);
+  });
+
   test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });

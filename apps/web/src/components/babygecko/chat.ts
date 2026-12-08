@@ -31,6 +31,7 @@ const ev = (s: BgStatement["source"]): ChatEvidence => ({ provider: PROVIDER[s.p
 const line = (s: BgStatement) => ({ text: s.text, source: ev(s.source) });
 const regId = (a: AssetRef) => byCanonical(a.canonicalId)?.registryId ?? null;
 const pctTxt = (x: number | null | undefined) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(2)}%`);
+const usdS = (x: number) => `${x < 0 ? "-" : x > 0 ? "+" : ""}${usdC(Math.abs(x))}`;
 const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
 
 const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
@@ -303,7 +304,19 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       const known = w.data.holdings.filter((h) => h.verified && Number(h.uiAmountString) > 0);
       p.lines.push({ text: `${i.address.slice(0, 4)}…${i.address.slice(-4)} holds ${known.length} verified asset${known.length === 1 ? "" : "s"} and ${w.data.unverifiedCount} unverified token account${w.data.unverifiedCount === 1 ? "" : "s"}.`, source: { provider: "Solana RPC", endpoint: "getBalance + getTokenAccountsByOwner", at: new Date(w.meta.fetchedAt).toISOString() } });
       if (known.length) p.table = { head: ["Asset", "Amount"], rows: known.slice(0, 8).map((h) => [h.symbol ?? h.mint.slice(0, 6), Number(h.uiAmountString).toLocaleString("en-US", { maximumFractionDigits: 4 })]) };
-      p.caveats.push("Balances only, read on request. No identity is inferred, nothing is monitored in the background, and swap/transfer history is not analyzed in this release.");
+      // DEX trades, transfers and CoinGecko-computed P&L (paid key); each part says why when it is missing — never "0 P&L".
+      const wi = await api<{ findings: { kind: string; availability: string; value: Record<string, unknown> | null; caveats: string[]; method: string; sources: { endpoint: string; fetchedAt: string; sourceTimestamp?: string | null }[]; table?: { columns: string[]; rows: unknown[][] } }[] }>(`/api/v1/intelligence/portfolio?address=${i.address}`, { signal: c.signal }).catch(() => null);
+      const fx = (k: string) => wi?.data.findings.find((f) => f.kind === k);
+      const src = (f: NonNullable<ReturnType<typeof fx>>) => ({ provider: "CoinGecko", endpoint: f.sources[0]?.endpoint ?? "", at: f.sources[0]?.sourceTimestamp ?? f.sources[0]?.fetchedAt ?? null });
+      const perf = fx("portfolio.performance"), act = fx("portfolio.activity"), xf = fx("portfolio.transfers");
+      const usable = (f?: { availability: string; value: unknown }) => !!f && USABLE.has(f.availability) && !!f.value;
+      if (usable(perf)) { const v = perf!.value as { realizedUsd: number | null; unrealizedUsd: number | null; tokens: number }; p.lines.push({ text: `CoinGecko-computed P&L over ${v.tokens} traded token${v.tokens === 1 ? "" : "s"}: realized ${v.realizedUsd == null ? "not reported" : usdS(v.realizedUsd)}, unrealized ${v.unrealizedUsd == null ? "not reported" : usdS(v.unrealizedUsd)} (indexed DEX trades only; provider figure, not AXIOR's).`, source: src(perf!) }); }
+      else p.notes.push(`P&L: ${perf?.caveats[0] ?? "unavailable"}`);
+      if (usable(act)) { const v = act!.value as { trades: number; buys: number; sells: number; volumeUsd: number; anomalous: number }; const last = act!.table?.rows[0]; p.lines.push({ text: `Recent DEX trades (latest page): ${v.trades} trade${v.trades === 1 ? "" : "s"}, ${v.buys} buys / ${v.sells} sells, ${usdC(v.volumeUsd)} volume${v.anomalous ? ` (${v.anomalous} flagged anomalous, excluded)` : ""}.`, source: { ...src(act!), ...(last?.[6] ? { url: `https://solscan.io/tx/${String(last[6])}` } : {}) } }); }
+      else p.notes.push(`DEX trades: ${act?.caveats[0] ?? "unavailable"}`);
+      if (usable(xf)) { const v = xf!.value as { transfers: number; in: number; out: number }; const last = xf!.table?.rows[0]; p.lines.push({ text: `Token transfers (latest page, separate from trades): ${v.in} in, ${v.out} out.`, source: { ...src(xf!), ...(last?.[5] ? { url: `https://solscan.io/tx/${String(last[5])}` } : {}) } }); }
+      else p.notes.push(`Transfers: ${xf?.caveats[0] ?? "unavailable"}`);
+      p.caveats.push("Read on request only. No identity is inferred, nothing is monitored in the background, and no wallet is followed or copied. Provider-indexed history can be incomplete.");
       break;
     }
     case "SCAN_MARKETS": {

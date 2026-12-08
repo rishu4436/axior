@@ -99,6 +99,27 @@ export function walletActivity(subject: string, raw: any, source: SourceRef, sym
   });
 }
 
+/** Token transfers in/out of a wallet (`/onchain/networks/solana/wallets/{address}/transfers`). Transfers are not buys or sells. */
+export function walletTransfers(subject: string, raw: any, source: SourceRef, wallet: string): Finding {
+  const t: any[] = Array.isArray(raw?.data) ? raw.data : [];
+  if (!t.length) return unavailable("portfolio.transfers", subject, "Token transfers", "EMPTY", "CoinGecko wallet transfers", "No token transfers indexed for this wallet in the provider's window.", [source]);
+  const rows = t.map((x) => x.attributes ?? {}).map((a) => {
+    const from = String(a.from_address ?? ""), to = String(a.to_address ?? "");
+    const dir = a.direction ? String(a.direction).toLowerCase() : to === wallet ? "in" : from === wallet ? "out" : "unknown";
+    return { at: String(a.block_timestamp ?? ""), dir, symbol: a.symbol ? String(a.symbol) : null, token: String(a.token_address ?? ""), amount: toNum(a.amount), counterparty: dir === "in" ? from : dir === "out" ? to : null, tx: String(a.tx_hash ?? "") };
+  });
+  const ins = rows.filter((r) => r.dir === "in").length, outs = rows.filter((r) => r.dir === "out").length;
+  const newest = rows.map((r) => r.at).filter(Boolean).sort().pop() ?? null;
+  return finding({
+    kind: "portfolio.transfers", subject, title: "Token transfers", value: { transfers: rows.length, in: ins, out: outs, unknown: rows.length - ins - outs, newest },
+    availability: "AVAILABLE", sources: [{ ...source, sourceTimestamp: newest }],
+    method: "CoinGecko wallet transfers (latest page, up to 50). Direction from the provider, else from/to vs this address. Transfers are listed separately from DEX trades and are never counted as buys, sells or P&L.",
+    caveats: ["Only the most recent page is shown.", "Native SOL transfer coverage depends on the provider and may be incomplete.", "Counterparty addresses are shown as-is; no identity is inferred."],
+    metrics: [m("Transfers (page)", rows.length, "count"), m("In", ins, "count"), m("Out", outs, "count")],
+    table: { columns: ["Time", "Direction", "Token", "Amount", "Counterparty", "Tx"], rows: rows.slice(0, 25).map((r) => [r.at, r.dir, r.symbol ?? r.token, r.amount, r.counterparty, r.tx]) },
+  });
+}
+
 export interface PreTradeInput {
   subject: string;
   symbol: string;
