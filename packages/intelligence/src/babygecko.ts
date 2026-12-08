@@ -3,6 +3,7 @@
  * Nothing here fetches data or calls a model. Imports are type-only so client bundles stay small.
  */
 import type { LevelsValue, LevelZone } from "./analytics/levels";
+import { pxText } from "./babygecko-narrate";
 
 export const BG_TABS = ["brief", "levels", "news", "onchain", "events"] as const;
 export type BgTab = (typeof BG_TABS)[number];
@@ -41,7 +42,7 @@ export const BG_SECTION_LABEL: Record<BgSection, string> = {
  */
 export const BG_SECTION_ORDER: Record<BgProfile, BgSection[]> = {
   stablecoin: ["peg", "liquidity", "security", "holders", "execution", "news", "portfolio"],
-  memecoin: ["overview", "security", "liquidity", "holders", "smart_money", "technicals", "levels", "insights", "derivatives", "execution", "portfolio"],
+  memecoin: ["security", "overview", "liquidity", "holders", "smart_money", "technicals", "levels", "insights", "derivatives", "execution", "portfolio"],
   tokenized_equity: ["rwa", "overview", "technicals", "levels", "execution", "security", "events", "insights", "portfolio"],
   major: ["overview", "technicals", "levels", "insights", "derivatives", "liquidity", "smart_money", "execution", "portfolio"],
   crypto: ["overview", "technicals", "levels", "insights", "liquidity", "security", "derivatives", "smart_money", "execution", "portfolio"],
@@ -122,7 +123,7 @@ export function detectAlerts(i: DetectInput): BgAlert[] {
     out.push({
       key: `resistance_approach:${i.subject}:${z.low.toPrecision(6)}`, kind: "resistance_approach", subject: i.subject, severity: "info",
       title: `${i.symbol} is ${z.inZone ? "inside" : "approaching"} a resistance zone`,
-      detail: z.inZone ? `Price ${i.levels.value.close.toPrecision(6)} is trading inside the ${z.low.toPrecision(6)}–${z.high.toPrecision(6)} zone (${z.touches} prior swing reactions).` : `Price ${i.levels.value.close.toPrecision(6)} is ${r2(z.distancePct)}% below the ${z.low.toPrecision(6)}–${z.high.toPrecision(6)} zone (${z.touches} prior swing reactions).`,
+      detail: z.inZone ? `Price ${pxText(i.levels.value.close)} is trading inside the ${pxText(z.low)}–${pxText(z.high)} zone (${z.touches} prior swing reactions).` : `Price ${pxText(i.levels.value.close)} is ${r2(z.distancePct)}% below the ${pxText(z.low)}–${pxText(z.high)} zone (${z.touches} prior swing reactions).`,
       evidence: { close: i.levels.value.close, zoneLow: z.low, zoneHigh: z.high, distancePct: r2(z.distancePct), touches: z.touches },
       source: { provider: "axior", endpoint: `levels over ${i.levels.endpoint}`, at: i.levels.fetchedAt },
     });

@@ -145,3 +145,8 @@ body[data-density="compact"] {
   .axior-loader .axior-swoosh-fill { fill: unset; }
   .axior-loader .axior-swoosh-draw { display: none !important; animation: none !important; }
 }
+
+/* BabyGecko deep research docks beside the terminal at ≥ 1440 px; the watchlist steps aside so the chart and order ticket stay usable. */
+@media (min-width: 1440px) {
+  body:has([data-testid="babygecko"][data-mode="deep"][data-docked="true"]) .trade-watchlist { display: none; }
+}
