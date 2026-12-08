@@ -7,7 +7,7 @@ import { api } from "@/lib/api";
 import type { RwaRow } from "@/lib/types";
 import { changeClass, fmtPct, fmtUsd, shortAddr } from "@/lib/format";
 import { tradable } from "@/lib/assets";
-import { useNow } from "@/lib/hooks";
+import { useHydrated, useNow } from "@/lib/hooks";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag, Sparkline, StatusBadge } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import { RwaInstrumentIntel, useRwaIntel } from "@/components/RwaIntel";
@@ -32,7 +32,9 @@ export function RwaView() {
   const q = useQuery({ queryKey: ["rwa", type], queryFn: () => api<RwaRow[]>(`/api/v1/rwa${type === "all" ? "" : `?asset_type=${type}`}`), refetchInterval: 120_000 });
   const rows = useMemo(() => [...(q.data?.data ?? [])].sort((a, b) => (b.marketCap ?? 0) - (a.marketCap ?? 0)), [q.data]);
   const selected = rows.find((r) => r.id === sel) ?? rows.find((r) => r.solanaInstruments.length > 0) ?? rows[0];
-  const session = usSession(now);
+  // The page is prerendered at build time: compute the session only after hydration so server and client HTML match.
+  const hydrated = useHydrated();
+  const session = hydrated ? usSession(now) : { open: false, label: "US session…" };
   const onSolana = rows.filter((r) => r.solanaInstruments.length).length;
   const intel = useRwaIntel();
   const intelBy = new Map((intel.data?.data.assets ?? []).map((a) => [a.assetId, a]));
