@@ -19,7 +19,7 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 2.1 | Bubble: one page-aware observation, expand, dismiss, accessible | DONE | `babygecko-bubble` (role=status, polite), dismiss, 2-line clamp. |
 | 2.2 | Searchable combobox / mobile full sheet | DONE | Desktop fixed popover, mobile full-screen sheet (tests). |
 | 2.2 | Search by name, ticker, mint, CoinGecko ID | DONE | Local registry + debounced (350 ms), abortable CoinGecko `/search`. |
-| 2.2 | Search by pool | NOT STARTED | — |
+| 2.2 | Search by pool | DONE | Picker “Pools” filter → /api/v1/search/pools (CoinGecko onchain, paid key; keyless says so). Shows DEX, liquidity, 24h volume, heuristic flags, copyable pool address. Opens the terminal only when the base token is a verified AXIOR market (AXIOR still routes via Jupiter, not the chosen pool); otherwise research-only link to GeckoTerminal. |
 | 2.2 | Switch base/quote independently | PARTIAL | Quote side shows USDC only (the only quote AXIOR routes); no fabricated pairs. |
 | 2.2 | Favorites first, empty state, star without closing | PARTIAL | Done; persisted per browser (existing watchlist), not per wallet. |
 | 2.2 | Results: icon fallback, chain, truncated mint + copy, verified badge, capability label | DONE | Labels: Tradable / RWA · tradable / Research only. |
@@ -62,3 +62,5 @@ Priorities and acceptance criteria for these §0 scope items are in spec lines 2
 
 - 2026-12-09 00:10 IST — **P0 in production.** PR #37 → next, release PR #38 → main (f9169eb). CI green (verify, secrets, e2e-preview: 63 passed, 3 flaky-on-retry). Candidate dpl_3uvW1B4BJs7eRpzKcr7DrhG8WjYN verified at 1440/390, then `vercel promote`d; https://axior-app.vercel.app/api/v1/version reports f9169eb. Smoke: Jupiter spot quote USDC→SOL ok, Lend markets 362 borrow / 79 earn with all three sources ok; BabyGecko chat/zones, picker, SOL views pass against production. Rollback: 4dc62e6 / dpl_2eKdgWaqnCBH23aoXaXMDT8uqJky.
 - P1 in PR #39: Funding and Earn & Borrow bubbles, chat AbortController on navigation, degraded header states.
+- 2026-12-09 00:50 IST — **P1 batch 1 in production.** PR #39 → next, release PR #40 → main (2fda513). CI green (e2e-preview 65 passed, 3 flaky-on-retry). Candidate dpl_5cj5tsNdZW6YgRZ6CqYwtL2KoSQY verified at 1440/390 (funding/earn bubbles, chat zones, SOL views pass), promoted; production /api/v1/version = 2fda513. Smoke: Jupiter quote ok, Lend 362/79 all sources ok. Rollback: f9169eb / dpl_3uvW1B4BJs7eRpzKcr7DrhG8WjYN.
+- P1 batch 2 in PR #41: pool search in the pair picker.
