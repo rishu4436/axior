@@ -113,9 +113,17 @@ test.describe("desktop 1440", () => {
     await input.fill("RSI");
     await input.press("Enter");
     await expect(page.getByRole("button", { name: "RSI 14" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-    await input.fill("show fibonacci");
+    await input.fill("draw fibonacci");
     await input.press("Enter");
-    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/not available in BabyGecko Core yet/i, { timeout: 30_000 });
+    // Either confirmed-swing Fibonacci levels are drawn from the chart's candles, or the reason none were drawn is stated.
+    await expect(page.getByTestId("chart-bg-fib").or(page.getByTestId("bg-chat-note").filter({ hasText: /No valid swing|Fibonacci unavailable|rate limit|Data unavailable/i }).first())).toBeVisible({ timeout: 60_000 });
+    if (await page.getByTestId("chart-bg-fib").count()) {
+      await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/Retracements: 38\.2%/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-fib.png` });
+      await input.fill("clear babygecko drawings");
+      await input.press("Enter");
+      await expect(page.getByTestId("chart-bg-fib")).toHaveCount(0, { timeout: 15_000 });
+    }
     expect(mutations).toEqual([]);
   });
 

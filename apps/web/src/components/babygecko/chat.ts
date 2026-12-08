@@ -13,7 +13,7 @@ import { pxText } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
 import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
-import { ASSETS, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
+import { ASSETS, fibFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
   version: number; page: PageKind; marketId: string | null; chartTf: string;
@@ -32,7 +32,7 @@ const pctTxt = (x: number | null | undefined) => (x == null ? "—" : `${x > 0 ?
 const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
 
 const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
-  DRAW_FIBONACCI: "Fibonacci retracements", PORTFOLIO_STRESS: "Portfolio stress testing", LP_ANALYSIS: "LP planning", EXECUTION_REPORT: "Execution reports in chat",
+  PORTFOLIO_STRESS: "Portfolio stress testing", LP_ANALYSIS: "LP planning", EXECUTION_REPORT: "Execution reports in chat",
   STRATEGY_REPORT: "Strategy reports in chat", REPLAY: "Historical replay",
 };
 
@@ -116,7 +116,30 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       else p.notes.push("Open a market in Trade to change the chart timeframe.");
       break;
     }
-    case "CLEAR_OVERLAYS": p.auto.push({ type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }); p.notes.push("Cleared BabyGecko's zones. Your orders, position lines and indicators were not touched."); break;
+    case "DRAW_FIBONACCI": {
+      if (!a) break;
+      if (!id) { notInUniverse(a); p.notes.push("Fibonacci is drawn only on AXIOR terminal charts."); break; }
+      const asked = i.timeframes.find((t) => t !== c.chartTf);
+      if (asked && !CHART_INTERVALS[asked]) { p.notes.push(`${asked} candles are not available on the chart (CoinGecko gives 30m, 4h and 4d here). Nothing was drawn at a different timeframe.`); }
+      const tf = asked && CHART_INTERVALS[asked] ? asked : c.chartTf;
+      const r = await fibFor(qc, id, tf);
+      if ("error" in r) { p.notes.push(`Fibonacci unavailable: ${r.error}. Nothing was drawn.`); break; }
+      if (!r.fib.ok) { p.notes.push(`No valid swing on ${tf} candles (${r.fib.detail}), so no Fibonacci levels were drawn.`); break; }
+      const f = r.fib; const fmt = (x: number) => pxText(x);
+      const key = f.levels.filter((l) => [0.382, 0.5, 0.618].includes(l.ratio)).map((l) => `${(l.ratio * 100).toFixed(1)}% ${fmt(l.price)}`).join(", ");
+      const d = (t: number) => new Date(t * 1000).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+      p.lines.push({ text: `${a.symbol} ${tf} ${f.direction === "UP" ? "up-swing" : "down-swing"}: confirmed swing ${f.direction === "UP" ? "low" : "high"} ${fmt(f.direction === "UP" ? f.low.price : f.high.price)} (${d(f.direction === "UP" ? f.low.time : f.high.time)} IST) → ${f.direction === "UP" ? "high" : "low"} ${fmt(f.direction === "UP" ? f.high.price : f.low.price)} (${d(f.direction === "UP" ? f.high.time : f.low.time)} IST). Retracements: ${key}.`, source: { provider: "CoinGecko", endpoint: "/coins/{id}/ohlc", at: new Date(r.fetchedAt).toISOString() } });
+      p.method = `Fibonacci: highest confirmed pivot high and lowest confirmed pivot low (3 bars each side, last candle excluded) over the last ${f.bars} closed ${tf} candles; levels 0–100% at 23.6/38.2/50/61.8/78.6.`;
+      p.caveats.push("Fibonacci levels are reference prices, not predictions; price can move through them.");
+      const draw: WorkspaceAction = { type: "DRAW_FIBONACCI", marketId: id, timeframe: tf, contextVersion: c.version };
+      if (here) {
+        if (tf !== c.chartTf) p.auto.push({ type: "SET_TIMEFRAME", timeframe: tf, marketId: id, contextVersion: c.version });
+        p.auto.push(draw);
+        p.buttons.push({ label: "Hide drawings", action: { type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }, testId: "bg-hide-zones" });
+      } else p.buttons.push(openBtn(a, c.version, `Open ${a.symbol} to draw`));
+      break;
+    }
+    case "CLEAR_OVERLAYS": p.auto.push({ type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }); p.notes.push("Cleared BabyGecko's drawings (zones and Fibonacci). Your orders, position lines and indicators were not touched."); break;
     case "COMPARE_ASSETS": {
       const list = i.assets.slice(0, 4);
       const ids = list.map((x) => x.coinId).filter(Boolean) as string[];
