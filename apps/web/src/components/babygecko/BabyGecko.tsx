@@ -10,6 +10,7 @@ import { chartIntervalFor, PAGE_LABEL, pageOf, pickInsight, suggestionsFor, LEVE
 import { useTradablePrices } from "@/lib/hooks";
 import { fmtPct } from "@/lib/format";
 import type { FundingRow, MarketRow } from "@/lib/types";
+import type { EarnMarket } from "@axior/lending";
 import { api } from "@/lib/api";
 import { useApp } from "@/store/app";
 import { BG_UI_TABS, BG_UI_TAB_LABEL, BG_WIDTH, useBabyGecko, type BgMode, type BgUiTab } from "@/store/babygecko";
@@ -150,6 +151,9 @@ function useAlertsFor(assetId: string, d: BgData | undefined): BgAlert[] {
 }
 
 /** One material, page-aware observation for the collapsed bubble, built only from sourced data. Null = logo only. */
+/** Same hourly-compounding APY→APR conversion as @axior/lending (inlined: BabyGecko must not import lending/tx modules). */
+const apyToApr = (apy: number) => 8760 * (Math.pow(1 + apy, 1 / 8760) - 1);
+
 function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData | undefined, alerts: BgAlert[]): (Insight & { source: string }) | null {
   const demo = useApp((s) => s.demo);
   const mode = useApp((s) => s.mode);
@@ -157,6 +161,7 @@ function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData 
   const markets = useQuery({ queryKey: ["markets", "solana", 1], queryFn: () => api<MarketRow[]>("/api/v1/markets?view=solana"), staleTime: 120_000, enabled: page === "markets" });
   const rwa = useQuery({ ...rwaQuery, enabled: page === "rwa" });
   const funding = useQuery({ queryKey: ["funding"], queryFn: () => api<FundingRow[]>("/api/v1/funding"), staleTime: 120_000, enabled: page === "funding" });
+  const lending = useQuery({ queryKey: ["lending-markets"], queryFn: () => api<{ earn: EarnMarket[] }>("/api/v1/lending/markets"), staleTime: 60_000, enabled: page === "earn" });
   return useMemo(() => {
     const now = Date.now();
     if ((page === "trade" || page === "research") && routed && d) {
@@ -194,8 +199,17 @@ function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData 
         return { id: `funding-sol:${longs}:${shorts}`, page, assetId: null, priority: "low", text: `SOL perpetuals on ${sol.length} venues with ≥ $1M 24h volume: longs pay shorts on ${longs}, shorts pay longs on ${shorts}. Rates are per funding period (not annualized).`, at: now, source: `CoinGecko /derivatives · ${when(funding.data.meta.fetchedAt)}` };
       }
     }
+    if (page === "earn" && lending.data) {
+      // Normalize APY (Kamino) to APR like the Earn page does, so venues are compared on one basis.
+      const usdc = lending.data.data.earn.filter((m) => m.asset.symbol === "USDC" && m.totalRate != null && Number.isFinite(m.totalRate)).map((m) => ({ m, apr: m.rateKind === "APY" ? apyToApr(m.totalRate!) : m.totalRate! }));
+      if (usdc.length >= 2) {
+        const { m: top, apr } = [...usdc].sort((a, b) => b.apr - a.apr)[0]!;
+        const venue = top.venue === "kamino" ? "Kamino" : "Jupiter Lend";
+        return { id: `earn-usdc:${top.id}`, page, assetId: null, priority: "low", text: `Highest USDC supply rate across ${usdc.length} venue markets: ${(apr * 100).toFixed(2)}% APR${top.rateKind === "APY" ? " (from APY)" : ""} on ${venue}${top.rewardsRate ? ", including rewards" : ""}. Variable, not a guarantee.`, at: now, source: `${venue} public API · ${when(top.fetchedAt)}` };
+      }
+    }
     return null;
-  }, [page, routed, d, alerts, assetId, markets.data, demo, mode, prices.data, rwa.data, funding.data]);
+  }, [page, routed, d, alerts, assetId, markets.data, demo, mode, prices.data, rwa.data, funding.data, lending.data]);
 }
 
 function Launcher({ page, assetId, routed, data, alerts, busy, onOpen, mobile }: { page: PageKind; assetId: string; routed: boolean; data?: BgData; alerts: BgAlert[]; busy: boolean; onOpen: () => void; mobile: boolean }) {
