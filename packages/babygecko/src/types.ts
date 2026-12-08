@@ -41,14 +41,16 @@ export type ReasonCode =
   | "ASSET_NOT_IN_UNIVERSE" | "TIMEFRAME_UNAVAILABLE" | "TIMEFRAME_AMBIGUOUS" | "INDICATOR_UNAVAILABLE" | "NOT_IMPLEMENTED" | "NEGATED_SKIPPED"
   | "HYPOTHETICAL_SKIPPED" | "EXAMPLE_SKIPPED" | "FILTER_INVALID" | "ADDRESS_REQUIRED";
 
-export type FilterMetric = "volume24h" | "marketCap" | "change24h" | "change7d" | "price";
+export type FilterMetric = "volume24h" | "marketCap" | "change24h" | "change7d" | "price" | "liquidity" | "fdv";
+/** Trend predicates that need a defined comparison window (spec §9); evaluated only where the data exists, never passed as unknown. */
+export interface ScanTrend { metric: "volume" | "holders"; dir: "up" | "down"; text: string }
 export interface ScanFilter { metric: FilterMetric; op: "gt" | "lt"; value: number; unit: "usd" | "pct"; text: string }
 
 export interface ParsedIntent {
   kind: IntentKind; clause: string; assets: AssetRef[];
   /** Explicit candle intervals the user asked for in this clause (normalized, e.g. "1h", "4h", "1D"). */
   timeframes: string[];
-  indicator?: Indicator; indicatorOn?: boolean; address?: string; filters?: ScanFilter[];
+  indicator?: Indicator; indicatorOn?: boolean; address?: string; filters?: ScanFilter[]; trends?: ScanTrend[];
   /** Rule-derived match strength (exact keyword=3, alias=2, typo-corrected=1). Not a model probability. */
   match: number;
 }

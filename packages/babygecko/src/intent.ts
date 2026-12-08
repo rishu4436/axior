@@ -5,7 +5,7 @@
  * decide SUPPORTED / PARTIAL / AMBIGUOUS / UNSUPPORTED with reason codes.
  */
 import { defaultCatalog, toRef } from "./catalog";
-import { parseFilters } from "./numbers";
+import { parseFilters, parseTrends } from "./numbers";
 import { findTimeframes } from "./timeframe";
 import type { AssetRef, CatalogEntry, Clarification, Indicator, IntentKind, ParsedIntent, ReasonCode, ResolveResult } from "./types";
 
@@ -33,7 +33,7 @@ const PATTERNS: [IntentKind, RegExp][] = [
   ["PORTFOLIO_STRESS", /\b(stress[- ]?test|scenario|what if [\w\s$&]*(drops?|falls?|crash(es)?|dumps?|tanks?|declines?|rises?|pumps?|gains?|depegs?|goes (up|down))|if [\w\s$&]{1,20} (drops?|falls?|crash(es)?|dumps?|tanks?|pumps?|rises?|depegs?) (by )?\d)/],
   ["PORTFOLIO_BRIEF", /\b(my (portfolio|holdings|positions|bags?|balance|account|pnl|p&l)|portfolio)\b/],
   ["WALLET_RESEARCH", /\b(wallet|address)\b/],
-  ["SCAN_MARKETS", /\b(scan|scanner|screen|screener|movers|gainers|losers|top tokens|find tokens|find coins|radar|megafilter|filter|filters)\b/],
+  ["SCAN_MARKETS", /\b(scan|scanner|screen|screener|movers|gainers|losers|top tokens|find tokens|find coins|radar|megafilter|filter|filters)\b|\b(find|show|list|search)\b[\w\s$]{0,20}?\b(tokens|coins|pools|memecoins)\b[\w\s]{0,10}?\b(with|where|that|above|over|under|below)\b/],
   ["TOKEN_HEALTH", /\b(safe|safety|rug|rugpull|honeypot|security|health|holders?|concentration|liquidity|risky|risk|mint authority|freeze authority)\b/],
   ["FUNDING_COMPARE", /\b(funding|funding rates?|basis|open interest|oi|perps? rates?)\b/],
   ["RWA_ANALYSIS", /\b(premium|discount|issuer|underlying|market hours|xstocks?|rwa|tokenized|tokenised|nav)\b/],
@@ -228,7 +228,7 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
       const pi: ParsedIntent = { kind, clause: orig.trim().slice(0, 200), assets: kind === "SCAN_MARKETS" || kind === "PORTFOLIO_BRIEF" || kind === "FUNDING_COMPARE" ? assets.slice(0, 1) : assets.slice(0, kind === "COMPARE_ASSETS" ? 4 : 1), timeframes: tfs, match: found.find((f) => f.kind === kind)?.match ?? 2 };
       if (kind === "SHOW_INDICATOR" && ind) { pi.indicator = ind; pi.indicatorOn = indOn; }
       if (kind === "WALLET_RESEARCH" && addresses[0]) pi.address = addresses[0];
-      if (kind === "SCAN_MARKETS") { const f = parseFilters(clause); pi.filters = f.filters; if (f.invalid.length) { reasons.add("FILTER_INVALID"); base.notes.push(`Could not use: ${f.invalid.join("; ")}`); } }
+      if (kind === "SCAN_MARKETS") { const f = parseFilters(clause); pi.filters = f.filters; const tr = parseTrends(clause); if (tr.length) pi.trends = tr; if (f.invalid.length) { reasons.add("FILTER_INVALID"); base.notes.push(`Could not use: ${f.invalid.join("; ")}`); } }
       if (!IMPLEMENTED_INTENTS.has(kind)) reasons.add("NOT_IMPLEMENTED");
       base.intents.push(pi);
       }

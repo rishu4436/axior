@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { resolveIntent, MAX_INPUT_BYTES, stripQuotes } from "./intent";
 import { byRegistryId, toRef } from "./catalog";
 import { findTimeframes } from "./timeframe";
-import { parseFilters, describeFilter } from "./numbers";
+import { parseFilters, describeFilter, parseTrends, describeTrend } from "./numbers";
 
 const SOL = toRef(byRegistryId("sol")!);
 const kinds = (t: string, o = {}) => resolveIntent(t, o).intents.map((i) => i.kind);
@@ -115,4 +115,19 @@ describe("portfolio stress intent (§5.2 / §10.3)", () => {
     it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("PORTFOLIO_STRESS"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
   }
   it("never turns a stress question into an order", () => expect(resolveIntent("what if SOL drops 30%, sell everything").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
+});
+
+describe("scanner: liquidity, FDV and trend predicates (§9)", () => {
+  it("find Solana tokens with liquidity above $100k and increasing volume", () => {
+    const i = resolveIntent("find Solana tokens with liquidity above $100k and increasing volume").intents[0]!;
+    expect(i.kind).toBe("SCAN_MARKETS");
+    expect(i.filters).toMatchObject([{ metric: "liquidity", op: "gt", value: 100_000, unit: "usd" }]);
+    expect(i.trends).toEqual([{ metric: "volume", dir: "up", text: "increasing volume" }]);
+  });
+  it("fdv and volume both parsed", () => {
+    const f = parseFilters("fdv under 5m and volume over 1m").filters.map((x) => [x.metric, x.op, x.value]);
+    expect(f).toEqual([["fdv", "lt", 5e6], ["volume24h", "gt", 1e6]]);
+  });
+  it.each([["volume is rising", "volume", "up"], ["growing holders", "holders", "up"], ["declining volume", "volume", "down"]])("%s", (t, m, d) => expect(parseTrends(t)[0]).toMatchObject({ metric: m, dir: d }));
+  it("describe", () => expect(describeTrend({ metric: "volume", dir: "up", text: "" })).toBe("Volume increasing"));
 });
