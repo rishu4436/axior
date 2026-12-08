@@ -40,7 +40,8 @@ Status legend: DONE · PARTIAL (what is missing is stated) · NOT STARTED · N/A
 | 2.4 | Portfolio context | PARTIAL | Demo 24h holdings change (estimated, shown only when all marks exist); live wallet 24h not built. |
 | 2.4 | RWA context | PARTIAL | US session open/closed bubble; premium per asset in chat. |
 | 2.4 | Wallet investigation | PARTIAL | Chat: public-address balances (verified vs unverified), no identity inference, no history/P&L. |
-| 2.4 | Funding / Earn & Borrow / Strategies / Tx preview context | NOT STARTED | Logo-only bubble (honest idle); chat suggestions per page. |
+| 2.4 | Funding context | DONE | Bubble: SOL perp funding direction across venues with ≥ $1M volume (CoinGecko /derivatives, per-period, not annualized). |
+| 2.4 | Earn & Borrow / Strategies / Tx preview context | NOT STARTED | Logo-only bubble (honest idle); chat suggestions per page. |
 | 2.4 | Landing/Home "Did you know?" | N/A | `/` redirects to `/trade/sol`; reviewed glossary exists in code but there is no landing page. |
 | 2.4 | News list / article states | N/A | AXIOR has no news pages; news is inside BabyGecko and asset research. |
 | 2.4 | Context switches immediately, wallet dialogs take precedence, mute, private context per account | DONE | Wallet menu / connecting / tx-pending hide the assistant; account change drops private chat. |

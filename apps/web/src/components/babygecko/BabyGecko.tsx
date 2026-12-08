@@ -9,7 +9,7 @@ import { BG_PROFILE_LABEL, detectAlerts, type BgAlert } from "@axior/intelligenc
 import { chartIntervalFor, PAGE_LABEL, pageOf, pickInsight, suggestionsFor, LEVELS_TIMEFRAME, type Insight, type PageKind } from "@axior/babygecko";
 import { useTradablePrices } from "@/lib/hooks";
 import { fmtPct } from "@/lib/format";
-import type { MarketRow } from "@/lib/types";
+import type { FundingRow, MarketRow } from "@/lib/types";
 import { api } from "@/lib/api";
 import { useApp } from "@/store/app";
 import { BG_UI_TABS, BG_UI_TAB_LABEL, BG_WIDTH, useBabyGecko, type BgMode, type BgUiTab } from "@/store/babygecko";
@@ -156,6 +156,7 @@ function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData 
   const prices = useTradablePrices();
   const markets = useQuery({ queryKey: ["markets", "solana", 1], queryFn: () => api<MarketRow[]>("/api/v1/markets?view=solana"), staleTime: 120_000, enabled: page === "markets" });
   const rwa = useQuery({ ...rwaQuery, enabled: page === "rwa" });
+  const funding = useQuery({ queryKey: ["funding"], queryFn: () => api<FundingRow[]>("/api/v1/funding"), staleTime: 120_000, enabled: page === "funding" });
   return useMemo(() => {
     const now = Date.now();
     if ((page === "trade" || page === "research") && routed && d) {
@@ -186,8 +187,15 @@ function useInsight(page: PageKind, assetId: string, routed: boolean, d: BgData 
       const x = rwa.data.data.assets.find((r) => r.reference.sessionOpen != null);
       if (x) return { id: `rwa-session:${x.reference.sessionOpen ? "open" : "closed"}`, page, assetId: null, priority: "low", text: x.reference.sessionOpen ? "US equity regular session is open: xStock premiums vs Pyth reference are live." : "US equity market is closed: xStocks keep trading on-chain and can drift from the underlying until the next open.", at: now, source: `AXIOR session clock · Pyth · ${when(rwa.data.data.fetchedAt)}` };
     }
+    if (page === "funding" && funding.data) {
+      const sol = funding.data.data.filter((r) => r.underlying === "SOL" && r.direction && (r.volume24hUsd ?? 0) >= 1_000_000);
+      if (sol.length >= 3) {
+        const longs = sol.filter((r) => r.direction === "LONGS_PAY_SHORTS").length, shorts = sol.filter((r) => r.direction === "SHORTS_PAY_LONGS").length;
+        return { id: `funding-sol:${longs}:${shorts}`, page, assetId: null, priority: "low", text: `SOL perpetuals on ${sol.length} venues with ≥ $1M 24h volume: longs pay shorts on ${longs}, shorts pay longs on ${shorts}. Rates are per funding period (not annualized).`, at: now, source: `CoinGecko /derivatives · ${when(funding.data.meta.fetchedAt)}` };
+      }
+    }
     return null;
-  }, [page, routed, d, alerts, assetId, markets.data, demo, mode, prices.data, rwa.data]);
+  }, [page, routed, d, alerts, assetId, markets.data, demo, mode, prices.data, rwa.data, funding.data]);
 }
 
 function Launcher({ page, assetId, routed, data, alerts, busy, onOpen, mobile }: { page: PageKind; assetId: string; routed: boolean; data?: BgData; alerts: BgAlert[]; busy: boolean; onOpen: () => void; mobile: boolean }) {
