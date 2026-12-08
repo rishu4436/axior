@@ -27,13 +27,16 @@ export type WorkspaceAction =
   | { type: "OPEN_ASSET"; asset: AssetRef; contextVersion: number }
   | { type: "OPEN_RESEARCH_SECTION"; section: string; contextVersion: number }
   | { type: "APPLY_SCANNER_FILTERS"; filters: Record<string, unknown>; contextVersion: number }
-  | { type: "OPEN_EXECUTION_REPORT"; receiptId: string; contextVersion: number };
+  | { type: "OPEN_EXECUTION_REPORT"; receiptId: string; contextVersion: number }
+  /** Personal feed preferences (local UI state only). */
+  | { type: "MUTE_FEED_SOURCE"; publisher: string; on: boolean; contextVersion: number }
+  | { type: "CLEAR_FEED_HISTORY"; contextVersion: number };
 export type WorkspaceActionType = WorkspaceAction["type"];
 
 export type IntentKind =
   | "ANALYZE_ASSET" | "DRAW_LEVELS" | "SHOW_INDICATOR" | "DRAW_FIBONACCI" | "ANALYZE_TREND" | "COMPARE_ASSETS" | "SUMMARIZE_NEWS" | "SHOW_EVENTS"
   | "EXPLAIN_MOVE" | "WALLET_RESEARCH" | "PORTFOLIO_BRIEF" | "PORTFOLIO_STRESS" | "SCAN_MARKETS" | "TOKEN_HEALTH" | "FUNDING_COMPARE" | "RWA_ANALYSIS"
-  | "LP_ANALYSIS" | "EXECUTION_REPORT" | "STRATEGY_REPORT" | "REPLAY" | "CLEAR_OVERLAYS" | "SET_TIMEFRAME";
+  | "PERSONAL_FEED" | "LP_ANALYSIS" | "EXECUTION_REPORT" | "STRATEGY_REPORT" | "REPLAY" | "CLEAR_OVERLAYS" | "SET_TIMEFRAME";
 
 export type ResolveStatus = "SUPPORTED" | "PARTIAL" | "AMBIGUOUS" | "UNSUPPORTED";
 export type ReasonCode =

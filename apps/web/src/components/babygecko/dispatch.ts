@@ -68,6 +68,8 @@ export function useDispatch() {
       }
       case "APPLY_SCANNER_FILTERS": router.push("/markets"); break;
       case "OPEN_EXECUTION_REPORT": router.push("/portfolio"); break;
+      case "MUTE_FEED_SOURCE": { const s = useBabyGecko.getState(); const rest = s.feedMuted.filter((x) => x.toLowerCase() !== act.publisher.toLowerCase()); s.set({ feedMuted: act.on ? [...rest, act.publisher].slice(-50) : rest }); break; }
+      case "CLEAR_FEED_HISTORY": useBabyGecko.getState().set({ feedRecent: [] }); break;
     }
     return chk;
   }, [router, qc]);

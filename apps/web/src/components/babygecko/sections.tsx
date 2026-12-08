@@ -95,7 +95,8 @@ export function NewsTab({ d }: { d: BgData }) {
   const ins = d.findings.find((f) => f.kind === "context.insights");
   const news = d.findings.find((f) => f.kind === "context.news");
   const insItems = ((ins?.value as { items?: { title: string; description: string; postedAt: string | null }[] } | null)?.items ?? []).slice(0, 5);
-  const newsItems = ((news?.value as { items?: { title: string; publisher: string; postedAt: string | null; url: string }[] } | null)?.items ?? []).slice(0, 10);
+  const nv = news?.value as { items?: { title: string; publisher: string; postedAt: string | null; url: string; alsoReportedBy?: { publisher: string; url: string }[] }[]; headlines?: number; stories?: number } | null;
+  const newsItems = (nv?.items ?? []).slice(0, 10);
   return (
     <div className="space-y-3" data-testid="babygecko-news">
       <section data-section="insights">
@@ -104,8 +105,8 @@ export function NewsTab({ d }: { d: BgData }) {
           : <p className="text-fg-3">{ins ? <><AvailabilityBadge a={ins.availability} /> {ins.caveats[0] ?? "No CoinGecko insights for this asset."}</> : "No CoinGecko insights for this asset."}</p>}
       </section>
       <section data-section="news">
-        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-3">News <span className="normal-case">(original sources)</span></h3>
-        {newsItems.length ? <ul className="space-y-1.5">{newsItems.map((it, i) => <li key={i}><a href={it.url} target="_blank" rel="noopener noreferrer" className="font-medium text-fg hover:text-brand-fg">{it.title}</a><p className="text-[10px] text-fg-3">{it.publisher} · {when(it.postedAt)} · via CoinGecko /news</p></li>)}</ul>
+        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-fg-3">News <span className="normal-case">(original sources{nv?.headlines != null && nv.stories != null && nv.headlines !== nv.stories ? ` · ${nv.headlines} headlines → ${nv.stories} stories` : ""})</span></h3>
+        {newsItems.length ? <ul className="space-y-1.5">{newsItems.map((it, i) => <li key={i}><a href={it.url} target="_blank" rel="noopener noreferrer" className="font-medium text-fg hover:text-brand-fg">{it.title}</a><p className="text-[10px] text-fg-3">{it.publisher} · {when(it.postedAt)} · via CoinGecko /news{it.alsoReportedBy?.length ? <span data-testid="bg-news-also"> · also {it.alsoReportedBy.map((x) => x.publisher).filter((p, k, arr) => arr.indexOf(p) === k).join(", ")} (same story, counted once)</span> : null}</p></li>)}</ul>
           : <p className="text-fg-3">{news ? <><AvailabilityBadge a={news.availability} /> {news.caveats[0] ?? "No recent news."}</> : "No recent news."}</p>}
       </section>
     </div>

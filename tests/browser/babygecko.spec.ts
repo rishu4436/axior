@@ -211,6 +211,36 @@ test.describe("desktop 1440", () => {
     } else await expect(page.getByRole("radio", { name: "1D" })).toHaveAttribute("aria-checked", "true");
   });
 
+  test("chat: personal feed puts holdings/watchlist first, de-duplicates syndicated stories, and can mute a source (§8)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("show my news feed");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    // Default watchlist (SOL, JUP, NVDAX, BONK) with an all-cash demo account.
+    await expect(ans).toContainText(/Feed for SOL \(watchlist\)/, { timeout: 90_000 });
+    await expect(ans).toContainText(/\d+ headlines → \d+ stories/);
+    await expect(ans).not.toContainText(/you should buy|recommend(ed)? (buying|you)/i);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-feed.png` });
+    const mute = ans.getByTestId("bg-feed-mute").first();
+    if (await mute.count()) {
+      const pub = (await mute.innerText()).replace(/^Mute /, "");
+      await mute.click();
+      await input.fill("my feed");
+      await input.press("Enter");
+      const again = page.getByTestId("bg-chat-answer").last();
+      await expect(again).toContainText(/Feed for/, { timeout: 90_000 });
+      await expect(again.getByRole("button", { name: `Unmute ${pub}` })).toBeVisible();
+      await expect(again.getByTestId("bg-feed-mute").filter({ hasText: pub })).toHaveCount(0);
+    }
+    expect(mutations).toEqual([]);
+  });
+
   test("chat: Market Scout runs Megafilter with a defined volume trend, or says nothing was scanned (§9)", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });

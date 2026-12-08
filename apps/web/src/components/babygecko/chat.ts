@@ -5,11 +5,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, computeStress, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, planFeed, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { pxText } from "@axior/intelligence/babygecko-narrate";
+import { dedupeNews } from "@axior/intelligence/news";
 import { api } from "@/lib/api";
 import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
@@ -23,10 +24,12 @@ export interface ChatCtx {
   previousKinds?: string[];
   /** Settled swap receipts recorded by AXIOR in this browser (FORK / MAINNET_SETTLED). Only the connected wallet's are used. */
   receipts?: StoredReceipt[];
+  /** Personal feed inputs (local preferences): watchlist CoinGecko ids, explicit recent research (asset ids), muted publishers. */
+  watchlist?: string[]; feedRecent?: string[]; feedMuted?: string[];
   /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
   signal?: AbortSignal;
 }
-export interface ChatResult { msg: ChatMsg; autoApply: WorkspaceAction[]; aborted?: boolean }
+export interface ChatResult { msg: ChatMsg; autoApply: WorkspaceAction[]; aborted?: boolean; /** Verified assets the user explicitly researched this turn (for the personal feed). */ researched?: string[] }
 
 const USABLE = new Set(["AVAILABLE", "PARTIAL", "STALE"]);
 const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -324,6 +327,51 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       p.caveats.push("Read on request only. No identity is inferred, nothing is monitored in the background, and no wallet is followed or copied. Provider-indexed history can be incomplete.");
       break;
     }
+    case "PERSONAL_FEED": {
+      p.private = true;
+      const stableIds = new Set(ASSETS.filter((x) => /^(USDC|USDT|PYUSD|USDS|USDG)$/i.test(x.symbol)).map((x) => x.id));
+      let holdings: string[] = [], holdSrc = "";
+      if (c.mode === "demo") { holdings = Object.entries(c.demo?.spot ?? {}).filter(([, h]) => Number(h.quantity) > 0).map(([aid]) => aid); holdSrc = "demo account"; if (Number(c.demo?.cash ?? 0) > 0) holdings.push(...[...stableIds].slice(0, 1)); }
+      else if (c.walletAddr) {
+        const w = await api<{ holdings: { mint: string; verified: boolean; uiAmountString: string }[] }>(`/api/v1/wallet/${c.walletAddr}/balances`, { signal: c.signal });
+        holdings = w.data.holdings.filter((h) => h.verified && Number(h.uiAmountString) > 0).map((h) => ASSETS.find((x) => x.mint === h.mint)?.id).filter((x): x is string => !!x); holdSrc = "connected wallet (verified tokens only)";
+      }
+      const watch = (c.watchlist ?? []).map((cg) => ASSETS.find((x) => x.coingeckoId === cg)?.id).filter((x): x is string => !!x);
+      const plan = planFeed({ holdings, watchlist: watch, recent: c.feedRecent ?? [], stableIds });
+      if (plan.stablesOnly) {
+        p.notes.push(`Your ${holdSrc} holds only stablecoins (${plan.heldStables.map((id) => ASSETS.find((x) => x.id === id)?.symbol ?? id).join(", ")}), and your watchlist and recent research are empty, so there is no asset news to prioritize. BabyGecko does not suggest speculative assets. Ask "show recent news for SOL" (or any asset) for general news.`);
+        for (const id of plan.heldStables.slice(0, 2)) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /peg|\$1|depeg|stable/i.test(s.text)).slice(0, 2).map(line)); }
+        break;
+      }
+      if (!plan.targets.length) { p.notes.push(c.mode === "live" && !c.walletAddr ? "Connect a wallet or add assets to your watchlist to build a personal feed." : "Nothing to build a feed from yet: no holdings, watchlist or recent research."); break; }
+      const muted = new Set((c.feedMuted ?? []).map((x) => x.toLowerCase()));
+      const per = await Promise.all(plan.targets.map(async (t) => { const d = await tab(qc, t.assetId, "news").catch(() => null); const f = d?.findings.find((x) => x.kind === "context.news"); return { t, f, items: ((f?.value as { items?: { title: string; publisher: string; postedAt: string | null; url: string }[] } | null)?.items ?? []) }; }));
+      const raw = per.flatMap(({ t, items }) => items.map((it) => ({ ...it, assetIds: [t.assetId] })));
+      const kept = raw.filter((it) => !muted.has(it.publisher.toLowerCase()));
+      const stories = dedupeNews(kept);
+      const sym = (id: string) => ASSETS.find((x) => x.id === id)?.symbol ?? id;
+      const R: Record<string, number> = { holding: 0, watchlist: 1, recent: 2 };
+      const rank = (ids: string[]) => Math.min(...ids.map((id) => R[plan.targets.find((t) => t.assetId === id)?.reason ?? "recent"]!));
+      const ordered = stories.filter((s) => s.lead.postedAt).sort((a, b) => rank(a.assetIds) - rank(b.assetIds) || Date.parse(b.lead.postedAt!) - Date.parse(a.lead.postedAt!));
+      // Within a priority tier, interleave assets (newest story of each asset first) so one busy asset doesn't fill the feed.
+      const recent7 = ordered.filter((s) => Date.now() - Date.parse(s.lead.postedAt!) <= 7 * 86400_000);
+      const fresh: typeof recent7 = [];
+      for (const tier of [0, 1, 2]) {
+        const queues = plan.targets.map((t) => recent7.filter((s) => rank(s.assetIds) === tier && s.assetIds[0] === t.assetId));
+        for (let k = 0; queues.some((q) => q[k]); k++) for (const q of queues) if (q[k]) fresh.push(q[k]!);
+      }
+      p.lines.push({ text: `Feed for ${plan.targets.map((t) => `${sym(t.assetId)} (${t.reason})`).join(", ")}${plan.omitted ? ` and ${plan.omitted} more not fetched` : ""}: ${raw.length} headlines → ${stories.length} stories${raw.length - kept.length ? ` after muting ${raw.length - kept.length} from muted sources` : ""}; ${fresh.length} from the last 7 days.`, source: { provider: "CoinGecko", endpoint: "/news (per asset)", at: new Date().toISOString() } });
+      for (const s of fresh.slice(0, 8)) p.lines.push({ text: `[${s.assetIds.map(sym).join(", ")}] ${s.lead.title}${s.alsoReportedBy.length ? ` (also ${[...new Set(s.alsoReportedBy.map((x) => x.publisher))].join(", ")}; counted once)` : ""}`, source: { provider: s.lead.publisher, endpoint: "via CoinGecko /news", at: new Date(s.lead.postedAt!).toISOString(), ...(s.lead.url.startsWith("https://") ? { url: s.lead.url } : {}) } });
+      if (!fresh.length) p.notes.push("No stories from the last 7 days for these assets; older headlines are not shown as fresh.");
+      for (const { t, f } of per) if (!f || f.availability !== "AVAILABLE") p.notes.push(`${sym(t.assetId)}: news ${f?.availability ?? "unavailable"}${f?.caveats[0] ? ` (${f.caveats[0]})` : ""}.`);
+      p.method = "Priority: holdings, then watchlist, then assets you explicitly researched in chat (stablecoins excluded). Headlines from CoinGecko /news per asset, merged and de-duplicated (canonical URL, normalized headline, or ≥ 80% headline-word overlap within 48h); syndicated copies count once. Muted sources are filtered locally.";
+      p.caveats.push("Headlines are third-party content; BabyGecko does not verify them or infer causation from them. Nothing here is a recommendation.");
+      const pubs = [...new Set(fresh.slice(0, 8).map((s) => s.lead.publisher))].slice(0, 2);
+      for (const pub of pubs) p.buttons.push({ label: `Mute ${pub}`, action: { type: "MUTE_FEED_SOURCE", publisher: pub, on: true, contextVersion: c.version }, testId: "bg-feed-mute" });
+      for (const pub of (c.feedMuted ?? []).slice(0, 2)) p.buttons.push({ label: `Unmute ${pub}`, action: { type: "MUTE_FEED_SOURCE", publisher: pub, on: false, contextVersion: c.version } });
+      if ((c.feedRecent ?? []).length) p.buttons.push({ label: "Clear research history", action: { type: "CLEAR_FEED_HISTORY", contextVersion: c.version }, testId: "bg-feed-clear" });
+      break;
+    }
     case "EXECUTION_REPORT": {
       p.private = true;
       const days = execWindowDays(text), since = days ? Date.now() - days * 86400_000 : 0;
@@ -464,5 +512,7 @@ export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise
   const seen = new Set<string>(); msg.buttons = msg.buttons!.filter((b) => (seen.has(b.label) ? false : (seen.add(b.label), true))).slice(0, 5);
   const chipAsset = topicAsset && regId(topicAsset) ? topicAsset.symbol : activeRef?.symbol ?? null;
   if (!msg.chips && r.intents.length) msg.chips = suggestionsFor(c.page, chipAsset).filter((s) => s.toLowerCase() !== text.trim().toLowerCase()).slice(0, 3);
-  return { msg, autoApply: auto };
+  const researched = [...new Set(r.intents.filter((i) => ["ANALYZE_ASSET", "ANALYZE_TREND", "TOKEN_HEALTH", "COMPARE_ASSETS", "SUMMARIZE_NEWS"].includes(i.kind)).flatMap((i) => i.assets)
+    .filter((a) => new RegExp(`\\b${a.symbol.replace(/[^a-z0-9]/gi, "")}\\b`, "i").test(text)).map((a) => regId(a)).filter((x): x is string => !!x))];
+  return { msg, autoApply: auto, ...(researched.length ? { researched } : {}) };
 }

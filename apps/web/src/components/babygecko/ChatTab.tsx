@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Mic, MicOff, SendHorizontal } from "lucide-react";
-import { byRegistryId, toRef, chartIntervalFor, VOICE_ACTIVE, VOICE_DISCLOSURE, VOICE_LABEL, voiceLang, voiceReducer, type PageKind, type VoiceEvent, type VoiceState } from "@axior/babygecko";
+import { byRegistryId, toRef, chartIntervalFor, VOICE_ACTIVE, VOICE_DISCLOSURE, VOICE_LABEL, voiceLang, voiceReducer, pushRecent, type PageKind, type VoiceEvent, type VoiceState } from "@axior/babygecko";
 import { useApp } from "@/store/app";
 import { useBabyGecko, type ChatMsg, type ChatButton } from "@/store/babygecko";
 import { useWorkspaceCtx } from "@/store/workspace";
@@ -88,11 +88,12 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
     push({ id: `u${Date.now()}`, role: "user", text: t.slice(0, 2000) + (t.length > 2000 ? "…" : ""), at: Date.now(), topic: curTopic ?? "General", contextVersion: w.version, ctxKey: `${w.session}:${w.version}` });
     setText(""); setNotice(null); setBusy("Reading data");
     const ac = new AbortController(); inflight.current = ac;
-    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days, !!app.workspace.hourly), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, receipts: app.receipts, ...(prev ? { previousAsset: toRef(prev) } : {}), ...(lastAns?.kinds?.length && lastAns.ctxKey === `${w.session}:${w.version}` ? { previousKinds: lastAns.kinds } : {}) }, qc);
+    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days, !!app.workspace.hourly), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, receipts: app.receipts, watchlist: app.watchlist, feedRecent: useBabyGecko.getState().feedRecent, feedMuted: useBabyGecko.getState().feedMuted, ...(prev ? { previousAsset: toRef(prev) } : {}), ...(lastAns?.kinds?.length && lastAns.ctxKey === `${w.session}:${w.version}` ? { previousKinds: lastAns.kinds } : {}) }, qc);
     if (inflight.current === ac) inflight.current = null;
     setBusy(null);
     if (r.aborted || ac.signal.aborted) { setNotice("You moved to another view, so that request was cancelled. Ask again here."); return; }
     push({ ...r.msg, ctxKey: `${w.session}:${w.version}` });
+    if (r.researched?.length) { let rec = useBabyGecko.getState().feedRecent; for (const id of [...r.researched].reverse()) rec = pushRecent(rec, id); useBabyGecko.getState().set({ feedRecent: rec }); }
     // Apply chart/UI actions only if the same context is still on screen.
     if (useWorkspaceCtx.getState().version === w.version) for (const a of r.autoApply) { const c = await dispatch(a); if (!c.ok) setNotice(`Not applied: ${c.detail}`); }
     else if (r.autoApply.length) setNotice("You moved to another view while BabyGecko was working, so nothing was applied to this chart.");
