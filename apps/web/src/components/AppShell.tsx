@@ -11,7 +11,7 @@ import { DemoPriceEngine } from "./DemoPriceEngine";
 import { AlertEngine } from "./alerts/AlertEngine";
 import { BuildBadge } from "./BuildBadge";
 import { useApp } from "@/store/app";
-import { BabyGecko } from "./babygecko/BabyGecko";
+import { BabyGecko, WorkspaceContextSync } from "./babygecko/BabyGecko";
 import { GeckoMark } from "./babygecko/GeckoMark";
 import { useBabyGecko } from "@/store/babygecko";
 
@@ -71,8 +71,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
-        <main id="main" className="min-h-0 flex-1 overflow-y-auto pb-28 lg:pb-0">{children}</main>
+        <main id="main" className={`min-h-0 flex-1 overflow-y-auto pb-28 ${pathname.startsWith("/trade") ? "lg:pb-0" : "lg:pb-20"}`}>{children}</main>
       </div>
+      <WorkspaceContextSync />
       <BabyGecko />
 
       {/* Mobile: compact bottom navigation (desktop rail is hidden at this size) */}

@@ -15,6 +15,7 @@
     "@axior/coingecko": "workspace:*",
     "@axior/config": "workspace:*",
     "@axior/financial-engine": "workspace:*",
+    "@axior/babygecko": "workspace:*",
     "@axior/intelligence": "workspace:*",
     "@axior/lending": "workspace:^",
     "@axior/paper-trading": "workspace:*",

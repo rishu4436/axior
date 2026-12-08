@@ -1,0 +1,59 @@
+"use client";
+/**
+ * Validated local workspace action dispatcher. The only way BabyGecko changes the workspace.
+ * It can switch the chart timeframe, draw/clear its own zones, toggle chart indicators, open an asset or a section.
+ * It has no path to orders, signing, submission, leverage, funding or execution flags.
+ */
+import { useCallback } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { BG_SECTIONS, byCanonical, CHART_INTERVALS, NAV_SECTIONS, validateAction, type ActionCheck, type WorkspaceAction } from "@axior/babygecko";
+import { useApp } from "@/store/app";
+import { useBabyGecko, type BgUiTab } from "@/store/babygecko";
+import { useWorkspaceCtx, type AssistantZone } from "@/store/workspace";
+import { tabQuery, type LevelsV } from "./data";
+
+const IND_KEY = { RSI: "rsi", EMA: "ema50", SMA: "sma20", BOLLINGER: "bb" } as const;
+
+export function useDispatch() {
+  const router = useRouter();
+  const qc = useQueryClient();
+  return useCallback(async (raw: unknown, opts: { explicit?: boolean } = {}): Promise<ActionCheck> => {
+    const w = useWorkspaceCtx.getState();
+    // An explicit click on a navigation button from an older answer is an explicit open; restamp it. Chart actions are never restamped.
+    const r0 = raw as { type?: string; contextVersion?: number };
+    const nav = r0?.type === "OPEN_ASSET" || r0?.type === "OPEN_RESEARCH_SECTION";
+    const a = opts.explicit && nav ? { ...(raw as object), contextVersion: w.version } : raw;
+    const chk = validateAction(a, { version: w.version, marketId: w.marketId ?? undefined });
+    if (!chk.ok) return chk;
+    const act: WorkspaceAction = chk.action;
+    switch (act.type) {
+      case "SET_TIMEFRAME": { const m = CHART_INTERVALS[act.timeframe]; if (!m) return { ok: false, reason: "UNAVAILABLE", detail: act.timeframe }; useApp.getState().setWorkspace({ days: m.days }); break; }
+      case "TOGGLE_INDICATOR": { const k = IND_KEY[act.indicator as keyof typeof IND_KEY]; if (!k) return { ok: false, reason: "UNAVAILABLE", detail: act.indicator }; const ws = useApp.getState().workspace; useApp.getState().setWorkspace({ indicators: { ...ws.indicators, [k]: act.on } }); break; }
+      case "DRAW_ZONES": {
+        const d = (await qc.fetchQuery(tabQuery(act.marketId, "levels"))).data;
+        if (useWorkspaceCtx.getState().version !== act.contextVersion) return { ok: false, reason: "STALE_CONTEXT", detail: "navigated while loading levels" };
+        const f = d.findings.find((x) => x.kind === "technicals.levels");
+        const v = f?.value as LevelsV | null | undefined;
+        if (!f || !v) return { ok: false, reason: "UNAVAILABLE", detail: "levels unavailable" };
+        const zones: AssistantZone[] = [
+          ...v.supports.slice(0, 3).map((z, i) => ({ kind: "support" as const, low: z.low, high: z.high, label: `BG S${i + 1}` })),
+          ...v.resistances.slice(0, 3).map((z, i) => ({ kind: "resistance" as const, low: z.low, high: z.high, label: `BG R${i + 1}` })),
+        ];
+        const src = f.sources[0];
+        useWorkspaceCtx.getState().setOverlay({ marketId: act.marketId, timeframe: act.timeframe, evidenceId: act.evidenceId, zones, sourceAt: src?.sourceTimestamp ?? src?.fetchedAt ?? f.computedAt, drawnAt: Date.now() });
+        break;
+      }
+      case "CLEAR_ASSISTANT_OVERLAYS": { const m = useWorkspaceCtx.getState().marketId; if (m) useWorkspaceCtx.getState().clearOverlay(m); break; }
+      case "OPEN_ASSET": { const e = byCanonical(act.asset.canonicalId); if (!e?.registryId || !e.tradable) return { ok: false, reason: "UNAVAILABLE", detail: `${act.asset.symbol} has no AXIOR market` }; router.push(`/trade/${e.registryId}`); break; }
+      case "OPEN_RESEARCH_SECTION": {
+        if (BG_SECTIONS.has(act.section)) useBabyGecko.getState().set({ tab: act.section as BgUiTab, mode: useBabyGecko.getState().mode === "mini" ? "brief" : useBabyGecko.getState().mode });
+        else if (NAV_SECTIONS[act.section]) router.push(NAV_SECTIONS[act.section]!);
+        break;
+      }
+      case "APPLY_SCANNER_FILTERS": router.push("/markets"); break;
+      case "OPEN_EXECUTION_REPORT": router.push("/portfolio"); break;
+    }
+    return chk;
+  }, [router, qc]);
+}

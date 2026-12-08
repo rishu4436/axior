@@ -54,6 +54,9 @@ importers:
       '@axior/asset-registry':
         specifier: workspace:*
         version: link:../../packages/asset-registry
+      '@axior/babygecko':
+        specifier: workspace:*
+        version: link:../../packages/babygecko
       '@axior/coingecko':
         specifier: workspace:*
         version: link:../../packages/coingecko
@@ -175,6 +178,12 @@ importers:
       zod:
         specifier: ^4.1.12
         version: 4.6.7
+
+  packages/babygecko:
+    dependencies:
+      '@axior/asset-registry':
+        specifier: workspace:*
+        version: link:../asset-registry
 
   packages/coingecko:
     dependencies:

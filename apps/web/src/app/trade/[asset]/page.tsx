@@ -16,5 +16,6 @@ export function generateStaticParams() {
 export default async function Page({ params }: { params: Promise<{ asset: string }> }) {
   const { asset } = await params;
   if (!TRADABLE.some((a) => a.id === asset)) notFound();
-  return <TradeTerminal assetId={asset} />;
+  // Keyed by asset: switching pairs never carries amounts, slippage consent or old quotes across markets.
+  return <TradeTerminal key={asset} assetId={asset} />;
 }

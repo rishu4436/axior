@@ -18,43 +18,12 @@ import { Badge } from "@/components/ui";
 import { PriceChart } from "./PriceChart";
 import { OrderPanel, type PriceInfo } from "./OrderPanel";
 import { BottomDrawer } from "./BottomDrawer";
+import { PairPicker } from "./PairPicker";
 
 const IDS = TRADABLE.map((a) => a.coingeckoId).filter(Boolean).join(",");
 
 function useTradableMarkets() {
   return useQuery({ queryKey: ["markets", "tradable"], queryFn: () => api<MarketRow[]>(`/api/v1/markets?ids=${IDS}`), refetchInterval: 60_000 });
-}
-
-function Watchlist({ current, rows }: { current: string; rows: Map<string, MarketRow> }) {
-  const watch = useApp((s) => s.watchlist);
-  const [f, setF] = useState("");
-  const list = TRADABLE.filter((a) => (a.symbol + a.name).toLowerCase().includes(f.toLowerCase())).sort((a, b) => Number(watch.includes(b.coingeckoId ?? "")) - Number(watch.includes(a.coingeckoId ?? "")));
-  return (
-    <div className="flex h-full flex-col">
-      <div className="border-b border-line p-2"><input value={f} onChange={(e) => setF(e.target.value)} placeholder="Search tradable" aria-label="Search tradable assets" className="h-7 w-full rounded border border-line bg-bg px-2 text-[12px] outline-none focus:border-brand" /></div>
-      <ul className="min-h-0 flex-1 overflow-y-auto" aria-label="Tradable assets">
-        {list.map((a) => {
-          const r = a.coingeckoId ? rows.get(a.coingeckoId) : undefined;
-          const starred = watch.includes(a.coingeckoId ?? "");
-          return (
-            <li key={a.id}>
-              <Link href={`/trade/${a.id}`} aria-current={a.id === current ? "page" : undefined} className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-[12px] hover:bg-hover ${a.id === current ? "bg-raised" : ""}`}>
-                <span className="flex min-w-0 items-center gap-1.5">
-                  {starred ? <Star size={10} fill="var(--warn)" stroke="var(--warn)" aria-label="In watchlist" /> : <span className="w-[10px]" />}
-                  <span className="font-medium">{a.symbol}</span>
-                  {isRwa(a) && <span className="text-[9px] text-mint">RWA</span>}
-                </span>
-                <span className="text-right">
-                  <span className="num block">{fmtUsd(r?.price)}</span>
-                  <span className={`num block text-[10px] ${changeClass(r?.change24h)}`}>{fmtPct(r?.change24h)}</span>
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </div>
-  );
 }
 
 function Stat({ k, v, className = "" }: { k: string; v: React.ReactNode; className?: string }) {
@@ -66,11 +35,10 @@ function MarketStrip({ asset, row, onToggleWatch, starred }: { asset: AssetRecor
   return (
     <div className="flex items-center gap-5 overflow-x-auto border-b border-line bg-surface px-3 py-2">
       <div className="flex shrink-0 items-center gap-2">
-        {row?.image && <img src={row.image} alt="" width={26} height={26} className="rounded-full" />}
         <div>
           <div className="flex items-center gap-1.5">
-            <h1 className="text-[15px] font-semibold">{asset.symbol}<span className="text-fg-3">/USDC</span></h1>
-            <button onClick={onToggleWatch} aria-pressed={starred} aria-label={starred ? "Remove from watchlist" : "Add to watchlist"} className="text-fg-3 hover:text-warn"><Star size={13} fill={starred ? "var(--warn)" : "none"} stroke={starred ? "var(--warn)" : "currentColor"} /></button>
+            <PairPicker asset={asset} image={row?.image ?? asset.icon} />
+            <button onClick={onToggleWatch} aria-pressed={starred} aria-label={starred ? "Remove from favorites" : "Add to favorites"} className="text-fg-3 hover:text-warn"><Star size={13} fill={starred ? "var(--warn)" : "none"} stroke={starred ? "var(--warn)" : "currentColor"} /></button>
           </div>
           <div className="flex items-center gap-1 text-[11px] text-fg-3">
             {rwa ? <Badge tone="mint">Tokenized equity</Badge> : <Badge>Spot</Badge>}
@@ -158,14 +126,8 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
     <div className="flex h-full min-h-0 flex-col">
       <MarketStrip asset={asset} row={row} starred={watch.includes(asset.coingeckoId ?? "")} onToggleWatch={() => asset.coingeckoId && toggleWatch(asset.coingeckoId)} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-visible">
-        {hydrated && ws.watchlistOpen && (
-          <aside className="trade-watchlist hidden w-48 shrink-0 border-r border-line bg-surface xl:block" aria-label="Watchlist"><Watchlist current={asset.id} rows={rows} /></aside>
-        )}
         <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col">
           <div className="relative order-1 h-[360px] shrink-0 lg:order-none lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink">
-            <button onClick={() => setWs({ watchlistOpen: !ws.watchlistOpen })} aria-label={ws.watchlistOpen ? "Hide watchlist" : "Show watchlist"} className="absolute bottom-2 left-2 z-20 hidden rounded border border-line bg-surface p-1 text-fg-3 hover:text-fg xl:block">
-              {ws.watchlistOpen ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />}
-            </button>
             {asset.coingeckoId ? <PriceChart coinId={asset.coingeckoId} assetId={asset.id} fills={hydrated ? demo?.fills ?? [] : []} perps={hydrated ? demo?.perps ?? [] : []} /> : <p className="p-4 text-fg-3">No CoinGecko chart mapping for this asset.</p>}
           </div>
           <div className={`order-3 flex shrink-0 flex-col border-t border-line bg-surface lg:order-none ${hydrated && ws.bottomOpen ? "h-[300px] lg:h-[260px]" : "h-auto"}`}>
@@ -180,7 +142,7 @@ export function TradeTerminal({ assetId }: { assetId: string }) {
             {hydrated && <AccountBar marks={marks} />}
           </div>
         </div>
-        <aside className="order-2 flex w-full shrink-0 flex-col border-t border-line bg-surface lg:order-none lg:w-[340px] lg:border-l lg:border-t-0" aria-label="Order entry">
+        <aside className="order-2 flex w-full shrink-0 flex-col border-t border-line bg-surface lg:order-none lg:w-[340px] lg:border-l lg:border-t-0 lg:pb-[76px]" aria-label="Order entry">
           <div className="lg:min-h-0 lg:flex-1">{hydrated ? <OrderPanel asset={asset} price={priceInfos[asset.id]!} solPrice={solPrice} /> : <div className="p-4 text-fg-3">Loading order entry…</div>}</div>
           {hydrated && <PreTradeCheck assetId={asset.id} symbol={asset.symbol} />}
         </aside>

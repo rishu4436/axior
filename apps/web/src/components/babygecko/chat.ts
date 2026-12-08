@@ -1,0 +1,273 @@
+/**
+ * BabyGecko Core chat: deterministic answers from typed intents + AXIOR's computed evidence. No language model.
+ * Only read-only GET endpoints are called. Every line carries its source and time; missing data is said, not guessed.
+ */
+import type { QueryClient } from "@tanstack/react-query";
+import { valueAccount, type DemoAccount } from "@axior/paper-trading";
+import {
+  byCanonical, CHART_INTERVALS, describeFilter, LEVELS_TIMEFRAME, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
+} from "@axior/babygecko";
+import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
+import { pxText } from "@axior/intelligence/babygecko-narrate";
+import { api } from "@/lib/api";
+import type { MarketRow } from "@/lib/types";
+import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
+import { ASSETS, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
+
+export interface ChatCtx {
+  version: number; page: PageKind; marketId: string | null; chartTf: string;
+  mode: "demo" | "live"; demo: DemoAccount | null; walletAddr: string | null; previousAsset?: AssetRef;
+}
+export interface ChatResult { msg: ChatMsg; autoApply: WorkspaceAction[] }
+
+const USABLE = new Set(["AVAILABLE", "PARTIAL", "STALE"]);
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+const ev = (s: BgStatement["source"]): ChatEvidence => ({ provider: PROVIDER[s.provider] ?? s.provider, endpoint: s.endpoint, at: s.at, ...(s.url ? { url: s.url } : {}) });
+const line = (s: BgStatement) => ({ text: s.text, source: ev(s.source) });
+const regId = (a: AssetRef) => byCanonical(a.canonicalId)?.registryId ?? null;
+const pctTxt = (x: number | null | undefined) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(2)}%`);
+const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
+
+const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
+  DRAW_FIBONACCI: "Fibonacci retracements", PORTFOLIO_STRESS: "Portfolio stress testing", LP_ANALYSIS: "LP planning", EXECUTION_REPORT: "Execution reports in chat",
+  STRATEGY_REPORT: "Strategy reports in chat", REPLAY: "Historical replay",
+};
+
+async function tab(qc: QueryClient, id: string, t: "brief" | "levels" | "news" | "onchain" | "events"): Promise<BgData> {
+  return (await qc.fetchQuery(tabQuery(id, t))).data;
+}
+
+interface Part { lines: { text: string; source?: ChatEvidence }[]; notes: string[]; buttons: ChatButton[]; auto: WorkspaceAction[]; table?: ChatMsg["table"]; method?: string; caveats: string[]; private?: boolean }
+const part = (): Part => ({ lines: [], notes: [], buttons: [], auto: [], caveats: [] });
+
+function openBtn(a: AssetRef, v: number, label?: string): ChatButton { return { label: label ?? `Open ${a.symbol}`, action: { type: "OPEN_ASSET", asset: a, contextVersion: v }, testId: "bg-open-asset" }; }
+
+async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveResult): Promise<Part> {
+  const p = part();
+  const a = i.assets[0];
+  const id = a ? regId(a) : null;
+  const here = !!id && c.page === "trade" && c.marketId === id;
+  const notInUniverse = (x: AssetRef) => p.notes.push(`${x.symbol} (${x.name}) is not in AXIOR's verified Solana universe, so BabyGecko only has CoinGecko market data for it. It is not tradable here.`);
+
+  switch (i.kind) {
+    case "ANALYZE_ASSET": case "ANALYZE_TREND": case "EXPLAIN_MOVE": {
+      if (!a) break;
+      if (!id) { notInUniverse(a); await globalSnapshot(a, p); break; }
+      const d = await tab(qc, id, "brief");
+      const pick = i.kind === "ANALYZE_TREND" ? d.statements.filter((s) => s.section === "technicals" || s.kind === "technicals.levels").slice(0, 4)
+        : i.kind === "EXPLAIN_MOVE" ? [...d.statements.filter((s) => s.section === "overview" || s.kind === "technicals.volume").slice(0, 3)]
+          : d.sections.flatMap((sec) => d.statements.filter((s) => s.section === sec).slice(0, 2)).slice(0, 5);
+      p.lines.push(...pick.map(line));
+      if (i.kind === "EXPLAIN_MOVE") {
+        const n = await tab(qc, id, "news");
+        const items = ((n.findings.find((f) => f.kind === "context.news")?.value as { items?: { title: string; publisher: string; postedAt: string | null; url: string }[] } | null)?.items ?? []).slice(0, 3);
+        for (const it of items) p.lines.push({ text: `Headline: ${it.title}`, source: { provider: it.publisher, endpoint: "via CoinGecko /news", at: it.postedAt, url: it.url } });
+        p.caveats.push("These are observations that coincide with the move. BabyGecko does not claim any of them caused it.");
+      }
+      if (!pick.length) p.notes.push(`No computed ${i.kind === "ANALYZE_TREND" ? "technical" : ""} statements are available for ${a.symbol} right now; nothing is guessed.`);
+      p.method = "AXIOR rule-based statements from computed findings (no language model).";
+      if (!here) p.buttons.push(openBtn(a, c.version));
+      else if (d.profile !== "stablecoin") p.buttons.push({ label: "Draw zones", action: { type: "DRAW_ZONES", marketId: id, timeframe: LEVELS_TIMEFRAME, evidenceId: `technicals.levels:${id}`, contextVersion: c.version }, testId: "bg-draw-zones" });
+      break;
+    }
+    case "DRAW_LEVELS": {
+      if (!a) break;
+      if (!id) { notInUniverse(a); p.notes.push("Support/resistance zones are computed only for verified AXIOR assets."); break; }
+      const d = await tab(qc, id, "levels");
+      const f = d.findings.find((x) => x.kind === "technicals.levels");
+      if (!f || !USABLE.has(f.availability) || !f.value) { p.notes.push(`Levels for ${a.symbol} are unavailable (${f?.availability ?? "no data"}): ${f?.caveats[0] ?? "the levels engine returned nothing"}. No zones were drawn.`); break; }
+      const v = f.value as LevelsV;
+      const other = i.timeframes.filter((t) => t !== LEVELS_TIMEFRAME);
+      p.lines.push(...d.statements.filter((s) => s.kind === "technicals.levels").slice(0, 3).map(line));
+      p.method = f.method;
+      const draw: WorkspaceAction = { type: "DRAW_ZONES", marketId: id, timeframe: LEVELS_TIMEFRAME, evidenceId: f.id, contextVersion: c.version };
+      if (other.length) {
+        p.notes.push(`The levels engine works on daily candles. ${other.join(", ")} levels are not computed, and BabyGecko will not substitute another timeframe silently.`);
+        if (here) p.buttons.push({ label: "Draw daily zones instead", action: draw, testId: "bg-draw-zones" });
+      } else if (here) {
+        p.auto.push(draw);
+        p.notes.push(`Drew ${v.supports.length} support and ${v.resistances.length} resistance zone${v.resistances.length === 1 ? "" : "s"} (daily) on the chart.`);
+        p.buttons.push({ label: "Hide zones", action: { type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }, testId: "bg-hide-zones" });
+      } else p.buttons.push(openBtn(a, c.version, `Open ${a.symbol} to draw zones`));
+      break;
+    }
+    case "SHOW_INDICATOR": {
+      const ind = i.indicator as Indicator | undefined;
+      if (!ind) break;
+      const onChart = CHART_INDICATORS.has(ind);
+      if (!onChart) p.notes.push(`${ind} is not available as a chart overlay yet. The chart offers RSI 14, EMA 50, SMA 20 and Bollinger 20,2.`);
+      if (ind === "MACD" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^MACD/.test(s.text)).map(line)); }
+      if (ind === "RSI" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^RSI/.test(s.text)).map(line)); }
+      if (onChart) {
+        const act: WorkspaceAction = { type: "TOGGLE_INDICATOR", indicator: ind, on: i.indicatorOn !== false, contextVersion: c.version };
+        if (c.page === "trade") { p.auto.push(act); p.notes.push(`${i.indicatorOn === false ? "Removed" : "Turned on"} ${ind} on the chart.`); }
+        else if (a) p.buttons.push(openBtn(a, c.version, `Open ${a.symbol} chart`));
+      }
+      break;
+    }
+    case "SET_TIMEFRAME": {
+      const tf = i.timeframes[0]!;
+      const m = CHART_INTERVALS[tf];
+      if (!m) { p.notes.push(`The chart's CoinGecko candles come in 30m, 4h and 4d intervals; ${tf} is not available and BabyGecko will not substitute it.`); for (const k of Object.keys(CHART_INTERVALS)) if (c.page === "trade" && c.marketId) p.buttons.push({ label: `Use ${k}`, action: { type: "SET_TIMEFRAME", timeframe: k, marketId: c.marketId, contextVersion: c.version } }); break; }
+      if (c.page === "trade" && c.marketId) { p.auto.push({ type: "SET_TIMEFRAME", timeframe: tf, marketId: c.marketId, contextVersion: c.version }); p.notes.push(`Switched the chart to ${m.label}.`); }
+      else p.notes.push("Open a market in Trade to change the chart timeframe.");
+      break;
+    }
+    case "CLEAR_OVERLAYS": p.auto.push({ type: "CLEAR_ASSISTANT_OVERLAYS", contextVersion: c.version }); p.notes.push("Cleared BabyGecko's zones. Your orders, position lines and indicators were not touched."); break;
+    case "COMPARE_ASSETS": {
+      const list = i.assets.slice(0, 4);
+      const ids = list.map((x) => x.coinId).filter(Boolean) as string[];
+      if (ids.length < 2) { p.notes.push("Name two to four assets to compare."); break; }
+      const m = await api<MarketRow[]>(`/api/v1/markets?ids=${ids.join(",")}`);
+      const rows = list.map((x) => { const row = m.data.find((y) => y.id === x.coinId); return [x.symbol, row ? pxText(row.price ?? NaN) : "—", pctTxt(row?.change24h), pctTxt(row?.change7d), usdC(row?.marketCap), usdC(row?.volume24h), regId(x) ? "Tradable" : "Research only"]; });
+      p.table = { head: ["Asset", "Price", "24h", "7d", "Mkt cap", "24h vol", "AXIOR"], rows };
+      p.lines.push({ text: "Market snapshot", source: { provider: "CoinGecko", endpoint: "/coins/markets", at: new Date(m.meta.fetchedAt).toISOString() } });
+      const trends = await Promise.all(list.map(async (x) => { const rid = regId(x); if (!rid) return null; try { const d = await tab(qc, rid, "brief"); return d.statements.find((s) => s.kind === "technicals.daily" && s.text.startsWith("Trend")) ?? null; } catch { return null; } }));
+      for (const t of trends) if (t) p.lines.push(line(t));
+      p.method = "Side-by-side CoinGecko market data; trend lines from AXIOR's daily technicals. Not a ranking or a recommendation.";
+      break;
+    }
+    case "SUMMARIZE_NEWS": {
+      if (!a || !id) { if (a) notInUniverse(a); break; }
+      const d = await tab(qc, id, "news");
+      const news = d.findings.find((f) => f.kind === "context.news");
+      const items = ((news?.value as { items?: { title: string; publisher: string; postedAt: string | null; url: string }[] } | null)?.items ?? []).slice(0, 5);
+      const ins = ((d.findings.find((f) => f.kind === "context.insights")?.value as { items?: { title: string; postedAt: string | null }[] } | null)?.items ?? []).slice(0, 2);
+      for (const it of ins) p.lines.push({ text: `CoinGecko Insight: ${it.title}`, source: { provider: "CoinGecko", endpoint: "insights", at: it.postedAt } });
+      for (const it of items) p.lines.push({ text: it.title, source: { provider: it.publisher, endpoint: "via CoinGecko /news", at: it.postedAt, url: it.url } });
+      if (!items.length && !ins.length) p.notes.push(`No recent news or insights for ${a.symbol} (${news?.availability ?? "no data"}).`);
+      p.caveats.push("Headlines only: BabyGecko has not read the full articles and does not summarize beyond what the headline states.");
+      if (here) p.buttons.push({ label: "Open News tab", action: { type: "OPEN_RESEARCH_SECTION", section: "news", contextVersion: c.version } });
+      break;
+    }
+    case "SHOW_EVENTS": {
+      if (!a || !id) { if (a) notInUniverse(a); break; }
+      const d = await tab(qc, id, "events");
+      const f = d.findings.find((x) => x.kind === "events.upcoming");
+      let evs = ((f?.value as { events?: { title: string; at: string; source: { provider: string; endpoint: string; url?: string } }[] } | null)?.events ?? []);
+      if (a.kind === "rwa") { const rq = await qc.fetchQuery(rwaQuery); evs = [...evs, ...rwaStatements(rq.data, id).events]; }
+      for (const e of evs.slice(0, 5)) p.lines.push({ text: e.title, source: { provider: PROVIDER[e.source.provider] ?? e.source.provider, endpoint: e.source.endpoint, at: e.at, ...(e.source.url ? { url: e.source.url } : {}) } });
+      if (!evs.length) p.notes.push(`No upcoming verified events for ${a.symbol}. ${f?.caveats[0] ?? ""}`.trim());
+      break;
+    }
+    case "TOKEN_HEALTH": {
+      if (!a || !id) { if (a) notInUniverse(a); break; }
+      const d = await tab(qc, id, "onchain");
+      const sts = d.statements.filter((s) => s.section === "security" || s.section === "liquidity" || s.section === "holders").slice(0, 6);
+      p.lines.push(...sts.map(line));
+      const missing = d.findings.filter((f) => ["risk.token_security", "liquidity.dex", "holders.concentration"].includes(f.kind) && !USABLE.has(f.availability));
+      for (const f of missing) p.notes.push(`${f.title}: ${f.availability.replace(/_/g, " ").toLowerCase()} — ${f.caveats[0] ?? "not available"}`);
+      p.caveats.push("Token health facts are observations from on-chain and CoinGecko data, not a safety rating or a guarantee.");
+      if (here) p.buttons.push({ label: "Open Risk tab", action: { type: "OPEN_RESEARCH_SECTION", section: "risk", contextVersion: c.version } });
+      break;
+    }
+    case "RWA_ANALYSIS": {
+      if (!a || !id) { if (a) notInUniverse(a); break; }
+      if (a.kind !== "rwa") { p.notes.push(`${a.symbol} is not a tokenized equity, so there is no issuer, underlying or premium to show.`); break; }
+      const rq = await qc.fetchQuery(rwaQuery);
+      const r2 = rwaStatements(rq.data, id);
+      p.lines.push(...r2.statements.map(line));
+      if (!r2.statements.length) p.notes.push(`RWA intelligence for ${a.symbol} is unavailable right now.`);
+      break;
+    }
+    case "FUNDING_COMPARE": {
+      if (a && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => s.section === "derivatives").slice(0, 3).map(line)); }
+      p.notes.push("The Funding workspace compares venues with normalized intervals, open interest and costs.");
+      p.buttons.push({ label: "Open Funding", action: { type: "OPEN_RESEARCH_SECTION", section: "funding", contextVersion: c.version }, testId: "bg-open-funding" });
+      break;
+    }
+    case "PORTFOLIO_BRIEF": {
+      p.private = true;
+      if (c.mode === "demo") {
+        const acc = c.demo;
+        if (!acc) { p.notes.push("No demo account yet."); break; }
+        const prices = await api<Record<string, { usd: number | null; change24h: number | null; lastUpdatedAt: number | null }>>(`/api/v1/prices?ids=${ASSETS.map((x) => x.coingeckoId).filter(Boolean).join(",")}`);
+        const marks: Record<string, string | undefined> = {};
+        for (const x of ASSETS) { const pr = x.coingeckoId ? prices.data[x.coingeckoId]?.usd : null; if (pr != null) marks[x.id] = String(pr); }
+        const v = valueAccount(acc, marks);
+        const holdings = Object.entries(acc.spot).filter(([, h]) => Number(h.quantity) > 0).map(([aid, h]) => { const x = ASSETS.find((y) => y.id === aid); const pr = x?.coingeckoId ? prices.data[x.coingeckoId] : undefined; const val = pr?.usd != null ? Number(h.quantity) * pr.usd : null; return { sym: x?.symbol ?? aid, val, ch: pr?.change24h ?? null }; }).sort((x, y) => (y.val ?? 0) - (x.val ?? 0));
+        p.lines.push({ text: `Demo equity ${usdC(v.equity.toNumber())}, cash ${usdC(v.cash.toNumber())}${v.perpUnrealized.toNumber() !== 0 ? `, unrealized perps ${usdC(v.perpUnrealized.toNumber())}` : ""}.`, source: { provider: "AXIOR", endpoint: "demo ledger + CoinGecko /simple/price", at: new Date(prices.meta.fetchedAt).toISOString() } });
+        if (holdings.length) p.table = { head: ["Holding", "Value", "24h"], rows: holdings.slice(0, 6).map((h) => [h.sym, usdC(h.val), pctTxt(h.ch)]) };
+        else p.notes.push("The demo account holds only cash, so there is nothing to brief beyond the balance.");
+        if (v.spotUnpriced.length) p.notes.push(`Unpriced: ${v.spotUnpriced.join(", ")} (no current mark).`);
+      } else {
+        p.notes.push(c.walletAddr ? "Live holdings, P&L and flows for your connected wallet are on Portfolio (read on demand from Solana RPC)." : "Connect a wallet to see live holdings; BabyGecko never asks for keys.");
+      }
+      p.buttons.push({ label: "Open Portfolio", action: { type: "OPEN_RESEARCH_SECTION", section: "portfolio", contextVersion: c.version } });
+      break;
+    }
+    case "WALLET_RESEARCH": {
+      if (!i.address) { p.notes.push("Paste a public Solana address to research it."); break; }
+      p.private = true;
+      const w = await api<{ address: string; holdings: { mint: string; symbol: string | null; uiAmountString: string; verified: boolean }[]; unverifiedCount: number }>(`/api/v1/wallet/${i.address}/balances`);
+      const known = w.data.holdings.filter((h) => h.verified && Number(h.uiAmountString) > 0);
+      p.lines.push({ text: `${i.address.slice(0, 4)}…${i.address.slice(-4)} holds ${known.length} verified asset${known.length === 1 ? "" : "s"} and ${w.data.unverifiedCount} unverified token account${w.data.unverifiedCount === 1 ? "" : "s"}.`, source: { provider: "Solana RPC", endpoint: "getBalance + getTokenAccountsByOwner", at: new Date(w.meta.fetchedAt).toISOString() } });
+      if (known.length) p.table = { head: ["Asset", "Amount"], rows: known.slice(0, 8).map((h) => [h.symbol ?? h.mint.slice(0, 6), Number(h.uiAmountString).toLocaleString("en-US", { maximumFractionDigits: 4 })]) };
+      p.caveats.push("Balances only, read on request. No identity is inferred, nothing is monitored in the background, and swap/transfer history is not analyzed in this release.");
+      break;
+    }
+    case "SCAN_MARKETS": {
+      const m = await api<MarketRow[]>("/api/v1/markets?view=solana");
+      const filters: ScanFilter[] = i.filters ?? [];
+      const losers = /\b(losers|down|dump|worst)\b/i.test(i.clause);
+      let rows = m.data.filter((row) => filters.every((f) => { const val = f.metric === "volume24h" ? row.volume24h : f.metric === "marketCap" ? row.marketCap : f.metric === "change24h" ? row.change24h : f.metric === "change7d" ? row.change7d : row.price; if (val == null) return false; return f.op === "gt" ? val > f.value : val < f.value; }));
+      rows = rows.sort((x, y) => (losers ? (x.change24h ?? 0) - (y.change24h ?? 0) : (y.change24h ?? 0) - (x.change24h ?? 0))).slice(0, 8);
+      p.lines.push({ text: `${rows.length} match${rows.length === 1 ? "" : "es"}${filters.length ? ` for ${filters.map(describeFilter).join(" · ")}` : ""}, sorted by 24h change${losers ? " (ascending)" : ""}.`, source: { provider: "CoinGecko", endpoint: "/coins/markets (solana-ecosystem, top 100 by market cap)", at: new Date(m.meta.fetchedAt).toISOString() } });
+      if (rows.length) p.table = { head: ["Asset", "Price", "24h", "24h vol", "AXIOR"], rows: rows.map((row) => [row.symbol, pxText(row.price ?? NaN), pctTxt(row.change24h), usdC(row.volume24h), row.solana ? "Tradable" : "Research only"]) };
+      p.caveats.push("Coverage: CoinGecko's top 100 Solana-ecosystem coins by market cap. A match is a filter result, not a recommendation.");
+      for (const row of rows.filter((x) => x.solana).slice(0, 3)) { const e = ASSETS.find((y) => y.id === row.solana!.assetId); if (e) p.buttons.push(openBtn({ chain: "solana", kind: "spl", canonicalId: `solana:${e.mint}`, symbol: e.symbol, name: e.name, mint: e.mint, ...(e.coingeckoId ? { coinId: e.coingeckoId } : {}) }, c.version)); }
+      break;
+    }
+    default: {
+      const label = NOT_BUILT[i.kind];
+      if (label) p.notes.push(`${label} ${label.endsWith("s") ? "are" : "is"} not available in BabyGecko Core yet. Nothing was computed for that part.`);
+    }
+  }
+  void r;
+  return p;
+}
+
+async function globalSnapshot(a: AssetRef, p: Part) {
+  if (!a.coinId) return;
+  const m = await api<MarketRow[]>(`/api/v1/markets?ids=${a.coinId}`);
+  const row = m.data[0];
+  if (!row) { p.notes.push(`CoinGecko returned no market data for ${a.symbol}.`); return; }
+  p.lines.push({ text: `${row.name} trades at ${pxText(row.price ?? NaN)} (${pctTxt(row.change24h)} 24h, ${pctTxt(row.change7d)} 7d), market cap ${usdC(row.marketCap)}${row.rank ? ` (rank #${row.rank})` : ""}, 24h volume ${usdC(row.volume24h)}.`, source: { provider: "CoinGecko", endpoint: "/coins/markets", at: row.lastUpdated ?? new Date(m.meta.fetchedAt).toISOString() } });
+}
+
+/** Answer one user message. Never throws: data failures become honest notes. */
+export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise<ChatResult> {
+  const active = c.marketId ? ASSETS.find((x) => x.id === c.marketId) : undefined;
+  const activeRef: AssetRef | undefined = active ? { chain: "solana", kind: active.categories.includes("TOKENIZED_SECURITY") ? "rwa" : "spl", canonicalId: `solana:${active.mint}`, symbol: active.symbol, name: active.name, mint: active.mint, ...(active.coingeckoId ? { coinId: active.coingeckoId } : {}) } : undefined;
+  const r = resolveIntent(text, { activeAsset: activeRef, previousAsset: c.previousAsset, chartTimeframe: c.chartTf });
+  const topicAsset = r.intents.find((i) => i.assets[0])?.assets[0] ?? activeRef;
+  const msg: ChatMsg = { id: uid(), role: "assistant", text: "", at: Date.now(), topic: topicAsset?.symbol ?? "General", contextVersion: c.version, status: r.status, lines: [], notes: [...r.notes], buttons: [], caveats: [] };
+  const auto: WorkspaceAction[] = [];
+  if (r.reasons.includes("INPUT_TOO_LONG")) { msg.text = "That message is longer than 32 KiB. Please shorten it."; return { msg, autoApply: [] }; }
+  if (r.reasons.includes("EXECUTION_NOT_SUPPORTED") && activeRef) msg.buttons!.push(openBtn(activeRef, c.version, "Open the order form"));
+  if (r.clarify) { msg.text = r.clarify.prompt; msg.chips = r.clarify.choices.map((ch) => (r.clarify!.kind === "asset" ? `${text.trim()} ${byCanonical(ch.value)?.symbol ?? ch.label}` : `${text.replace(/\bor\b/i, " ").trim()} on ${ch.value}`)).slice(0, 6); }
+  const methods = new Set<string>();
+  for (const i of r.intents.slice(0, 6)) {
+    try {
+      const p = await handle(i, c, qc, r);
+      msg.lines!.push(...p.lines); msg.notes!.push(...p.notes); msg.buttons!.push(...p.buttons); msg.caveats!.push(...p.caveats); auto.push(...p.auto);
+      if (p.table && !msg.table) msg.table = p.table;
+      if (p.method) methods.add(p.method);
+      if (p.private) msg.private = true;
+    } catch (e) {
+      const st = (e as { status?: number }).status;
+      msg.notes!.push(st === 429 ? "Data provider rate limit reached; try again in a minute. Nothing is shown rather than guessing." : `Data unavailable for that request (${(e as Error).message}). Nothing is shown rather than guessing.`);
+    }
+  }
+  if (methods.size) msg.method = [...methods].join(" ");
+  if (!r.intents.length && !r.clarify) {
+    msg.text = r.reasons.includes("EXECUTION_NOT_SUPPORTED") ? "BabyGecko is read-only and can't place, change or sign trades." : r.reasons.includes("ASSET_UNKNOWN") ? "I couldn't match that asset." : "I didn't find a request I can answer. Try one of these:";
+    msg.chips = suggestionsFor(c.page, activeRef?.symbol ?? null);
+  } else if (!msg.text) msg.text = r.reasons.includes("EXECUTION_NOT_SUPPORTED") ? "BabyGecko is read-only and can't place trades. Here is the research instead." : r.status === "PARTIAL" ? "Here's what I could do; parts of the request are noted below." : "";
+  // De-duplicate buttons by label.
+  const seen = new Set<string>(); msg.buttons = msg.buttons!.filter((b) => (seen.has(b.label) ? false : (seen.add(b.label), true))).slice(0, 5);
+  const chipAsset = topicAsset && regId(topicAsset) ? topicAsset.symbol : activeRef?.symbol ?? null;
+  if (!msg.chips && r.intents.length) msg.chips = suggestionsFor(c.page, chipAsset).filter((s) => s.toLowerCase() !== text.trim().toLowerCase()).slice(0, 3);
+  return { msg, autoApply: auto };
+}
