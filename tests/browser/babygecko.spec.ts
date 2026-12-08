@@ -198,6 +198,67 @@ test.describe("desktop 1440", () => {
     expect(mutations).toEqual([]);
   });
 
+  test("voice: listening, transcribing, stopped, denied, no-match, page-hide stop, unsupported; never auto-sends (§5.3)", async ({ page, browser }) => {
+    // Stub the Web Speech API (headless Chromium has no speech service); the stub only drives events, like a real recognizer.
+    await page.addInitScript(() => {
+      class FakeSR {
+        lang = ""; interimResults = false; continuous = false;
+        onresult: unknown = null; onerror: unknown = null; onend: unknown = null; onspeechend: unknown = null;
+        start() { (window as unknown as { __sr: unknown; __srLang: string }).__sr = this; (window as unknown as { __srLang: string }).__srLang = this.lang; }
+        stop() { setTimeout(() => (this.onend as () => void)?.(), 0); }
+        abort() { (window as unknown as { __srAborted: number }).__srAborted = ((window as unknown as { __srAborted?: number }).__srAborted ?? 0) + 1; (this.onerror as (e: { error: string }) => void)?.({ error: "aborted" }); (this.onend as () => void)?.(); }
+      }
+      (window as unknown as { SpeechRecognition: unknown }).SpeechRecognition = FakeSR;
+    });
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const mic = page.getByTestId("bg-chat-mic"), status = page.getByTestId("bg-voice-status"), input = page.getByTestId("bg-chat-input");
+    const sr = (js: string) => page.evaluate(js);
+    const answers = await page.getByTestId("bg-chat-answer").count();
+
+    await mic.click();
+    await expect(status).toHaveAttribute("data-state", "listening");
+    await expect(page.getByTestId("bg-voice-disclosure")).toContainText(/may send audio to the browser vendor/);
+    expect(await sr("window.__srLang")).toMatch(/^en-(US|IN)$/);
+    await sr(`window.__sr.onresult({ results: [Object.assign([{ transcript: "draw one hour support" }], { isFinal: false })] })`);
+    await expect(status).toHaveAttribute("data-state", "transcribing");
+    await expect(input).toHaveValue("draw one hour support");
+    await sr(`window.__sr.onresult({ results: [Object.assign([{ transcript: "draw one hour support and resistance" }], { isFinal: true })] }); window.__sr.onend()`);
+    await expect(status).toHaveAttribute("data-state", "stopped");
+    await expect(input).toHaveValue("draw one hour support and resistance");
+    await page.waitForTimeout(500);
+    expect(await page.getByTestId("bg-chat-answer").count()).toBe(answers); // transcript is editable; nothing was sent
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-voice-stopped.png` });
+
+    await mic.click();
+    await sr(`window.__sr.onerror({ error: "not-allowed" }); window.__sr.onend()`);
+    await expect(status).toHaveAttribute("data-state", "denied");
+    await mic.click();
+    await sr(`window.__sr.onend()`);
+    await expect(status).toHaveAttribute("data-state", "nomatch");
+    await mic.click();
+    await expect(status).toHaveAttribute("data-state", "listening");
+    await sr(`Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange"))`);
+    await expect(status).toHaveAttribute("data-state", "stopped");
+    expect(await sr("window.__srAborted")).toBe(1);
+    expect(mutations).toEqual([]);
+
+    const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const p2 = await ctx2.newPage();
+    await p2.addInitScript(() => { const w = window as unknown as Record<string, unknown>; w.SpeechRecognition = undefined; w.webkitSpeechRecognition = undefined; });
+    await p2.goto("/trade/sol");
+    await p2.getByTestId("babygecko-mini").click();
+    await p2.getByTestId("babygecko-tab-chat").click();
+    await expect(p2.getByTestId("bg-chat-mic")).toHaveAttribute("aria-label", "Voice input is not supported in this browser");
+    await p2.getByTestId("bg-chat-mic").click();
+    await expect(p2.getByTestId("bg-voice-status")).toContainText(/not supported in this browser\. Type your request instead/);
+    await ctx2.close();
+  });
+
   test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });

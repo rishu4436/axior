@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Mic, MicOff, SendHorizontal } from "lucide-react";
-import { byRegistryId, toRef, chartIntervalFor, type PageKind } from "@axior/babygecko";
+import { byRegistryId, toRef, chartIntervalFor, VOICE_ACTIVE, VOICE_DISCLOSURE, VOICE_LABEL, voiceLang, voiceReducer, type PageKind, type VoiceEvent, type VoiceState } from "@axior/babygecko";
 import { useApp } from "@/store/app";
 import { useBabyGecko, type ChatMsg, type ChatButton } from "@/store/babygecko";
 import { useWorkspaceCtx } from "@/store/workspace";
@@ -11,7 +11,7 @@ import { answer } from "./chat";
 import { useDispatch } from "./dispatch";
 import { when } from "./data";
 
-type SR = { start: () => void; stop: () => void; abort: () => void; lang: string; interimResults: boolean; continuous: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null };
+type SR = { start: () => void; stop: () => void; abort: () => void; lang: string; interimResults: boolean; continuous: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null; onspeechend?: (() => void) | null };
 function speechCtor(): (new () => SR) | null {
   if (typeof window === "undefined") return null;
   const w = window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR };
@@ -54,19 +54,28 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [listening, setListening] = useState(false);
+  const [voice, setVoice] = useState<VoiceState>("idle");
+  const vev = (e: VoiceEvent) => setVoice((s) => voiceReducer(s, e));
+  const listening = VOICE_ACTIVE(voice);
   const [speechOk, setSpeechOk] = useState(false);
   const rec = useRef<SR | null>(null);
   const list = useRef<HTMLUListElement>(null);
   const pinnedBottom = useRef(true);
   useEffect(() => setSpeechOk(!!speechCtor()), []);
+  // The mic never outlives its view: page hidden, tab closed, navigation (new context) or unmount all abort recognition.
+  useEffect(() => {
+    const off = () => { if (rec.current) { rec.current.abort(); rec.current = null; } };
+    const vis = () => { if (document.visibilityState === "hidden") off(); };
+    document.addEventListener("visibilitychange", vis); window.addEventListener("pagehide", off);
+    return () => { document.removeEventListener("visibilitychange", vis); window.removeEventListener("pagehide", off); };
+  }, []);
   useEffect(() => { const el = list.current; if (el && pinnedBottom.current) el.scrollTop = el.scrollHeight; }, [chat.length, busy]);
   useEffect(() => () => rec.current?.abort(), []);
 
   const ctxKey = useWorkspaceCtx((s) => `${s.session}:${s.version}`);
   // Navigating away (new context version) or closing the panel cancels in-flight chat data requests.
   const inflight = useRef<AbortController | null>(null);
-  useEffect(() => () => { inflight.current?.abort(); }, [ctxKey]);
+  useEffect(() => () => { inflight.current?.abort(); if (rec.current) { rec.current.abort(); rec.current = null; } }, [ctxKey]);
   const curTopic = assetId ? byRegistryId(assetId)?.symbol ?? "General" : null;
   const send = async (raw: string) => {
     const t = raw.trim();
@@ -91,14 +100,16 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
   const onButton = async (b: ChatButton) => { const c = await dispatch(b.action, { explicit: true }); setNotice(c.ok ? null : c.reason === "STALE_CONTEXT" ? "That answer was for an earlier view. Ask again here to apply it." : `Not available: ${c.detail}`); };
   const mic = () => {
     const C = speechCtor();
-    if (!C) return;
-    if (listening) { rec.current?.stop(); return; }
+    if (!C) { vev({ type: "UNSUPPORTED" }); return; }
+    if (listening) { rec.current?.stop(); vev({ type: "STOP" }); return; }
     const r = new C(); rec.current = r;
-    r.lang = navigator.language || "en-US"; r.interimResults = true; r.continuous = false;
-    r.onresult = (e) => { let s = ""; for (let i = 0; i < e.results.length; i++) s += e.results[i]![0]!.transcript; setText(s); };
-    r.onerror = (e) => { setNotice(e.error === "not-allowed" ? "Microphone permission was denied." : `Voice input stopped (${e.error}).`); setListening(false); };
-    r.onend = () => setListening(false);
-    setListening(true); r.start();
+    r.lang = voiceLang(navigator.language); r.interimResults = true; r.continuous = false;
+    r.onresult = (e) => { let s = "", fin = false; for (let i = 0; i < e.results.length; i++) { s += e.results[i]![0]!.transcript; fin = e.results[i]!.isFinal; } setText(s); vev({ type: "RESULT", final: fin }); };
+    r.onspeechend = () => vev({ type: "SPEECH_END" });
+    r.onerror = (e) => vev({ type: "ERROR", error: e.error });
+    r.onend = () => { if (rec.current === r) rec.current = null; vev({ type: "END" }); };
+    vev({ type: "START" });
+    try { r.start(); } catch { vev({ type: "ERROR", error: "start-failed" }); }
   };
 
   return (
@@ -109,13 +120,20 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
         {busy && <li className="flex items-center gap-2 text-fg-3" data-testid="bg-chat-busy" role="status"><span className="h-2 w-2 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />{busy}…</li>}
       </ul>
       {notice && <p className="border-t border-line px-3 py-1 text-[11px] text-warn" data-testid="bg-chat-notice">{notice}</p>}
+      {voice !== "idle" && (
+        <div className="flex items-start gap-2 border-t border-line px-3 py-1 text-[11px]" role="status" data-testid="bg-voice-status" data-state={voice}>
+          {listening && <span className="mt-1 h-2 w-2 shrink-0 animate-pulse rounded-full bg-neg motion-reduce:animate-none" aria-hidden />}
+          <span className={voice === "denied" || voice === "error" || voice === "unsupported" ? "text-warn" : "text-fg-2"}>{VOICE_LABEL[voice]}{listening && <span className="block text-[10px] text-fg-3" data-testid="bg-voice-disclosure">{VOICE_DISCLOSURE}</span>}</span>
+          {!listening && <button type="button" onClick={() => setVoice("idle")} className="ml-auto text-fg-3 hover:text-fg" aria-label="Dismiss voice status">×</button>}
+        </div>
+      )}
       <div className="flex gap-1 overflow-x-auto border-t border-line px-3 py-1.5">{suggestions.slice(0, 4).map((s) => <button key={s} onClick={() => void send(s)} className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] text-fg-2 hover:text-fg" data-testid="bg-chat-suggestion">{s}</button>)}</div>
       <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="flex items-end gap-1.5 border-t border-line px-3 py-2">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={32768} aria-label="Message BabyGecko" placeholder={`e.g. draw ${curTopic && curTopic !== "General" ? curTopic : "SOL"} support and resistance, then show RSI`} data-testid="bg-chat-input"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(text); } }}
           className="min-h-[40px] min-w-0 flex-1 resize-none rounded-md border border-line bg-raised px-2 py-1.5 text-[12px] outline-none focus:border-brand" />
-        <button type="button" onClick={mic} disabled={!speechOk} aria-pressed={listening} aria-label={speechOk ? (listening ? "Stop voice input" : "Voice input") : "Voice input is not supported in this browser"} title={speechOk ? "Voice input (your browser's speech recognition; the transcript is shown before sending)" : "Voice input is not supported in this browser"} data-testid="bg-chat-mic"
-          className={`grid h-9 w-9 place-items-center rounded-md border border-line ${listening ? "border-brand text-brand-fg" : "text-fg-3 hover:text-fg"} disabled:opacity-40`}>{listening ? <MicOff size={15} /> : <Mic size={15} />}</button>
+        <button type="button" onClick={mic} aria-disabled={!speechOk} aria-pressed={listening} aria-label={speechOk ? (listening ? "Stop voice input" : "Voice input") : "Voice input is not supported in this browser"} title={speechOk ? `Voice input. ${VOICE_DISCLOSURE}` : "Voice input is not supported in this browser"} data-testid="bg-chat-mic"
+          className={`grid h-9 w-9 place-items-center rounded-md border border-line ${listening ? "border-neg text-neg" : "text-fg-3 hover:text-fg"} ${speechOk ? "" : "opacity-40"}`}>{listening ? <MicOff size={15} /> : <Mic size={15} />}</button>
         <button type="submit" disabled={!text.trim() || !!busy} aria-label="Send" data-testid="bg-chat-send" className="grid h-9 w-9 place-items-center rounded-md bg-brand text-white disabled:opacity-40"><SendHorizontal size={15} /></button>
       </form>
     </div>
