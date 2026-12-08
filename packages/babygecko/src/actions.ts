@@ -5,7 +5,7 @@
  */
 import type { WorkspaceAction, WorkspaceActionType, Indicator } from "./types";
 
-export const ACTION_TYPES: readonly WorkspaceActionType[] = ["SET_TIMEFRAME", "DRAW_ZONES", "TOGGLE_INDICATOR", "CLEAR_ASSISTANT_OVERLAYS", "OPEN_ASSET", "OPEN_RESEARCH_SECTION", "APPLY_SCANNER_FILTERS", "OPEN_EXECUTION_REPORT"] as const;
+export const ACTION_TYPES: readonly WorkspaceActionType[] = ["SET_TIMEFRAME", "DRAW_ZONES", "DRAW_FIBONACCI", "TOGGLE_INDICATOR", "CLEAR_ASSISTANT_OVERLAYS", "OPEN_ASSET", "OPEN_RESEARCH_SECTION", "APPLY_SCANNER_FILTERS", "OPEN_EXECUTION_REPORT"] as const;
 /** Indicators the terminal chart can actually draw today. Others are reported unavailable, not faked. */
 export const CHART_INDICATORS: ReadonlySet<Indicator> = new Set<Indicator>(["RSI", "EMA", "SMA", "BOLLINGER"]);
 const TF = /^(\d{1,3}m|\d{1,2}h|1D|1W|\d{1,2}d)$/;
@@ -33,6 +33,10 @@ export function validateAction(a: unknown, ctx: { version: number; marketId?: st
       return { ok: true, action: act };
     case "DRAW_ZONES":
       if (!TF.test(act.timeframe) || !ID.test(act.marketId) || !ID.test(act.evidenceId)) return { ok: false, reason: "INVALID_FIELD", detail: "zones fields" };
+      if (ctx.marketId !== act.marketId) return { ok: false, reason: "MARKET_MISMATCH", detail: act.marketId };
+      return { ok: true, action: act };
+    case "DRAW_FIBONACCI":
+      if (!TF.test(act.timeframe) || !ID.test(act.marketId)) return { ok: false, reason: "INVALID_FIELD", detail: "fib fields" };
       if (ctx.marketId !== act.marketId) return { ok: false, reason: "MARKET_MISMATCH", detail: act.marketId };
       return { ok: true, action: act };
     case "TOGGLE_INDICATOR":
