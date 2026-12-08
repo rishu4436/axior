@@ -10,7 +10,9 @@ export type AlertKind =
   | "RWA_CORPORATE_ACTION"
   | "RWA_REFERENCE"
   | "RWA_MARKET_HOURS"
-  | "DATA_STALE";
+  | "DATA_STALE"
+  | "LEVEL_APPROACH"
+  | "LEVEL_BREAKOUT";
 
 /** Why an asset is monitored. Alerts are only produced for assets in one of these scopes. */
 export type Scope = "held" | "watched" | "investigated";
@@ -54,6 +56,8 @@ export interface Thresholds {
   markMaxAgeMs: number;
   /** Corporate actions (multiplier changes) within this window raise a warning. */
   corporateActionWindowMs: number;
+  /** Level triggers: distance from a watched zone's edge (fraction of price) that raises "approaching". */
+  levelApproachPct: number;
 }
 
 export const DEFAULT_THRESHOLDS: Thresholds = {
@@ -69,6 +73,7 @@ export const DEFAULT_THRESHOLDS: Thresholds = {
   collateralDropWarn: 0.2,
   markMaxAgeMs: 10 * 60_000,
   corporateActionWindowMs: 7 * 86_400_000,
+  levelApproachPct: 0.01,
 };
 
 export interface Mark { price: number; observedAt: number }

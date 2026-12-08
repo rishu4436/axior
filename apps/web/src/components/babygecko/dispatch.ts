@@ -8,6 +8,8 @@ import { useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { BG_SECTIONS, byCanonical, CHART_INTERVALS, NAV_SECTIONS, validateAction, type ActionCheck, type WorkspaceAction } from "@axior/babygecko";
+import { TRADABLE } from "@/lib/assets";
+import { useAlerts } from "@/store/alerts";
 import { useApp } from "@/store/app";
 import { useBabyGecko, type BgUiTab } from "@/store/babygecko";
 import { useWorkspaceCtx, type AssistantZone } from "@/store/workspace";
@@ -70,6 +72,9 @@ export function useDispatch() {
       case "OPEN_EXECUTION_REPORT": router.push("/portfolio"); break;
       case "MUTE_FEED_SOURCE": { const s = useBabyGecko.getState(); const rest = s.feedMuted.filter((x) => x.toLowerCase() !== act.publisher.toLowerCase()); s.set({ feedMuted: act.on ? [...rest, act.publisher].slice(-50) : rest }); break; }
       case "CLEAR_FEED_HISTORY": useBabyGecko.getState().set({ feedRecent: [] }); break;
+      case "WATCH_LEVELS":
+        if (!TRADABLE.some((x) => x.id === act.marketId)) return { ok: false, reason: "UNAVAILABLE", detail: `${act.marketId} is not an AXIOR market` };
+        useAlerts.getState().setLevelWatch(act.marketId, act.timeframe, act.on); break;
     }
     return chk;
   }, [router, qc]);

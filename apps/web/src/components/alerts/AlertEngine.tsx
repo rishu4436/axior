@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
-import { diffAlerts, dispatch, evaluate, type Mark, type NotificationChannel, type RwaState } from "@axior/alerts";
+import { diffAlerts, dispatch, evaluate, type LevelWatch, type Mark, type NotificationChannel, type RwaState } from "@axior/alerts";
+import type { Finding } from "@/components/intel/types";
 import type { BorrowMarket } from "@axior/lending";
 import { api } from "@/lib/api";
 import { TRADABLE, isRwa } from "@/lib/assets";
@@ -10,6 +11,30 @@ import { useTradablePrices } from "@/lib/hooks";
 import { useApp } from "@/store/app";
 import { useAlerts } from "@/store/alerts";
 import { useRwaIntel } from "@/components/RwaIntel";
+import { intradayLevelsQuery, tabQuery } from "@/components/babygecko/data";
+
+type Z = { side: "support" | "resistance"; low: number; high: number; state?: string; strength?: number | null; brokenAt?: string | null };
+/** Latest zones for each level watch, refreshed while the app is open (15 min intraday, 60 min daily). No background work. */
+export function useLevelWatches(): LevelWatch[] {
+  const watches = useAlerts((s) => s.levelWatches);
+  const list = Object.values(watches);
+  const qs = useQueries({
+    queries: list.map((w) => ({
+      queryKey: ["level-watch", w.assetId, w.timeframe],
+      queryFn: async (): Promise<Finding | undefined> => w.timeframe === "1D" ? (await tabQuery(w.assetId, "levels").queryFn()).data.findings.find((x) => x.kind === "technicals.levels") : (await intradayLevelsQuery(w.assetId, w.timeframe).queryFn()).data.finding,
+      refetchInterval: w.timeframe === "1D" ? 3_600_000 : 900_000, staleTime: 600_000, retry: 1,
+    })),
+  });
+  const stamp = qs.map((q) => q.dataUpdatedAt).join(",");
+  return useMemo(() => list.map((w, i) => {
+    const f = qs[i]?.data;
+    const v = f && ["AVAILABLE", "PARTIAL", "STALE"].includes(f.availability) ? (f.value as { supports?: Z[]; resistances?: Z[]; methodVersion?: string } | null) : null;
+    const zones = v ? [...(v.supports ?? []), ...(v.resistances ?? [])].map((z) => ({ side: z.side, low: z.low, high: z.high, state: (z.state ?? null) as LevelWatch["zones"][number]["state"], strength: z.strength ?? null, brokenAt: z.brokenAt ?? null })) : [];
+    const a = TRADABLE.find((x) => x.id === w.assetId);
+    return { assetId: w.assetId, symbol: a?.symbol ?? w.assetId.toUpperCase(), timeframe: w.timeframe, watchedSince: w.watchedSince, computedAt: v && f ? Date.parse(f.computedAt) : null, methodVersion: v?.methodVersion ?? null, zones };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [watches, stamp]);
+}
 
 /** Browser notifications: opt-in from the Protection settings; only warnings and above. */
 const browserChannel: NotificationChannel = {
@@ -48,6 +73,7 @@ export function AlertEngine() {
   const lending = useQuery({ queryKey: ["lending-markets"], queryFn: () => api<{ borrow: BorrowMarket[] }>("/api/v1/lending/markets"), enabled: hasLoan, refetchInterval: 300_000 });
   const rwa = useRwaIntel();
   const rwaEnabled = rwaInScope;
+  const levels = useLevelWatches();
 
   useEffect(() => {
     const run = () => {
@@ -67,7 +93,7 @@ export function AlertEngine() {
         if (l.status === "OPEN" && m?.borrowRate != null) loanLiveApr[l.id] = { apr: m.borrowRate, observedAt: m.fetchedAt };
       }
       const rwaStates: RwaState[] = rwaEnabled ? (rwa.data?.data.assets ?? []).map((x) => ({ assetId: x.assetId, symbol: x.symbol, isEquity: !!x.underlying, paused: x.onChain?.paused ?? null, permanentDelegate: x.onChain?.permanentDelegate ?? null, freezeAuthority: x.onChain?.freezeAuthority ?? null, multiplier: x.onChain?.multiplier ?? null, pendingMultiplier: x.onChain?.pendingMultiplier ?? null, referenceStatus: x.reference.status, referenceReason: x.reference.reason })) : [];
-      const next = evaluate({ now, marks, demo, perpRates, perpRateBaseline: baseline, loanLiveApr, rwa: rwaStates, scope }, st.thresholds);
+      const next = evaluate({ now, marks, demo, perpRates, perpRateBaseline: baseline, loanLiveApr, rwa: rwaStates, scope, levels }, st.thresholds);
       const { active, events } = diffAlerts(st.active, next, now);
       useAlerts.setState({ active, events: [...events, ...st.events].slice(0, 100), perpRateBaseline: baseline, lastEvaluatedAt: now });
       if (st.browserNotify && events.length) void dispatch(events, active, [browserChannel], (k) => useAlerts.getState().muted.includes(k));
@@ -75,6 +101,6 @@ export function AlertEngine() {
     run();
     const t = setInterval(run, 30_000);
     return () => clearInterval(t);
-  }, [prices.data, perps.data, lending.data, rwa.data, demo, scope, rwaEnabled]);
+  }, [prices.data, perps.data, lending.data, rwa.data, demo, scope, rwaEnabled, levels]);
   return null;
 }
