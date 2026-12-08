@@ -249,7 +249,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
   const overlay = useWorkspaceCtx((s) => s.overlays[assetId]);
   const dispatch = useDispatch();
   const version = useWorkspaceCtx((s) => s.version);
-  const status = cur.isFetching && !d ? `Loading ${BG_UI_TAB_LABEL[tab].toLowerCase()} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? "Ready" : "Idle";
+  const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? "Ready" : "Idle";
   const chip = routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
   return (
     <>
