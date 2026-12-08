@@ -62,26 +62,26 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 
 | Input | Status | Evidence / gap |
 |---|---|---|
-| `support and resistance` | PARTIAL | Draws real zones with boundaries + evidence; levels engine is **daily (1D) only**, not the active chart TF (chat says so and offers daily zones). |
-| `support` | PARTIAL | Support-only filtering; daily only. |
-| `Draw resistance on one hour chart` | PARTIAL | Switches chart to 30m/1D options available; 1H levels not computed → "Draw daily zones instead" button, nothing drawn at a wrong TF. |
-| `draw 2 hour support, 3 hour resistance` | PARTIAL | Both TFs parsed separately; 2H/3H aggregation not built → explicit unavailable, no silent substitution. |
-| Long text with `levels on 4h for SOL` | PARTIAL | Extraction works (unit tests, 1,000-word corpus); 4H levels not computed (daily offered). |
+| `support and resistance` | DONE | Uses the active chart TF when the levels engine supports it (4h); otherwise daily with an explicit note (chart 30m/4d have no levels engine). Draws both sides with boundaries, sources, method. (#47) |
+| `support` | DONE | Support-only zones (`DRAW_ZONES.sides`), default TF as above; "no swing support below the close" stated when none. (#47) |
+| `Draw resistance on one hour chart` | PARTIAL | 1H resistance computed from CoinGecko hourly candles and drawn (paid plan). The chart has no 1H candle view (CoinGecko OHLC: 30m/4h/4d), so the chart cannot switch to 1H; stated. Keyless: 1H unavailable, stated, daily offered. (#47) |
+| `draw 2 hour support, 3 hour resistance` | DONE | Separate 2h/3h computations (UTC-aligned aggregation of complete hourly candles, incomplete buckets rejected); zones labeled `BG S1 2h` / `BG R1 3h`; legend "2h + 3h levels engine". Keyless: each TF stated unavailable. (#47, e2e) |
+| Long text with `levels on 4h for SOL` | DONE | Extraction (unit, 1,000-word corpus) + 4h levels (hourly→4h on paid; CoinGecko 4h candles keyless); chart switches to 4h. (#47) |
 | `I do not want support or resistance drawn, explain RSI instead` | DONE | Negation guard; RSI explained, nothing drawn (unit + e2e). |
 | `The article mentioned support. Summarize this article.` | DONE | Resolves to news summary, no chart action (unit). |
 | `analyze Bitcoin` | DONE | Canonical BTC (cg:bitcoin), CoinGecko snapshot, research-only, no BTC pair invented. |
 | `analyze bonk` | DONE | Canonical mint, brief/risk/news. |
-| `and on 4h?` follow-up | PARTIAL | Prior asset/intent reused; 4H levels unavailable as above. |
+| `and on 4h?` follow-up | DONE | Bare-timeframe follow-up re-runs the previous levels/fib request in the same view only, with "Follow-up: read as …". (#47, e2e) |
 | `compare SOL and ETH` | DONE | CoinGecko markets side by side, ETH research-only. Volatility not included. |
 | `why is SOL falling?` | DONE | Verifies observed 24h/7d move first and corrects the premise if not falling; association, not causation. |
-| `draw fibonacci` | NOT STARTED | Answers "not available yet"; nothing drawn. |
-| `show RSI and MACD 1h` | PARTIAL | RSI enabled once; MACD not on chart (reported unavailable); 1H not available (30m/1D). |
+| `draw fibonacci` | DONE | Confirmed swing anchors (pivots L=R=3, open candle excluded) on the chart's own candles; dotted levels + legend; no valid swing → nothing drawn, stated. (#45) |
+| `show RSI and MACD 1h` | PARTIAL | RSI and MACD 12,26,9 panes enabled once each (no duplicates); values shown (daily candles, labeled). 1h candles are not available on the chart (30m/4h/4d), stated; a TF that exists is switched to. (#46) |
 | `clear babygecko drawings` | DONE | Clears only assistant overlays (e2e). |
 | `show recent news` / `summarize this` | DONE | Page-context asset; source + "headline/excerpt only" limitation. |
 | `analyze wallet <address>` | PARTIAL | Validates base58 32-byte key, read-only balances (verified vs unverified); no trades/transfers/P&L. |
 | `what changed in my portfolio over the last 24 hours` | PARTIAL | Demo: constant-holdings estimate labeled as such; live wallet history not built. |
-| `what if SOL drops 30% and BTC drops 20%` | NOT STARTED | Answers "not available yet". |
-| `find Solana tokens with liquidity above $100k and increasing volume` | PARTIAL | Filters parsed into chips; runs over CoinGecko top-100 Solana coins, not Megafilter; "increasing volume" not defined/evaluated. |
+| `what if SOL drops 30% and BTC drops 20%` | DONE | Hypothetical stress: shocked marks, unchanged/unpriced listed, demo loans health recomputed, perps caveat; no orders, no forecast. (#44, e2e) |
+| `find Solana tokens with liquidity above $100k and increasing volume` | DONE (paid key) | Megafilter (reserve_in_usd_min server-side) + bounded post-filter; increasing volume defined (last 1h > avg hourly of prior 5h, rolling windows); evaluated count, unknowns excluded/counted, scope shown. Keyless previews: "nothing was scanned". (#48, e2e) |
 | `show funding for SOL` | PARTIAL | CoinGecko venue rates per period; intervals/annualization only where known (Funding page); Jupiter borrow fee shown on Funding page, not in chat. |
 | `compare LP pools for SOL/USDC` | NOT STARTED | P1 §14. |
 | `review my last swap` | NOT STARTED | §11. |
@@ -95,8 +95,8 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 | Item | Status | Evidence / gap |
 |---|---|---|
 | Push-to-talk Web Speech with feature detection, editable transcript, Send required | DONE | Mic disabled with reason when unsupported; transcript fills the box. |
-| States Listening / Stopped / Permission denied / Not supported | PARTIAL | Listening, denied, generic error shown; no separate "Transcribing" state or remote-processing disclosure yet. |
-| Stop on close/page hide/unmount | PARTIAL | Stops on unmount; page-hide not wired. |
+| States Listening / Transcribing / Stopped / Permission denied / No match / Not supported + remote-processing disclosure | DONE | Pure `voiceReducer` (unit) + UI status with stop indicator; disclosure while listening; never auto-sends. (voice PR, e2e with stubbed recognizer) |
+| Stop on close/page hide/navigation/unmount | DONE | visibilitychange/pagehide/context change/unmount abort recognition (e2e asserts abort on hide). |
 | Real-browser permission tests | BLOCKED_EXTERNAL_DEPENDENCY | Headless Chromium has no speech service; not verified with a real microphone. |
 
 ### §6 Universal asset discovery and eligibility (P0)
@@ -114,12 +114,12 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| 7.1 Real closed candles, validation | PARTIAL | Existing daily levels engine uses CoinGecko daily candles. |
-| 7.1 1m…1W timeframes incl. 2H/3H aggregation | NOT STARTED | Chart: 30m/4h/4d CoinGecko intervals; levels: 1D. |
+| 7.1 Real closed candles, validation | DONE | `validClosedCandles`: positive OHLC, high/low consistency, grid snap ≤ 1 min, unique ordered, open candle excluded (unit). (#47) |
+| 7.1 1m…1W timeframes incl. 2H/3H aggregation | PARTIAL | Levels: 1h/2h/3h/4h/1D (2h/3h/4h aggregated UTC-aligned, no interpolation). Chart candles: 30m/4h/4d only. 1m/5m/15m/6h/12h/1W not built; stated when asked. (#47) |
 | 7.2 `detectZones` per spec (ATR14, pivots L/R=3, clustering, scoring, states) | PARTIAL | Existing `technicals.levels` (daily swing clusters with touches); spec's Zone type, ATR padding, score components and BROKEN/INVALIDATED states not implemented. |
 | 7.2 Bands on real price scale, clear only assistant overlays | DONE | Price lines on the series' scale; autoscale includes zones; Clear. |
 | 7.3 RSI/EMA/SMA/Bollinger on chart | DONE | Existing chart indicators, enabled via chat. |
-| 7.3 MACD, ATR, VWAP, structure, volatility | NOT STARTED | Reported unavailable. |
+| 7.3 MACD, ATR, VWAP, structure, volatility | PARTIAL | MACD 12,26,9 pane DONE (#46); ATR is used in levels but not drawn; VWAP/structure/volatility not built (reported unavailable). |
 | 7.3 Event markers on chart | NOT STARTED | |
 
 ### §8 News, Insights, events, personal feed (P0)
@@ -137,9 +137,9 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 
 | Item | Status | Evidence / gap |
 |---|---|---|
-| Filter AST + chips + scope statement | PARTIAL | Parser → filters (k/m/b/lakh/crore), described in answer; run over top-100 Solana coins. |
-| Megafilter server-side + bounded post-filter | NOT STARTED | Existing long-tail Megafilter route exists; not wired to chat. |
-| "Increasing volume" / "growing holders" definitions | NOT STARTED | Not evaluated (never passed as true). |
+| Filter AST + chips + scope statement | DONE | Parser: volume, market cap, liquidity, FDV, 24h/7d change, price, trends; interpreted filters + scope + server-side vs post-filter stated. (#48) |
+| Megafilter server-side + bounded post-filter | DONE (paid key) | `/api/v1/markets/scout`: ≤ 3 pages (60 pools), 2-min cache, per-token dedupe. Keyless → nothing scanned, stated. (#48) |
+| "Increasing volume" / "growing holders" definitions | PARTIAL | Increasing volume defined and evaluated (#48). Growing holders: not evaluated (needs two holder observations per token), stated, lists nothing. |
 | Token health: authorities, Token-2022 extensions, GT score, holders concentration | PARTIAL | BabyGecko Risk/On-chain views: on-chain mint/freeze authorities and issuer controls, security checks, top-10 holder share, holder growth, flows and large trades where CoinGecko covers them; GT score, partial HHI and top-trader coverage not built. |
 
 ### §10 Wallet and portfolio (P0)
@@ -148,7 +148,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | 10.1 Public wallet research | PARTIAL | Balances only (RPC/indexed), verified vs unverified; no trades/transfers/P&L/timeline. |
 | 10.2 Connected 24h briefing with flow separation | PARTIAL | Demo constant-holdings estimate (labeled); no historical snapshots → no live 24h report (by design, not faked). |
-| 10.3 Portfolio stress simulator | NOT STARTED | |
+| 10.3 Portfolio stress simulator | PARTIAL | Chat stress (#44): user shocks only, multiple shocks, stablecoin depeg, unpriced listed, demo loans health = collateral×liqLTV/debt. No sliders/waterfall; live perps not modeled (stated). |
 
 ### §11 Execution intelligence and journal (P0)
 
@@ -227,3 +227,4 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 - P1 batch 2 in PR #41: pool search in the pair picker.
 - 2026-12-09 01:35 IST — **Pool search in production.** PR #41 → next, release PR #42 → main (a3c1a98). CI green (e2e-preview 68 passed, 1 flaky-on-retry). Candidate dpl_CyKjQAr2wZn7vTDSyiR1aoBLcdmy verified at 1440/390 (picker incl. Pools, chat zones), promoted; production /api/v1/version = a3c1a98. Smoke: Jupiter quote ok, Lend 362/79 all sources ok, /api/v1/search/pools 12 results (pro plan). Rollback: 2fda513 / dpl_5cj5tsNdZW6YgRZ6CqYwtL2KoSQY.
 - 2026-12-09 01:25 IST — Full spec (539 lines) added to the repo; every item in lines 201–539 now has a status above.
+- 2026-12-09 02:20 IST — Batch in review: #43 (docs + exact-placeholder e2e fix), #46 MACD + multi-indicator, #47 intraday 1h/2h/3h/4h levels + follow-up, #48 Market Scout on Megafilter, voice states PR. Stacked so each contains its predecessor. Local: vitest 576 pass, typecheck pass, babygecko e2e pass against a local build with the paid key.
