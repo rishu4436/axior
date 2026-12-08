@@ -6,3 +6,4 @@ export * from "./intent";
 export * from "./actions";
 export * from "./context";
 export * from "./insights";
+export * from "./fib";
