@@ -28,7 +28,7 @@ export function useDispatch() {
     if (!chk.ok) return chk;
     const act: WorkspaceAction = chk.action;
     switch (act.type) {
-      case "SET_TIMEFRAME": { const m = CHART_INTERVALS[act.timeframe]; if (!m) return { ok: false, reason: "UNAVAILABLE", detail: act.timeframe }; useApp.getState().setWorkspace({ days: m.days }); break; }
+      case "SET_TIMEFRAME": { const m = CHART_INTERVALS[act.timeframe]; if (!m) return { ok: false, reason: "UNAVAILABLE", detail: act.timeframe }; useApp.getState().setWorkspace({ days: m.days, hourly: !!m.hourly }); break; }
       case "TOGGLE_INDICATOR": { const k = IND_KEY[act.indicator as keyof typeof IND_KEY]; if (!k) return { ok: false, reason: "UNAVAILABLE", detail: act.indicator }; const ws = useApp.getState().workspace; useApp.getState().setWorkspace({ indicators: { ...ws.indicators, [k]: act.on } }); break; }
       case "DRAW_ZONES": {
         const tf = act.timeframe;

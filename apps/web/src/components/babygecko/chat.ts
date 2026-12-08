@@ -89,7 +89,8 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
         if (here && !chartOk) p.notes.push(`The chart shows ${c.chartTf} candles, which the levels engine does not use, so these are daily zones.`);
         return { ...q, timeframe: chartOk ? c.chartTf : LEVELS_TIMEFRAME };
       });
-      if (here && reqs.length === 1 && reqs[0]!.timeframe !== c.chartTf && CHART_INTERVALS[reqs[0]!.timeframe]) p.auto.push({ type: "SET_TIMEFRAME", timeframe: reqs[0]!.timeframe, marketId: id, contextVersion: c.version });
+      // A single-timeframe request switches the chart to that candle view, but only once its levels actually resolved.
+      const switchTf = here && reqs.length === 1 && reqs[0]!.timeframe !== c.chartTf && CHART_INTERVALS[reqs[0]!.timeframe] ? reqs[0]!.timeframe : null;
       const methods: string[] = [];
       let drew = false;
       for (const q of reqs.slice(0, 4)) {
@@ -113,6 +114,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
         methods.push(f.method);
         const draw: WorkspaceAction = { type: "DRAW_ZONES", marketId: id, timeframe: tf, evidenceId: f.id, contextVersion: c.version, ...(q.sides.length === 1 ? { sides: q.sides } : {}) };
         if (here) {
+          if (switchTf === tf) { p.auto.push({ type: "SET_TIMEFRAME", timeframe: tf, marketId: id, contextVersion: c.version }); p.notes.push(`Switched the chart to ${CHART_INTERVALS[tf]!.label.split(" (")[0]}.`); }
           p.auto.push(draw); drew = true;
           const ns = q.sides.includes("support") ? Math.min(3, v.supports.length) : 0, nr = q.sides.includes("resistance") ? Math.min(3, v.resistances.length) : 0;
           p.notes.push(`Drew ${[q.sides.includes("support") ? `${ns} support` : "", q.sides.includes("resistance") ? `${nr} resistance` : ""].filter(Boolean).join(" and ")} zone${ns + nr === 1 ? "" : "s"} (${label}) on the chart.`);
@@ -130,8 +132,8 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       if (!onChart) p.notes.push(`${ind} is not available as a chart overlay yet. The chart offers RSI 14, MACD 12,26,9, EMA 50, SMA 20 and Bollinger 20,2.`);
       const tfAsk = i.timeframes.find((t) => t !== c.chartTf);
       if (tfAsk && c.page === "trade" && id && c.marketId === id) {
-        if (CHART_INTERVALS[tfAsk]) p.auto.push({ type: "SET_TIMEFRAME", timeframe: tfAsk, marketId: id, contextVersion: c.version });
-        else p.notes.push(`${tfAsk} candles are not available on this chart (30m, 4h and 4d are); indicators stay on ${c.chartTf}.`);
+        if (CHART_INTERVALS[tfAsk]) { p.auto.push({ type: "SET_TIMEFRAME", timeframe: tfAsk, marketId: id, contextVersion: c.version }); p.notes.push(`Switched the chart to ${CHART_INTERVALS[tfAsk]!.label.split(" (")[0]}; the indicator values quoted here are from daily candles.`); }
+        else p.notes.push(`${tfAsk} candles are not available on this chart (${Object.keys(CHART_INTERVALS).join(", ")} are); indicators stay on ${c.chartTf}.`);
       }
       if (ind === "MACD" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^MACD/.test(s.text)).map((s) => ({ ...line(s), text: `Daily candles: ${s.text}` }))); }
       if (ind === "RSI" && id) { const d = await tab(qc, id, "brief"); p.lines.push(...d.statements.filter((s) => /^RSI/.test(s.text)).map((s) => ({ ...line(s), text: `Daily candles: ${s.text}` }))); }
@@ -145,7 +147,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
     case "SET_TIMEFRAME": {
       const tf = i.timeframes[0]!;
       const m = CHART_INTERVALS[tf];
-      if (!m) { p.notes.push(`The chart's CoinGecko candles come in 30m, 4h and 4d intervals; ${tf} is not available and BabyGecko will not substitute it.`); for (const k of Object.keys(CHART_INTERVALS)) if (c.page === "trade" && c.marketId) p.buttons.push({ label: `Use ${k}`, action: { type: "SET_TIMEFRAME", timeframe: k, marketId: c.marketId, contextVersion: c.version } }); break; }
+      if (!m) { p.notes.push(`The chart's CoinGecko candles come in ${Object.keys(CHART_INTERVALS).join(", ")} intervals; ${tf} is not available and BabyGecko will not substitute it.`); for (const k of Object.keys(CHART_INTERVALS)) if (c.page === "trade" && c.marketId) p.buttons.push({ label: `Use ${k}`, action: { type: "SET_TIMEFRAME", timeframe: k, marketId: c.marketId, contextVersion: c.version } }); break; }
       if (c.page === "trade" && c.marketId) { p.auto.push({ type: "SET_TIMEFRAME", timeframe: tf, marketId: c.marketId, contextVersion: c.version }); p.notes.push(`Switched the chart to ${m.label}.`); }
       else p.notes.push("Open a market in Trade to change the chart timeframe.");
       break;
@@ -154,7 +156,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       if (!a) break;
       if (!id) { notInUniverse(a); p.notes.push("Fibonacci is drawn only on AXIOR terminal charts."); break; }
       const asked = i.timeframes.find((t) => t !== c.chartTf);
-      if (asked && !CHART_INTERVALS[asked]) { p.notes.push(`${asked} candles are not available on the chart (CoinGecko gives 30m, 4h and 4d here). Nothing was drawn at a different timeframe.`); }
+      if (asked && !CHART_INTERVALS[asked]) { p.notes.push(`${asked} candles are not available on the chart (CoinGecko gives ${Object.keys(CHART_INTERVALS).join(", ")} here). Nothing was drawn at a different timeframe.`); }
       const tf = asked && CHART_INTERVALS[asked] ? asked : c.chartTf;
       const r = await fibFor(qc, id, tf);
       if ("error" in r) { p.notes.push(`Fibonacci unavailable: ${r.error}. Nothing was drawn.`); break; }

@@ -116,7 +116,9 @@ test.describe("desktop 1440", () => {
     await input.fill("show RSI and MACD 1h");
     await input.press("Enter");
     await expect(page.getByRole("button", { name: "MACD 12,26,9" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
-    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/1h candles are not available on this chart/);
+    // The chart switches to its real 1H view (hourly OHLC); without a plan that has it, the chart states why instead of substituting.
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/Switched the chart to 1h candles/);
+    await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
     await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-macd.png` });
     await input.fill("draw fibonacci");
     await input.press("Enter");
@@ -170,6 +172,40 @@ test.describe("desktop 1440", () => {
     await input.press("Enter");
     await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/15m resistance is not computed/, { timeout: 30_000 });
     expect(mutations).toEqual([]);
+  });
+
+  test("chart: 1H candle view is real hourly OHLC or states why not; 1h resistance draws on it (§5.2/§7.1)", async ({ page, request }) => {
+    const r = await request.get("/api/v1/charts/solana?interval=1h", { timeout: 120_000 });
+    expect(r.status()).toBe(200);
+    const d = (await r.json()).data;
+    expect(d.granularity).toBe("1h");
+    if (d.candles.length) {
+      // Closed, ordered, exactly hourly-spaced candles; nothing invented.
+      for (let i = 1; i < d.candles.length; i++) expect(d.candles[i].time - d.candles[i - 1].time).toBeGreaterThanOrEqual(3600);
+      expect(d.candles.every((c: { time: number }) => c.time % 3600 === 0)).toBe(true);
+    } else expect(d.unavailable).toMatch(/hourly/i);
+    expect((await request.get("/api/v1/charts/solana?interval=15m")).status()).toBe(400);
+
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByRole("radio", { name: "1H" }).click();
+    await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
+    if (d.candles.length) await expect(page.getByText("1h candles")).toBeVisible({ timeout: 60_000 });
+    else await expect(page.getByTestId("chart-unavailable")).toContainText(/hourly OHLC/);
+    await page.getByRole("radio", { name: "1D" }).click();
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("draw resistance on one hour chart");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/\(1h\) on the chart|1h levels for SOL are unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/\(1h\) on the chart/).count()) {
+      await expect(ans).toContainText(/Switched the chart to 1h candles/);
+      await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
+      await expect(page.getByTestId("chart-bg-overlay")).toContainText(/1h levels engine/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chart-1h-resistance.png` });
+    } else await expect(page.getByRole("radio", { name: "1D" })).toHaveAttribute("aria-checked", "true");
   });
 
   test("chat: Market Scout runs Megafilter with a defined volume trend, or says nothing was scanned (§9)", async ({ page }) => {

@@ -62,8 +62,9 @@ export function rwaStatements(d: { assets: RwaIntelAsset[]; fetchedAt: number } 
 }
 
 /** Same query key and payload as the terminal chart, so BabyGecko computes on exactly the candles the user sees. */
-export interface ChartCandles { coinId: string; days: number; granularity: string; candles: { time: number; open: number; high: number; low: number; close: number }[] }
-export const chartQuery = (coinId: string, days: number) => ({ queryKey: ["chart", coinId, days], queryFn: () => api<ChartCandles>(`/api/v1/charts/${coinId}?days=${days}`), staleTime: 60_000 });
+export interface ChartCandles { coinId: string; days: number; granularity: string; unavailable?: string; candles: { time: number; open: number; high: number; low: number; close: number }[] }
+export const chartUrl = (coinId: string, days: number, hourly = false) => (hourly ? `/api/v1/charts/${coinId}?interval=1h` : `/api/v1/charts/${coinId}?days=${days}`);
+export const chartQuery = (coinId: string, days: number, hourly = false) => ({ queryKey: ["chart", coinId, days, hourly], queryFn: () => api<ChartCandles>(chartUrl(coinId, days, hourly)), staleTime: 60_000 });
 
 /** Fibonacci on the chart's own CoinGecko candles for a timeframe in CHART_INTERVALS. */
 export async function fibFor(qc: QueryClient, assetId: string, timeframe: string): Promise<{ fib: FibResult; fetchedAt: number; granularity: string } | { error: string }> {
@@ -71,6 +72,7 @@ export async function fibFor(qc: QueryClient, assetId: string, timeframe: string
   const m = CHART_INTERVALS[timeframe];
   if (!a?.coingeckoId) return { error: "no CoinGecko chart for this asset" };
   if (!m) return { error: `${timeframe} candles are not available on the chart` };
-  const r = await qc.fetchQuery(chartQuery(a.coingeckoId, m.days));
+  const r = await qc.fetchQuery(chartQuery(a.coingeckoId, m.days, !!m.hourly));
+  if (!r.data.candles.length) return { error: r.data.unavailable ?? `no ${timeframe} candles` };
   return { fib: fibRetracement(r.data.candles), fetchedAt: r.meta.fetchedAt, granularity: r.data.granularity };
 }

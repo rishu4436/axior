@@ -52,6 +52,8 @@ export interface Workspace {
   intelOpen: boolean;
   chartType: "candles" | "line";
   days: 1 | 7 | 30 | 90 | 365;
+  /** Hourly candles (7D range) from CoinGecko hourly OHLC instead of CoinGecko auto-granularity. */
+  hourly?: boolean;
   indicators: { sma20: boolean; ema50: boolean; bb: boolean; rsi: boolean; macd?: boolean };
 }
 
