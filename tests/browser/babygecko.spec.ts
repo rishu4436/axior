@@ -172,6 +172,32 @@ test.describe("desktop 1440", () => {
     expect(mutations).toEqual([]);
   });
 
+  test("chat: Market Scout runs Megafilter with a defined volume trend, or says nothing was scanned (§9)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/markets");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("find Solana tokens with liquidity above $100k and increasing volume");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toContainText(/match Liquidity > \$100K · Volume increasing|Megafilter needs a CoinGecko paid key|rate limit|Data unavailable/, { timeout: 90_000 });
+    if (await ans.getByText(/match Liquidity > \$100K/).count()) {
+      await expect(ans).toContainText(/pools evaluated/);
+      await ans.getByText(/Sources, method & caveats/).click().catch(() => {});
+      await expect(ans).toContainText(/Increasing volume = the pool's last-1h USD volume is above its average hourly volume over the 5 hours before that/);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-scout.png` });
+    } else if (await ans.getByText(/Megafilter needs/).count()) {
+      await expect(ans).toContainText(/Nothing was scanned/);
+    }
+    await input.fill("scan tokens with growing holders");
+    await input.press("Enter");
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/"Holders increasing" was not evaluated/, { timeout: 90_000 });
+    expect(mutations).toEqual([]);
+  });
+
   test("chat: portfolio stress is hypothetical, sourced, and changes nothing", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });

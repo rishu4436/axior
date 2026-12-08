@@ -310,7 +310,8 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       const filters: ScanFilter[] = i.filters ?? [];
       const trends = i.trends ?? [];
       const holders = trends.find((t) => t.metric === "holders");
-      if (holders) p.notes.push(`"${describeTrend(holders)}" was not evaluated: it needs at least two comparable holder-count observations per token, which this scan does not have. No token passes an unknown criterion.`);
+      if (holders) p.notes.push(`"${describeTrend(holders)}" was not evaluated: it needs at least two comparable holder-count observations per token, which this scan does not have. No token passes an unknown criterion, so no results are listed.`);
+      if (holders) break;
       const volTrend = trends.find((t) => t.metric === "volume");
       const poolScan = filters.some((f) => f.metric === "liquidity" || f.metric === "fdv") || !!volTrend || /\b(pools?|megafilter)\b/i.test(i.clause);
       if (poolScan) { await poolScout(p, c, filters, volTrend?.dir ?? null); break; }
@@ -333,7 +334,7 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
   return p;
 }
 
-interface ScoutRowV { poolAddress: string; name: string; dex: string; baseSymbol: string | null; quoteSymbol: string | null; liquidity: number | null; volume24h: number | null; volumeH1: number | null; prevHourlyAvg: number | null; change24h: number | null; registryId: string | null }
+interface ScoutRowV { poolAddress: string; baseMint: string; name: string; dex: string; baseSymbol: string | null; quoteSymbol: string | null; liquidity: number | null; volume24h: number | null; volumeH1: number | null; prevHourlyAvg: number | null; change24h: number | null; registryId: string | null }
 interface ScoutResp { available: boolean; rows: ScoutRowV[]; evaluated: number; unknownExcluded: Record<string, number>; duplicatesMerged: number; scope: string; volumeTrendDefinition: string; serverSide: string[] }
 const SCOUT_KEY: Partial<Record<ScanFilter["metric"], string>> = { liquidity: "liq", volume24h: "vol", fdv: "fdv", marketCap: "mcap", change24h: "chg" };
 
@@ -350,7 +351,7 @@ async function poolScout(p: Part, c: ChatCtx, filters: ScanFilter[], trend: "up"
   if (!d.available) { p.notes.push(`${r.meta.notes?.[0] ?? "Megafilter is unavailable."} Interpreted filters: ${chips.join(" · ") || "none"}.`); return; }
   const unk = Object.entries(d.unknownExcluded).map(([k, v]) => `${v} with unknown ${k === "volumeTrend" ? "volume trend" : k}`);
   p.lines.push({ text: `${d.rows.length} token${d.rows.length === 1 ? "" : "s"} match ${chips.join(" · ") || "no filters"} — ${d.evaluated} pools evaluated${unk.length ? `, excluded ${unk.join(", ")}` : ""}${d.duplicatesMerged ? `, ${d.duplicatesMerged} extra pool${d.duplicatesMerged === 1 ? "" : "s"} of the same token merged` : ""}. Sorted by 24h volume.`, source: { provider: "CoinGecko", endpoint: "/onchain/pools/megafilter (Solana)", at: new Date(r.meta.fetchedAt).toISOString() } });
-  if (d.rows.length) p.table = { head: ["Token", "Pool", "Liquidity", "24h vol", "1h vol / prior 5h avg", "24h", "AXIOR"], rows: d.rows.slice(0, 10).map((x) => [x.baseSymbol ?? "?", `${x.quoteSymbol ? `${x.baseSymbol ?? "?"}/${x.quoteSymbol}` : x.name} · ${x.dex}`, usdC(x.liquidity), usdC(x.volume24h), x.volumeH1 != null && x.prevHourlyAvg ? `${usdC(x.volumeH1)} / ${usdC(x.prevHourlyAvg)}` : "—", pctTxt(x.change24h), x.registryId ? "Tradable" : "Research only"]) };
+  if (d.rows.length) p.table = { head: ["Token", "Pool", "Liquidity", "24h vol", "1h vol / prior 5h avg", "24h", "AXIOR"], rows: d.rows.slice(0, 10).map((x) => [`${x.baseSymbol ?? "?"} · ${x.baseMint.slice(0, 4)}…${x.baseMint.slice(-4)}`, `${x.quoteSymbol ? `${x.baseSymbol ?? "?"}/${x.quoteSymbol}` : x.name} · ${x.dex}`, usdC(x.liquidity), usdC(x.volume24h), x.volumeH1 != null && x.prevHourlyAvg != null ? `${usdC(x.volumeH1)} / ${usdC(x.prevHourlyAvg)}` : "—", pctTxt(x.change24h), x.registryId ? "Tradable" : "Research only"]) };
   p.caveats.push(`Scope: ${d.scope}. Server-side filters: ${d.serverSide.join(", ") || "none"}; the rest evaluated on known values only.`);
   if (trend) p.caveats.push(d.volumeTrendDefinition);
   p.caveats.push("A match is a filter result, not a recommendation or a safety rating.");
