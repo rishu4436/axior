@@ -6,7 +6,7 @@ const ASSETS = ["sol", "bonk", "nvdax"] as const;
 test.describe.configure({ timeout: 300_000 });
 
 async function fresh(page: Page) {
-  await page.addInitScript(() => { if (!sessionStorage.getItem("bg-init")) { localStorage.removeItem("axior:babygecko:v1"); sessionStorage.setItem("bg-init", "1"); } });
+  await page.addInitScript(() => { if (!sessionStorage.getItem("bg-init")) { localStorage.removeItem("axior:babygecko:v1"); localStorage.removeItem("axior:v1"); sessionStorage.setItem("bg-init", "1"); } });
 }
 
 test("BabyGecko API: every tab returns real findings with sources, or explicit availability", async ({ request }) => {
@@ -43,53 +43,119 @@ test("nav: Intelligence is no longer a primary destination; research routes stil
   await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
 });
 
+const MUTATION = /\/api\/v1\/(execution|transactions|lending\/prepare|perps\/prepare|qa\/)/;
+
 test.describe("desktop 1440", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   for (const id of ASSETS) {
-    test(`modes on ${id}`, async ({ page }) => {
+    test(`launcher, dock and views on ${id}`, async ({ page }) => {
       await fresh(page);
       await page.goto(`/trade/${id}`);
-      // Quick brief auto-opens for a newly selected ticker and docks beside the chart and the ticket.
+      // Default collapsed: logo launcher in the lower-right safe slot, never auto-expanded.
+      const mini = page.getByTestId("babygecko-mini");
+      await expect(mini).toBeVisible();
+      await expect(page.getByTestId("babygecko")).toHaveCount(0);
+      const lb = await mini.boundingBox();
+      expect(lb!.width).toBeGreaterThanOrEqual(44);
+      // The launcher sits in the reserved band below the order controls, not over the Buy/Sell button.
+      const buy = await page.getByRole("complementary", { name: "Order entry" }).getByRole("button", { name: /· Demo$/ }).first().boundingBox();
+      if (buy) expect(lb!.y).toBeGreaterThan(buy.y + buy.height);
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-${id}-collapsed.png` });
+      await mini.click();
       const panel = page.getByTestId("babygecko");
       await expect(panel).toHaveAttribute("data-mode", "brief");
-      await expect(panel).toContainText("Your market intelligence assistant");
+      await expect(panel).toHaveAttribute("data-docked", "true");
+      await expect(page.getByTestId("babygecko-context")).toContainText("/ USDC");
       await expect(page.getByTestId("babygecko-footer")).toContainText("Powered by CoinGecko & AXIOR Intelligence");
-      // Statements when data is available, or the honest availability reason per section (keyless preview deployments are rate-limited).
       await expect(page.getByTestId("babygecko-brief").locator("[data-section]").first()).toBeVisible({ timeout: 90_000 });
       const box = await panel.boundingBox(), ticket = await page.getByRole("complementary", { name: "Order entry" }).boundingBox();
-      expect(box!.x).toBeGreaterThanOrEqual(ticket!.x + ticket!.width - 1); // never covers the order controls
-      await page.waitForTimeout(800);
-      await page.screenshot({ path: `${SHOTS}/desktop-1440-${id}-brief.png` });
-      for (const t of ["levels", "news", "onchain", "events"]) {
+      expect(box!.x).toBeGreaterThanOrEqual(ticket!.x + ticket!.width - 1); // reflows beside, never covers the order controls
+      expect(box!.width).toBeGreaterThanOrEqual(320);
+      for (const t of ["levels", "news", "onchain", "risk", "events"]) {
         await page.getByTestId(`babygecko-tab-${t}`).click();
         await expect(page.getByTestId("babygecko-loading")).toHaveCount(0, { timeout: 90_000 });
       }
-      await page.getByTestId("babygecko-tab-levels").click();
-      await expect(page.getByTestId("babygecko-loading")).toHaveCount(0, { timeout: 90_000 });
-      await page.screenshot({ path: `${SHOTS}/desktop-1440-${id}-levels.png` });
+      await page.getByTestId("babygecko-tab-brief").click();
+      await page.screenshot({ path: `${SHOTS}/desktop-1440-${id}-brief.png` });
       await page.getByTestId("babygecko-expand").click();
       await expect(panel).toHaveAttribute("data-mode", "deep");
-      await page.getByRole("button", { name: "Where are the key levels?" }).click();
-      await expect(page.getByTestId("babygecko-answer")).toBeVisible();
-      await page.waitForTimeout(500);
-      await page.screenshot({ path: `${SHOTS}/desktop-1440-${id}-deep.png` });
+      await expect(page.getByTestId("babygecko-evidence")).toBeVisible();
       await page.getByTestId("babygecko-collapse").click();
-      await expect(page.getByTestId("babygecko-mini")).toBeVisible();
-      await page.screenshot({ path: `${SHOTS}/desktop-1440-${id}-mini.png` });
-      // Collapsed stays collapsed for the same ticker after reload (persisted).
+      await expect(mini).toBeVisible();
       await page.reload();
       await expect(page.getByTestId("babygecko-mini")).toBeVisible();
     });
   }
-  test("auto-open can be disabled and is persisted", async ({ page }) => {
+
+  test("chat: deterministic commands draw zones, refuse trades, and never call mutation endpoints", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
     await fresh(page);
     await page.goto("/trade/sol");
-    await page.getByTestId("babygecko-autoopen").uncheck();
-    await page.getByTestId("babygecko-collapse").click();
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("draw SOL support and resistance");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans).toBeVisible({ timeout: 90_000 });
+    // Either zones were drawn from real levels, or the honest unavailability reason is shown (keyless previews).
+    await expect(page.getByTestId("chart-bg-overlay").or(page.getByTestId("bg-chat-note").filter({ hasText: /unavailable|No zones|rate limit/i }).first())).toBeVisible({ timeout: 30_000 });
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-zones.png` });
+    if (await page.getByTestId("chart-bg-overlay").count()) {
+      await page.getByTestId("chart-bg-overlay-clear").click();
+      await expect(page.getByTestId("chart-bg-overlay")).toHaveCount(0);
+    }
+    await input.fill("buy 10 SOL with 5x leverage");
+    await input.press("Enter");
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/read-only/i, { timeout: 90_000 });
+    await input.fill("RSI");
+    await input.press("Enter");
+    await expect(page.getByRole("button", { name: "RSI 14" })).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+    await input.fill("show fibonacci");
+    await input.press("Enter");
+    await expect(page.getByTestId("bg-chat-answer").last()).toContainText(/not available in BabyGecko Core yet/i, { timeout: 30_000 });
+    expect(mutations).toEqual([]);
+  });
+
+  test("pair picker: search, keyboard, favorites, research-only results", async ({ page }) => {
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("pair-picker-trigger").click();
+    const picker = page.getByTestId("pair-picker");
+    await expect(picker).toBeVisible();
+    await expect(page.getByTestId("pair-picker-input")).toBeFocused();
+    // Star without closing.
+    const first = page.getByTestId("pair-picker-option").first();
+    await first.getByTestId("pair-picker-star").click();
+    await expect(picker).toBeVisible();
+    await page.getByTestId("pair-picker-quote").click();
+    await expect(page.getByTestId("pair-picker-quote-panel")).toContainText("only quote asset");
+    await page.getByRole("tab", { name: /Base/ }).click();
+    await page.getByTestId("pair-picker-input").fill("bonk");
+    await expect(page.getByTestId("pair-picker-option")).toHaveCount(1);
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-picker.png` });
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/trade\/bonk$/);
+    await expect(page.getByRole("heading", { name: /BONK \/ USDC/ })).toBeVisible();
+    await page.getByTestId("pair-picker-trigger").click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("pair-picker")).toHaveCount(0);
+    await expect(page.getByTestId("pair-picker-trigger")).toBeFocused();
+  });
+
+  test("proactive insights can be muted and the setting persists", async ({ page }) => {
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-settings").click();
+    await page.getByTestId("babygecko-proactive").uncheck();
+    await page.getByTestId("babygecko-minimize").click();
     await page.goto("/trade/bonk");
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(3000);
     await expect(page.getByTestId("babygecko-mini")).toBeVisible();
-    await expect(page.getByTestId("babygecko")).toHaveCount(0);
+    await expect(page.getByTestId("babygecko-bubble")).toHaveCount(0);
   });
 });
 
@@ -101,12 +167,14 @@ test.describe("mobile 390", () => {
       await page.goto(`/trade/${id}`);
       const mini = page.getByTestId("babygecko-mini");
       await expect(mini).toBeVisible(); // never auto-expands over the chart on mobile
+      const nav = await page.getByRole("navigation", { name: "Primary mobile" }).boundingBox();
+      const lb = await mini.boundingBox();
+      expect(lb!.y + lb!.height).toBeLessThanOrEqual(nav!.y); // launcher sits above the bottom navigation
       await page.waitForTimeout(1500);
-      await page.screenshot({ path: `${SHOTS}/mobile-390-${id}-mini.png` });
+      await page.screenshot({ path: `${SHOTS}/mobile-390-${id}-collapsed.png` });
       await mini.click();
       const sheet = page.getByTestId("babygecko");
       await expect(sheet).toHaveAttribute("data-mode", "brief");
-      // Statements when data is available, or the honest availability reason per section (keyless preview deployments are rate-limited).
       await expect(page.getByTestId("babygecko-brief").locator("[data-section]").first()).toBeVisible({ timeout: 90_000 });
       await page.screenshot({ path: `${SHOTS}/mobile-390-${id}-brief.png` });
       await page.getByTestId("babygecko-expand").click();
@@ -117,4 +185,12 @@ test.describe("mobile 390", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     });
   }
+  test("pair picker is a full-screen sheet", async ({ page }) => {
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("pair-picker-trigger").click();
+    const b = await page.getByTestId("pair-picker").boundingBox();
+    expect(b!.width).toBeGreaterThanOrEqual(389);
+    await page.screenshot({ path: `${SHOTS}/mobile-390-picker.png` });
+  });
 });

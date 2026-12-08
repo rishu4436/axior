@@ -6,6 +6,10 @@ import { Wallet as WalletIcon, LogOut, Copy } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { shortAddr } from "@/lib/format";
 import { AxiorMark } from "./Brand";
+import { useWorkspaceCtx } from "@/store/workspace";
+
+/** Wallet menus and connection prompts take precedence over the assistant (it steps aside while they are open). */
+const walletDialog = (open: boolean) => useWorkspaceCtx.getState().setWalletDialog("wallet-menu", open);
 
 export function WalletButton() {
   const { wallets, wallet, publicKey, connected, connecting, select, connect, disconnect } = useWallet();
@@ -16,12 +20,13 @@ export function WalletButton() {
       connect().catch(() => undefined); // user rejection is surfaced by the wallet itself
     }
   }, [wallet, connected, connecting, connect]);
+  useEffect(() => { useWorkspaceCtx.getState().setWalletDialog("wallet-connecting", connecting); }, [connecting]);
   const detected = wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
 
   if (connected && publicKey) {
     const addr = publicKey.toBase58();
     return (
-      <DropdownMenu.Root>
+      <DropdownMenu.Root onOpenChange={walletDialog}>
         <DropdownMenu.Trigger asChild>
           <button className="flex h-8 items-center gap-2 rounded-md border border-line bg-raised px-2.5 text-[12px] font-medium text-fg hover:border-line-strong">
             {wallet?.adapter.icon && <img src={wallet.adapter.icon} alt="" width={14} height={14} />}
@@ -44,7 +49,7 @@ export function WalletButton() {
   }
 
   return (
-    <DropdownMenu.Root>
+    <DropdownMenu.Root onOpenChange={walletDialog}>
       <DropdownMenu.Trigger asChild>
         <button className="flex h-8 items-center gap-2 rounded-md bg-brand px-3 text-[12px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60" disabled={connecting}>
           <WalletIcon size={14} aria-hidden />

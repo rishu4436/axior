@@ -6,6 +6,7 @@ import { Maximize2, Minimize2 } from "lucide-react";
 import { indicators, type Candle } from "@axior/financial-engine";
 import { api } from "@/lib/api";
 import { useApp, type Workspace } from "@/store/app";
+import { useWorkspaceCtx } from "@/store/workspace";
 import { Segmented, SourceTag, ErrorNote } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import type { Fill, PerpPosition } from "@axior/paper-trading";
@@ -22,6 +23,9 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
   const elRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  /** BabyGecko's own overlays for exactly this market (never the user's orders, positions or drawings). */
+  const overlay = useWorkspaceCtx((s) => s.overlays[assetId]);
+  const clearOverlay = useWorkspaceCtx((s) => s.clearOverlay);
 
   const q = useQuery({ queryKey: ["chart", coinId, ws.days], queryFn: () => api<ChartData>(`/api/v1/charts/${coinId}?days=${ws.days}`), refetchInterval: 120_000, placeholderData: (p) => p });
 
@@ -47,11 +51,15 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
     const up = css("--pos"), down = css("--neg");
     const candles = data.candles.map((c) => ({ ...c, time: c.time as UTCTimestamp }));
     let main: ISeriesApi<"Candlestick"> | ISeriesApi<"Line">;
+    // Keep BabyGecko zones within ±20% of the last close in view (farther zones are listed in the legend, not squeezed in).
+    const last = candles[candles.length - 1]!.close;
+    const zp = (overlay?.zones ?? []).flatMap((z) => [z.low, z.high]).filter((x) => Math.abs(x / last - 1) <= 0.2);
+    const autoscaleInfoProvider = zp.length ? (orig: () => { priceRange: { minValue: number; maxValue: number } } | null) => { const r = orig(); if (!r) return r; return { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, ...zp), maxValue: Math.max(r.priceRange.maxValue, ...zp) } }; } : undefined;
     if (ws.chartType === "candles") {
-      main = chart.addSeries(CandlestickSeries, { upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false });
+      main = chart.addSeries(CandlestickSeries, { upColor: up, downColor: down, wickUpColor: up, wickDownColor: down, borderVisible: false, ...(autoscaleInfoProvider ? { autoscaleInfoProvider } : {}) });
       main.setData(candles);
     } else {
-      main = chart.addSeries(LineSeries, { color: css("--brand"), lineWidth: 2 });
+      main = chart.addSeries(LineSeries, { color: css("--brand"), lineWidth: 2, ...(autoscaleInfoProvider ? { autoscaleInfoProvider } : {}) });
       main.setData(candles.map((c) => ({ time: c.time, value: c.close })));
     }
     const closes = data.candles.map((c) => c.close);
@@ -89,12 +97,18 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
       if (p.takeProfit) main.createPriceLine({ price: Number(p.takeProfit), color: up, lineWidth: 1, lineStyle: 2, title: "TP" });
       if (p.stopLoss) main.createPriceLine({ price: Number(p.stopLoss), color: down, lineWidth: 1, lineStyle: 2, title: "SL" });
     }
+    // BabyGecko zones: dashed band edges labeled BG S1/R1 (color plus label, not color alone).
+    for (const z of overlay?.zones ?? []) {
+      const color = z.kind === "support" ? up : down;
+      main.createPriceLine({ price: z.high, color, lineWidth: 1, lineStyle: 2, axisLabelVisible: true, title: z.low === z.high ? z.label : `${z.label} top` });
+      if (z.low !== z.high) main.createPriceLine({ price: z.low, color, lineWidth: 1, lineStyle: 3, axisLabelVisible: false, title: `${z.label} base` });
+    }
     chart.timeScale().fitContent();
     return () => {
       chart.remove();
       chartRef.current = null;
     };
-  }, [q.data, ws.chartType, ws.indicators, theme, fills, perps, assetId]);
+  }, [q.data, ws.chartType, ws.indicators, theme, fills, perps, assetId, overlay]);
 
   const ind = (k: keyof Workspace["indicators"], label: string) => (
     <button aria-pressed={ws.indicators[k]} onClick={() => setWs({ indicators: { ...ws.indicators, [k]: !ws.indicators[k] } })} className={`rounded px-1.5 py-0.5 text-[11px] ${ws.indicators[k] ? "bg-raised text-fg" : "text-fg-3 hover:text-fg-2"}`}>{label}</button>
@@ -121,6 +135,12 @@ export function PriceChart({ coinId, assetId, fills, perps }: { coinId: string; 
         {q.error && <ErrorNote error={q.error} />}
         {q.data && q.data.data.candles.length === 0 && <p className="p-4 text-fg-3">CoinGecko returned no candle history for this asset and timeframe.</p>}
         <div ref={elRef} className="absolute inset-0" aria-label="Price chart" role="img" />
+        {overlay && overlay.zones.length > 0 && (
+          <div className="absolute left-2 top-2 z-10 flex items-center gap-2 rounded-md border border-line bg-surface/90 px-2 py-1 text-[10px] text-fg-2 backdrop-blur" data-testid="chart-bg-overlay">
+            <span><b className="text-fg">BabyGecko zones</b> · daily levels engine · {overlay.zones.filter((z) => z.kind === "support").length} support / {overlay.zones.filter((z) => z.kind === "resistance").length} resistance{overlay.sourceAt ? ` · ${new Date(overlay.sourceAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST` : ""}</span>
+            <button onClick={() => clearOverlay(assetId)} className="rounded border border-line px-1 text-fg-3 hover:text-fg" data-testid="chart-bg-overlay-clear">Clear</button>
+          </div>
+        )}
       </div>
     </div>
   );

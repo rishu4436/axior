@@ -37,7 +37,7 @@ test("markets: long-tail tab shows pools with quality flags", async ({ page }) =
 test("trade terminal: demo spot market buy creates fill + ledger entries", async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto("/trade/sol");
-  await expect(page.getByRole("heading", { name: /SOL\/USDC/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /SOL \/ USDC/ })).toBeVisible();
   await expect(page.getByRole("img", { name: "Price chart" }).locator("canvas").first()).toBeVisible();
   // Wait for a reference price before trading.
   await expect(page.getByText("Reference price").locator("..").getByText(/\$\d/)).toBeVisible();

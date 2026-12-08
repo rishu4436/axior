@@ -10,7 +10,10 @@ export const ACTION_TYPES: readonly WorkspaceActionType[] = ["SET_TIMEFRAME", "D
 export const CHART_INDICATORS: ReadonlySet<Indicator> = new Set<Indicator>(["RSI", "EMA", "SMA", "BOLLINGER"]);
 const TF = /^(\d{1,3}m|\d{1,2}h|1D|1W|\d{1,2}d)$/;
 const ID = /^[a-z0-9:._-]{1,120}$/i;
-const SECTIONS = new Set(["brief", "chat", "levels", "news", "onchain", "risk", "events"]);
+/** Assistant tabs plus existing workspace destinations (navigation only). */
+export const BG_SECTIONS = new Set(["brief", "chat", "levels", "news", "onchain", "risk", "events"]);
+export const NAV_SECTIONS: Record<string, string> = { markets: "/markets", portfolio: "/portfolio", funding: "/funding", rwa: "/rwa", earn: "/earn", strategies: "/strategies", research: "/intelligence" };
+const SECTIONS = new Set([...BG_SECTIONS, ...Object.keys(NAV_SECTIONS)]);
 const FILTER_KEYS = new Set(["metric", "op", "value", "unit", "text"]);
 
 export type ActionCheck = { ok: true; action: WorkspaceAction } | { ok: false; reason: "UNKNOWN_TYPE" | "STALE_CONTEXT" | "INVALID_FIELD" | "MARKET_MISMATCH" | "UNAVAILABLE"; detail: string };
