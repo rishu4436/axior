@@ -254,7 +254,7 @@ test.describe("desktop 1440", () => {
     await p2.getByTestId("babygecko-mini").click();
     await p2.getByTestId("babygecko-tab-chat").click();
     await expect(p2.getByTestId("bg-chat-mic")).toHaveAttribute("aria-label", "Voice input is not supported in this browser");
-    await p2.getByTestId("bg-chat-mic").click();
+    await p2.getByTestId("bg-chat-mic").click({ force: true }); // aria-disabled: Playwright treats it as not enabled
     await expect(p2.getByTestId("bg-voice-status")).toContainText(/not supported in this browser\. Type your request instead/);
     await ctx2.close();
   });
