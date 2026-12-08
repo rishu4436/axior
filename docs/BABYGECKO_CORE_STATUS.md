@@ -64,7 +64,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | `support and resistance` | DONE | Uses the active chart TF when the levels engine supports it (4h); otherwise daily with an explicit note (chart 30m/4d have no levels engine). Draws both sides with boundaries, sources, method. (#47) |
 | `support` | DONE | Support-only zones (`DRAW_ZONES.sides`), default TF as above; "no swing support below the close" stated when none. (#47) |
-| `Draw resistance on one hour chart` | PARTIAL | 1H resistance computed from CoinGecko hourly candles and drawn (paid plan). The chart has no 1H candle view (CoinGecko OHLC: 30m/4h/4d), so the chart cannot switch to 1H; stated. Keyless: 1H unavailable, stated, daily offered. (#47) |
+| `Draw resistance on one hour chart` | DONE (paid key) | #54: chart has a real 1H view (CoinGecko `/ohlc/range` hourly, closed candles only); 1h resistance is computed on 1h candles and the chart switches to 1H only after the levels resolve. Keyless: 1H chart and 1h levels state why, chart stays put, daily offered. |
 | `draw 2 hour support, 3 hour resistance` | DONE | Separate 2h/3h computations (UTC-aligned aggregation of complete hourly candles, incomplete buckets rejected); zones labeled `BG S1 2h` / `BG R1 3h`; legend "2h + 3h levels engine". Keyless: each TF stated unavailable. (#47, e2e) |
 | Long text with `levels on 4h for SOL` | DONE | Extraction (unit, 1,000-word corpus) + 4h levels (hourly→4h on paid; CoinGecko 4h candles keyless); chart switches to 4h. (#47) |
 | `I do not want support or resistance drawn, explain RSI instead` | DONE | Negation guard; RSI explained, nothing drawn (unit + e2e). |
@@ -75,7 +75,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 | `compare SOL and ETH` | DONE | CoinGecko markets side by side, ETH research-only. Volatility not included. |
 | `why is SOL falling?` | DONE | Verifies observed 24h/7d move first and corrects the premise if not falling; association, not causation. |
 | `draw fibonacci` | DONE | Confirmed swing anchors (pivots L=R=3, open candle excluded) on the chart's own candles; dotted levels + legend; no valid swing → nothing drawn, stated. (#45) |
-| `show RSI and MACD 1h` | PARTIAL | RSI and MACD 12,26,9 panes enabled once each (no duplicates); values shown (daily candles, labeled). 1h candles are not available on the chart (30m/4h/4d), stated; a TF that exists is switched to. (#46) |
+| `show RSI and MACD 1h` | PARTIAL | Panes enabled once each; chart switches to the real 1H view (#54). Indicator values quoted in chat are still from daily candles (labeled). |
 | `clear babygecko drawings` | DONE | Clears only assistant overlays (e2e). |
 | `show recent news` / `summarize this` | DONE | Page-context asset; source + "headline/excerpt only" limitation. |
 | `analyze wallet <address>` | PARTIAL | Validates base58 32-byte key; balances (verified vs unverified), P&L, trades, transfers (#50) from the existing portfolio intelligence route; parts the provider cannot return are named, not filled. No timeline. |
@@ -115,8 +115,8 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 | Item | Status | Evidence / gap |
 |---|---|---|
 | 7.1 Real closed candles, validation | DONE | `validClosedCandles`: positive OHLC, high/low consistency, grid snap ≤ 1 min, unique ordered, open candle excluded (unit). (#47) |
-| 7.1 1m…1W timeframes incl. 2H/3H aggregation | PARTIAL | Levels: 1h/2h/3h/4h/1D (2h/3h/4h aggregated UTC-aligned, no interpolation). Chart candles: 30m/4h/4d only. 1m/5m/15m/6h/12h/1W not built; stated when asked. (#47) |
-| 7.2 `detectZones` per spec (ATR14, pivots L/R=3, clustering, scoring, states) | PARTIAL | Existing `technicals.levels` (daily swing clusters with touches); spec's Zone type, ATR padding, score components and BROKEN/INVALIDATED states not implemented. |
+| 7.1 1m…1W timeframes incl. 2H/3H aggregation | PARTIAL | Levels: 1h/2h/3h/4h/1D. Chart: 1H (hourly OHLC, paid) + 30m/4h/4d (#54). 1m/5m/15m/6h/12h/1W not built; stated when asked. |
+| 7.2 `detectZones` per spec (ATR14, pivots L/R=3, clustering, scoring, states) | DONE | #55: pure `detectZones` in financial-engine: Wilder ATR14, pivots visible only after R closes, complete-link clusters ≤ 0.5×ATR (padding 0.15, cap 1.5×ATR), independent touches (gap + departure), reaction in ATR, PROVISIONAL/CONFIRMED/BROKEN/INVALIDATED + role reversal, renormalized score components, Decimal-safe bounds. Unit tests incl. perturbed-future no-look-ahead. Used by the levels engine at ≥ 50 bars; chat states state/touches/strength. No synthetic volume-at-price zones. |
 | 7.2 Bands on real price scale, clear only assistant overlays | DONE | Price lines on the series' scale; autoscale includes zones; Clear. |
 | 7.3 RSI/EMA/SMA/Bollinger on chart | DONE | Existing chart indicators, enabled via chat. |
 | 7.3 MACD, ATR, VWAP, structure, volatility | PARTIAL | MACD 12,26,9 pane DONE (#46); ATR is used in levels but not drawn; VWAP/structure/volatility not built (reported unavailable). |
@@ -128,9 +128,9 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 |---|---|---|
 | Asset news + CoinGecko Insights with attribution, no fake URLs | DONE | Existing intelligence + BabyGecko News tab. |
 | "Key points" article bubble | N/A | AXIOR has no article pages. |
-| Dedup/cluster syndicated headlines | NOT STARTED | No headline clustering verified in BabyGecko's news path. |
+| Dedup/cluster syndicated headlines | DONE | #56: canonical URL, normalized headline (syndication prefixes stripped), ≥ 80% stemmed word overlap within 48h; one row per story with "also <outlets>", counted once (News tab + feed). Different headlines about the same event are not merged. |
 | Explain move (move first, association only) | DONE | Chat EXPLAIN_MOVE. |
-| Personal feed (holdings/watchlist first) | NOT STARTED | |
+| Personal feed (holdings/watchlist first) | DONE | #56: "my feed": holdings → watchlist → explicit chat research, stablecoins excluded; stablecoin-only holders get peg facts and no suggestions; per-asset interleave; last 7 days only; mute/unmute sources, clear research history (local). No push/background. |
 | Events with provenance / NOT_COLLECTED | PARTIAL | Events tab: market-hours/session + CoinGecko-available items; NOT_COLLECTED shown where no feed. |
 
 ### §9 Market Scout, token health, on-chain (P0)
