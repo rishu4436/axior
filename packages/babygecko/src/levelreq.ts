@@ -39,3 +39,17 @@ export function levelRequests(clause: string): LevelRequest[] {
   }
   return hits.map((h) => { const s = uniq(assigned.get(h.tf)!); return { timeframe: h.tf, sides: s.length ? s : fallback }; });
 }
+
+/**
+ * A bare timeframe follow-up such as "and on 4h?", "what about 1h", "4h?" → ["4h"]. Anything with other content → null,
+ * so a real request is never reinterpreted as a follow-up.
+ */
+export function followUpTimeframes(text: string): string[] | null {
+  const t = normalize(text);
+  const hits = findTimeframes(t);
+  if (!hits.length) return null;
+  let rest = t;
+  for (const h of [...hits].reverse()) rest = rest.slice(0, h.start) + " " + rest.slice(h.end);
+  rest = rest.replace(/\b(and|also|what|about|how|now|then|same|on|for|in|the|a|chart|timeframe|candles?|too|please|pls|plz)\b/g, " ").replace(/[\s?.!,]+/g, "");
+  return rest ? null : [...new Set(hits.map((h) => h.tf))];
+}
