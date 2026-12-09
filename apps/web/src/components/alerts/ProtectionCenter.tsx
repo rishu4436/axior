@@ -6,7 +6,8 @@ import { useAlerts } from "@/store/alerts";
 import { useHydrated } from "@/lib/hooks";
 import { Badge, Panel } from "@/components/ui";
 import { AlertItem, useActiveAlerts } from "./AlertList";
-import { useMonitorScope } from "./AlertEngine";
+import { useLevelWatches, useMonitorScope } from "./AlertEngine";
+import { zonesMaxAgeMs } from "@axior/alerts";
 
 const sym = (id: string) => TRADABLE.find((a) => a.id === id)?.symbol ?? id;
 const FIELDS: { k: keyof Thresholds; label: string; unit: "%" | "x" | "min" }[] = [
@@ -18,6 +19,7 @@ const FIELDS: { k: keyof Thresholds; label: string; unit: "%" | "x" | "min" }[] 
   { k: "rateChangeRelWarn", label: "Financing rate change (relative)", unit: "%" },
   { k: "collateralDropWarn", label: "Collateral drop from cost: warning", unit: "%" },
   { k: "markMaxAgeMs", label: "Max price age", unit: "min" },
+  { k: "levelApproachPct", label: "Level alerts: approaching within", unit: "%" },
 ];
 const toUi = (k: keyof Thresholds, v: number, unit: string) => (unit === "%" ? +(v * 100).toFixed(4) : unit === "min" ? v / 60_000 : v);
 const fromUi = (v: number, unit: string) => (unit === "%" ? v / 100 : unit === "min" ? v * 60_000 : v);
@@ -27,6 +29,8 @@ export function ProtectionCenter() {
   const alerts = useActiveAlerts();
   const { events, thresholds, browserNotify, lastEvaluatedAt, set } = useAlerts();
   const scope = useMonitorScope();
+  const levelWatches = useLevelWatches();
+  const setLevelWatch = useAlerts((s) => s.setLevelWatch);
   const [perm, setPerm] = useState<string>(typeof Notification !== "undefined" ? Notification.permission : "unsupported");
   if (!hydrated) return null;
   const enableBrowser = async () => {
@@ -57,6 +61,20 @@ export function ProtectionCenter() {
                 <div key={k} className="flex gap-2"><span className="w-24 shrink-0 capitalize text-fg-3">{k}</span><span className="flex flex-wrap gap-1">{scope[k].length ? scope[k].map((id) => <Badge key={id}>{sym(id)}</Badge>) : <span className="text-fg-3">—</span>}</span></div>
               ))}
               <p className="pt-1 text-[11px] text-fg-3">Held covers demo positions and loans{scope.walletConnected ? " plus your connected wallet's verified balances" : "; connect a wallet to include its balances"}. Watched comes from your watchlist. Investigated lists assets you opened recently.</p>
+            </div>
+          </Panel>
+          <Panel title={`Level alerts (${levelWatches.length})`}>
+            <div className="space-y-1.5 p-3 text-[12px]" data-testid="level-watches">
+              {levelWatches.length ? levelWatches.map((w) => {
+                const fresh = w.computedAt != null && Date.now() - w.computedAt <= zonesMaxAgeMs(w.timeframe);
+                return (
+                  <div key={`${w.assetId}:${w.timeframe}`} className="flex items-center justify-between gap-2" data-testid="level-watch">
+                    <span><Badge>{w.symbol}</Badge> <span className="text-fg-2">{w.timeframe === "1D" ? "daily" : w.timeframe} zones</span> <span className="text-[11px] text-fg-3">{w.computedAt == null ? "· zones unavailable, not evaluated" : fresh ? `· ${w.zones.length} zone(s), computed ${new Date(w.computedAt).toLocaleTimeString()}` : "· zones stale, paused until refreshed"}</span></span>
+                    <button className="text-[11px] text-brand-fg" onClick={() => setLevelWatch(w.assetId, w.timeframe, false)} data-testid="level-watch-remove">Remove</button>
+                  </div>
+                );
+              }) : <p className="text-fg-3">None. Ask BabyGecko “alert me when SOL nears 1h resistance”, or use “Alert me near these levels” under a levels answer.</p>}
+              <p className="pt-1 text-[11px] text-fg-3">In-app monitoring while open: “approaching” uses the live price; “confirmed breakout” needs 2 closed candles beyond the zone edge + 0.15×ATR. No push, no background checks. Mute any single alert from its row.</p>
             </div>
           </Panel>
           <Panel title="Delivery">

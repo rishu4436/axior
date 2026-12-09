@@ -1,5 +1,6 @@
 import { Dec } from "@axior/financial-engine";
 import { loanHealthFactor, loanLiquidationPrice, loanLtv, perpLiquidationPrice, type DemoAccount } from "@axior/paper-trading";
+import { levelTriggers, type LevelWatch } from "./levels";
 import { usEquitySessionOpen } from "./marketHours";
 import { DEFAULT_THRESHOLDS, type Alert, type Mark, type RwaState, type Scope, type Thresholds } from "./types";
 
@@ -17,6 +18,8 @@ export interface MonitorInput {
   rwa: RwaState[];
   /** Asset ids by scope. Held should include demo positions and connected-wallet balances. */
   scope: { held: string[]; watched: string[]; investigated: string[] };
+  /** Level watches turned on in BabyGecko (in-app while open). */
+  levels?: LevelWatch[];
 }
 
 const pct = (x: number, dp = 2) => `${(x * 100).toFixed(dp)}%`;
@@ -159,5 +162,6 @@ export function evaluate(input: MonitorInput, th: Thresholds = DEFAULT_THRESHOLD
     if (scope === "held" && r.referenceStatus === "BLOCKED") out.push({ ...base, key: `RWA_REFERENCE:${r.assetId}`, kind: "RWA_REFERENCE", severity: "info", title: `${r.symbol}: no fresh underlying reference, premium/discount unknown`, detail: r.referenceReason ?? "Reference price unavailable.", evidence: { status: r.referenceStatus } });
     if (r.isEquity && scope !== "investigated" && !usEquitySessionOpen(now)) out.push({ ...base, key: `RWA_MARKET_HOURS:${r.assetId}`, kind: "RWA_MARKET_HOURS", severity: "info", title: `${r.symbol}: underlying US market is closed`, detail: "On-chain trading continues while the underlying is closed. Prices can gap at the next open. Exchange holidays are not modeled.", evidence: { sessionOpen: false } });
   }
+  if (input.levels?.length) out.push(...levelTriggers(input.levels, input.marks, now, th, (id) => scopeOf(id, input.scope)));
   return out.sort((a, b) => (b.severity === a.severity ? a.key.localeCompare(b.key) : ({ critical: 2, warning: 1, info: 0 }[b.severity] - { critical: 2, warning: 1, info: 0 }[a.severity])));
 }

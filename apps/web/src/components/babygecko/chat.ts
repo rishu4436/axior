@@ -26,6 +26,8 @@ export interface ChatCtx {
   receipts?: StoredReceipt[];
   /** Personal feed inputs (local preferences): watchlist CoinGecko ids, explicit recent research (asset ids), muted publishers. */
   watchlist?: string[]; feedRecent?: string[]; feedMuted?: string[];
+  /** Level watches already on ("assetId:timeframe"). */
+  levelWatches?: string[];
   /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
   signal?: AbortSignal;
 }
@@ -96,6 +98,9 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       const switchTf = here && reqs.length === 1 && reqs[0]!.timeframe !== c.chartTf && CHART_INTERVALS[reqs[0]!.timeframe] ? reqs[0]!.timeframe : null;
       const methods: string[] = [];
       let drew = false;
+      // "alert me / let me know when … resistance": turn on in-app level triggers for the resolved timeframe(s).
+      const wantsAlert = /\b(alert|notify|ping|warn) me\b|\blet me know\b|\btell me when\b|\bwatch (these|the|this|for)\b/.test(i.clause.toLowerCase());
+      let watchBtns = 0;
       for (const q of reqs.slice(0, 4)) {
         const tf = q.timeframe, label = tf === "1D" ? "daily" : tf;
         const sideTxt = q.sides.length === 2 ? "support and resistance" : q.sides[0]!;
@@ -115,6 +120,15 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
         const want = (t: string) => q.sides.length === 2 || (q.sides[0] === "support" ? /support/i.test(t) && !/resistance/i.test(t) : /resistance/i.test(t));
         p.lines.push(...statements.filter((st) => want(st.text)).slice(0, 3).map((st) => ({ ...line(st), text: `${tf === "1D" ? "Daily" : tf}: ${st.text}` })));
         methods.push(f.method);
+        const watching = (c.levelWatches ?? []).includes(`${id}:${tf}`);
+        if (wantsAlert && !watching) {
+          p.auto.push({ type: "WATCH_LEVELS", marketId: id, timeframe: tf, on: true, contextVersion: c.version });
+          p.notes.push(`Level alerts on for ${a.symbol} ${label} zones: "approaching" within your threshold (default 1%) and "confirmed breakout" after 2 closed ${label === "daily" ? "daily" : tf} candles beyond the edge + 0.15×ATR. In-app monitoring while AXIOR is open only (no push, no background). Manage, mute or remove them under Intelligence → Protection.`);
+        } else if (watchBtns < 2) {
+          watchBtns++;
+          p.buttons.push(watching ? { label: `Stop ${label} level alerts`, action: { type: "WATCH_LEVELS", marketId: id, timeframe: tf, on: false, contextVersion: c.version }, testId: "bg-unwatch-levels" }
+            : { label: `Alert me near these ${label} levels`, action: { type: "WATCH_LEVELS", marketId: id, timeframe: tf, on: true, contextVersion: c.version }, testId: "bg-watch-levels" });
+        }
         const draw: WorkspaceAction = { type: "DRAW_ZONES", marketId: id, timeframe: tf, evidenceId: f.id, contextVersion: c.version, ...(q.sides.length === 1 ? { sides: q.sides } : {}) };
         if (here) {
           if (switchTf === tf) { p.auto.push({ type: "SET_TIMEFRAME", timeframe: tf, marketId: id, contextVersion: c.version }); p.notes.push(`Switched the chart to ${CHART_INTERVALS[tf]!.label.split(" (")[0]}.`); }

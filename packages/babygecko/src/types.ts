@@ -30,7 +30,9 @@ export type WorkspaceAction =
   | { type: "OPEN_EXECUTION_REPORT"; receiptId: string; contextVersion: number }
   /** Personal feed preferences (local UI state only). */
   | { type: "MUTE_FEED_SOURCE"; publisher: string; on: boolean; contextVersion: number }
-  | { type: "CLEAR_FEED_HISTORY"; contextVersion: number };
+  | { type: "CLEAR_FEED_HISTORY"; contextVersion: number }
+  /** In-app level triggers (§16) for one market/timeframe: local alert preference, evaluated only while the app is open. */
+  | { type: "WATCH_LEVELS"; marketId: string; timeframe: string; on: boolean; contextVersion: number };
 export type WorkspaceActionType = WorkspaceAction["type"];
 
 export type IntentKind =

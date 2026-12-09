@@ -241,6 +241,30 @@ test.describe("desktop 1440", () => {
     expect(mutations).toEqual([]);
   });
 
+  test("chat: level alerts turn on in-app triggers for the resolved zones, listed and removable under Protection (§16)", async ({ page }) => {
+    const mutations: string[] = [];
+    page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });
+    await fresh(page);
+    await page.goto("/trade/sol");
+    await page.getByTestId("babygecko-mini").click();
+    await page.getByTestId("babygecko-tab-chat").click();
+    const input = page.getByTestId("bg-chat-input");
+    await input.fill("alert me when SOL nears daily resistance");
+    await input.press("Enter");
+    const ans = page.getByTestId("bg-chat-answer").last();
+    await expect(ans.getByTestId("bg-chat-note").filter({ hasText: /Level alerts on for SOL daily zones|levels for SOL are unavailable/ }).first()).toBeVisible({ timeout: 90_000 });
+    if (!(await ans.getByTestId("bg-chat-note").filter({ hasText: /Level alerts on/ }).count())) return; // upstream throttled: nothing was turned on, and it said so
+    await expect(ans).toContainText("In-app monitoring while AXIOR is open only");
+    await page.screenshot({ path: `${SHOTS}/desktop-1440-chat-level-alerts.png` });
+    await page.goto("/intelligence#protection");
+    const row = page.getByTestId("level-watch").filter({ hasText: "SOL" });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("level-watches")).toContainText("No push, no background checks");
+    await row.getByTestId("level-watch-remove").click();
+    await expect(page.getByTestId("level-watch")).toHaveCount(0);
+    expect(mutations).toEqual([]);
+  });
+
   test("chat: Market Scout runs Megafilter with a defined volume trend, or says nothing was scanned (§9)", async ({ page }) => {
     const mutations: string[] = [];
     page.on("request", (r) => { if (MUTATION.test(r.url()) || (r.method() !== "GET" && r.url().includes("/api/"))) mutations.push(`${r.method()} ${r.url()}`); });

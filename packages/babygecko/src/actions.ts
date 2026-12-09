@@ -5,7 +5,7 @@
  */
 import type { WorkspaceAction, WorkspaceActionType, Indicator } from "./types";
 
-export const ACTION_TYPES: readonly WorkspaceActionType[] = ["SET_TIMEFRAME", "DRAW_ZONES", "DRAW_FIBONACCI", "TOGGLE_INDICATOR", "CLEAR_ASSISTANT_OVERLAYS", "OPEN_ASSET", "OPEN_RESEARCH_SECTION", "APPLY_SCANNER_FILTERS", "OPEN_EXECUTION_REPORT", "MUTE_FEED_SOURCE", "CLEAR_FEED_HISTORY"] as const;
+export const ACTION_TYPES: readonly WorkspaceActionType[] = ["SET_TIMEFRAME", "DRAW_ZONES", "DRAW_FIBONACCI", "TOGGLE_INDICATOR", "CLEAR_ASSISTANT_OVERLAYS", "OPEN_ASSET", "OPEN_RESEARCH_SECTION", "APPLY_SCANNER_FILTERS", "OPEN_EXECUTION_REPORT", "MUTE_FEED_SOURCE", "CLEAR_FEED_HISTORY", "WATCH_LEVELS"] as const;
 /** Indicators the terminal chart can actually draw today. Others are reported unavailable, not faked. */
 export const CHART_INDICATORS: ReadonlySet<Indicator> = new Set<Indicator>(["RSI", "MACD", "EMA", "SMA", "BOLLINGER"]);
 const TF = /^(\d{1,3}m|\d{1,2}h|1D|1W|\d{1,2}d)$/;
@@ -65,5 +65,8 @@ export function validateAction(a: unknown, ctx: { version: number; marketId?: st
       if (typeof act.publisher !== "string" || !act.publisher.trim() || act.publisher.length > 80 || typeof act.on !== "boolean") return { ok: false, reason: "INVALID_FIELD", detail: "publisher" };
       return { ok: true, action: act };
     case "CLEAR_FEED_HISTORY": return { ok: true, action: act };
+    case "WATCH_LEVELS":
+      if (!/^(1h|2h|3h|4h|1D)$/.test(act.timeframe) || !ID.test(act.marketId) || typeof act.on !== "boolean") return { ok: false, reason: "INVALID_FIELD", detail: "watch fields" };
+      return { ok: true, action: act };
   }
 }
