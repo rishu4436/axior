@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Dec } from "@axior/financial-engine";
 import { spotMarketOrder } from "@axior/paper-trading";
-import { benchmarkFor, buildReport, describeCondition, planDemoOrders, presets, runBacktest, type Bar, type BacktestResult, type Metrics, type RebalanceStrategy, type Report, type Comparator, type Condition, type Indicator, type Strategy } from "@axior/strategy";
+import { benchmarkFor, buildReport, describeCondition, explainBacktest, planDemoOrders, presets, runBacktest, type Bar, type BacktestResult, type Metrics, type RebalanceStrategy, type Report, type Comparator, type Condition, type Indicator, type Strategy } from "@axior/strategy";
 import { api } from "@/lib/api";
 import { TRADABLE, DEMO_ASSUMPTIONS } from "@/lib/assets";
 import { useTradablePrices } from "@/lib/hooks";
 import { fmtUsd } from "@/lib/format";
 import { useApp } from "@/store/app";
+import { useLastBacktest } from "@/store/strategy";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag } from "@/components/ui";
 
 type Run = { r: BacktestResult; bench: BacktestResult; rep: Report } | { error: string };
@@ -140,6 +141,13 @@ export function StrategyLab() {
   };
 
   const ok = run && "r" in run ? run : null;
+  const explanation = useMemo(() => {
+    if (!ok || !hist.data) return null;
+    const missing = keys.reduce((n, k) => n + (hist.data!.data.series[ASSETS.find((a) => a.id === k)!.coingeckoId!]?.missingDays ?? 0), 0);
+    return explainBacktest({ strategy, report: ok.rep, costs: ok.r.costs, initialCash: ok.r.initialCash, days, missingDays: missing, symbol: sym });
+  }, [ok, hist.data, strategy, days]); // eslint-disable-line react-hooks/exhaustive-deps
+  const publish = useLastBacktest((x) => x.set);
+  useEffect(() => { if (explanation && ok) publish({ name: strategy.name, period: { from: day(ok.r.bars[0]!.t), to: day(ok.r.bars.at(-1)!.t) }, explanation, at: Date.now() }); }, [explanation]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = ok ? Math.min(cursor ?? ok.r.equity.length - 1, ok.r.equity.length - 1) : 0;
   const pt = ok?.r.equity[cur];
   const seriesMeta = hist.data ? Object.values(hist.data.data.series) : [];
@@ -286,6 +294,16 @@ export function StrategyLab() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </Panel>
+        )}
+        {explanation && (
+          <Panel title="Explain this backtest" actions={<Badge>Deterministic · no advice</Badge>}>
+            <div className="space-y-2 p-3 text-[12px]" data-testid="strategy-explain">
+              {[["What it does", explanation.rules], ["What happened", explanation.results], ["Read with care", explanation.cautions]].map(([h, ls]) => (
+                <div key={h as string}><p className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-fg-3">{h as string}</p><ul className="list-disc space-y-0.5 pl-4 text-fg-2">{(ls as string[]).map((l) => <li key={l}>{l}</li>)}</ul></div>
+              ))}
+              <p className="text-[11px] text-fg-3">{explanation.method}</p>
             </div>
           </Panel>
         )}

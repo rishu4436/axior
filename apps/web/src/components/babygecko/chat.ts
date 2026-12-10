@@ -5,16 +5,18 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, computeStress, planFeed, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, planFeed, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, journalEntries, journalReport, journalWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { pxText } from "@axior/intelligence/babygecko-narrate";
 import { dedupeNews } from "@axior/intelligence/news";
+import { lpCompare, type LpPoolInput } from "@axior/financial-engine";
 import { api } from "@/lib/api";
 import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
 import type { StoredReceipt } from "@/store/app";
+import type { LastBacktest } from "@/store/strategy";
 import { ASSETS, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
@@ -28,6 +30,8 @@ export interface ChatCtx {
   watchlist?: string[]; feedRecent?: string[]; feedMuted?: string[];
   /** Level watches already on ("assetId:timeframe"). */
   levelWatches?: string[];
+  /** The Strategy Lab's latest backtest in this session (explanation is deterministic, computed by the Lab). */
+  lastBacktest?: LastBacktest | null;
   /** Aborted when the user navigates away; pending data requests are cancelled and no answer is posted. */
   signal?: AbortSignal;
 }
@@ -43,8 +47,7 @@ const usdS = (x: number) => `${x < 0 ? "-" : x > 0 ? "+" : ""}${usdC(Math.abs(x)
 const usdC = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : `$${x.toFixed(2)}`);
 
 const NOT_BUILT: Partial<Record<ParsedIntent["kind"], string>> = {
-  LP_ANALYSIS: "LP planning",
-  STRATEGY_REPORT: "Strategy reports in chat", REPLAY: "Historical replay",
+  REPLAY: "Historical replay",
 };
 
 async function tab(qc: QueryClient, id: string, t: "brief" | "levels" | "news" | "onchain" | "events"): Promise<BgData> {
@@ -341,6 +344,76 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       p.caveats.push("Read on request only. No identity is inferred, nothing is monitored in the background, and no wallet is followed or copied. Provider-indexed history can be incomplete.");
       break;
     }
+    case "STRATEGY_REPORT": {
+      const lb = c.lastBacktest;
+      const open: ChatButton = { label: lb ? "Open Strategy Lab" : "Open Strategy Lab to run one", action: { type: "OPEN_RESEARCH_SECTION", section: "strategies", contextVersion: c.version }, testId: "bg-open-strategies" };
+      if (!lb) { p.notes.push("No backtest has been run in this session. Run one in the Strategy Lab, then ask again; BabyGecko explains the run on screen rather than inventing one."); p.buttons.push(open); break; }
+      const src = { provider: "AXIOR", endpoint: `Strategy Lab backtest (${lb.period.from} → ${lb.period.to}, CoinGecko daily closes)`, at: new Date(lb.at).toISOString() };
+      p.lines.push(...[...lb.explanation.rules, ...lb.explanation.results].map((t) => ({ text: t, source: src })));
+      p.caveats.push(...lb.explanation.cautions);
+      p.method = lb.explanation.method;
+      p.notes.push(`Explaining "${lb.name}" as last run in the Strategy Lab. This is a description of a simulation, not a recommendation.`);
+      p.buttons.push(open);
+      break;
+    }
+    case "JOURNAL": {
+      p.private = true;
+      const days = journalWindowDays(text), now = Date.now();
+      const es = journalEntries({ fills: c.demo?.fills ?? [], receipts: c.walletAddr ? (c.receipts ?? []) : [], wallet: c.walletAddr ?? null });
+      const from = days ? now - days * 86400_000 : Math.min(now, ...es.map((e) => e.at));
+      const win = days ? (days === 1 ? "last 24 hours" : `last ${days} days`) : "all recorded";
+      const open: ChatButton = { label: "Open journal", action: { type: "OPEN_RESEARCH_SECTION", section: "journal", contextVersion: c.version }, testId: "bg-open-journal" };
+      let any = false;
+      for (const label of ["PAPER", "FORK", "MAINNET_SETTLED"] as const) {
+        const r = journalReport(es, label, from, now);
+        if (!r.count) continue;
+        any = true;
+        const src = { provider: label === "PAPER" ? "AXIOR demo ledger" : label === "FORK" ? "Local fork receipts" : "Solana mainnet receipts", endpoint: `${r.count} ${label} receipt${r.count === 1 ? "" : "s"}, ${win}`, at: new Date(now).toISOString() };
+        const hold = r.avgHoldingMs == null ? "" : ` Average holding ${r.avgHoldingMs >= 86400_000 ? `${(r.avgHoldingMs / 86400_000).toFixed(1)} days` : `${(r.avgHoldingMs / 3600_000).toFixed(1)} hours`} over ${r.holdingCount} closed position${r.holdingCount === 1 ? "" : "s"}.`;
+        if (label === "PAPER") {
+          const ex = r.execution;
+          p.lines.push({ text: `PAPER, ${win}: ${r.count} trade${r.count === 1 ? "" : "s"} (${r.perDay.toFixed(2)}/day), ${usdC(r.notional ?? 0)} notional, fees ${usdC(r.fees ?? 0)}. Realized (average cost): ${r.realized == null ? "none recorded" : `${usdS(r.realized)} over ${r.realizedCount} closing fill${r.realizedCount === 1 ? "" : "s"} (${r.wins} up, ${r.losses} down)`}.${hold}${ex?.worst ? ` Worst measured execution: ${ex.worst.side.toLowerCase()} ${ex.worst.symbol} at ${ex.worst.shortfallBps!.toFixed(1)} bps vs reference.` : ""}`, source: src });
+        } else {
+          p.lines.push({ text: `${label}, ${win}: ${r.count} swap${r.count === 1 ? "" : "s"}, network fees ${(r.feesSol ?? 0).toFixed(6)} SOL.${r.worstLive ? ` Largest shortfall vs quote: ${r.worstLive.symbol} ${r.worstLive.shortfallBps!.toFixed(1)} bps.` : ""} No profit or loss: live swaps carry no cost basis in AXIOR.`, source: src });
+        }
+        if (r.sampleNote) p.notes.push(r.sampleNote); else for (const x of r.patterns) p.lines.push({ text: `${label} observation: ${x}`, source: src });
+      }
+      if (!any) p.notes.push(`No trades in the ${win} window. The journal is built from your demo fills and, with a wallet connected, swap receipts AXIOR recorded; swaps made outside AXIOR are not included.`);
+      p.method = "On demand from your own receipts. PAPER, FORK and MAINNET_SETTLED are reported separately, never added together. Realized results are the demo engine's average-cost figures; holding time runs from the fill that opened a position from flat (perps: open to close).";
+      p.caveats.push("Observations only, with at least 10 trades; no coaching and no predictions. Not tax advice. Notes, tags and exports are in the journal on the Portfolio page.");
+      p.buttons.push(open);
+      break;
+    }
+    case "LP_ANALYSIS": {
+      // Pair: first named non-stable verified asset, else the active market. Quote is USDC (AXIOR's quote asset).
+      const named = i.assets.map((x) => ({ x, rid: regId(x) })).filter((y) => y.rid && !/^usd/i.test(y.x.symbol));
+      const pick = named[0] ?? (c.marketId && !/^usd/i.test(c.marketId) ? { x: null, rid: c.marketId } : null);
+      const nonReg = i.assets.find((x) => !regId(x));
+      if (!pick?.rid) { if (nonReg) notInUniverse(nonReg); p.notes.push("Which pair? LP planning covers verified AXIOR assets against USDC, e.g. \"compare LP pools for SOL/USDC\"."); break; }
+      const sym = ASSETS.find((x) => x.id === pick.rid)?.symbol ?? pick.rid.toUpperCase();
+      type LpResp = { pools: (LpPoolInput & { programName: string | null; feeNote: string })[]; notes: string[]; fetchedAt: number };
+      const res = await qc.fetchQuery({ queryKey: ["lp-pools", pick.rid], queryFn: () => api<LpResp>(`/api/v1/lp/pools?base=${pick.rid}&quote=usdc`, { signal: c.signal }), staleTime: 120_000 });
+      const pools = res.data.pools;
+      if (!pools.length) { p.notes.push(res.data.notes[0] ?? `No ${sym}/USDC pools found.`); break; }
+      const mv = /(fall|falls|drop|drops|down|decline|declines|crash|crashes|dump|dumps|lose|loses)\s*(by\s*)?(\d+(?:\.\d+)?)\s*%/.exec(i.clause) ?? /(rise|rises|up|pump|pumps|gain|gains|rally|rallies)\s*(by\s*)?(\d+(?:\.\d+)?)\s*%/.exec(i.clause);
+      const chg = mv ? (/^(rise|rises|up|pump|pumps|gain|gains|rally|rallies)$/.test(mv[1]!) ? 1 : -1) * Number(mv[3]) / 100 : 0;
+      if (chg <= -0.99) { p.notes.push("A price change of −99% or more is outside the model."); break; }
+      const A = { capital: 1000, days: 30, priceChange: chg, range: { lower: -0.1, upper: 0.1 } };
+      const rows = lpCompare(pools, A).map((rw, k) => ({ rw, pool: pools[k]! })).sort((x, y) => (y.pool.liquidityUsd ?? 0) - (x.pool.liquidityUsd ?? 0)).slice(0, 6);
+      const src = { provider: "CoinGecko", endpoint: "/onchain/networks/solana/tokens/{mint}/pools + Solana RPC pool accounts", at: new Date(res.data.fetchedAt).toISOString() };
+      const pc = (x: number | null) => (x == null ? "—" : `${x > 0 ? "+" : ""}${(x * 100).toFixed(2)}%`);
+      const usd2 = (x: number | null) => (x == null ? "—" : `${x < 0 ? "−" : ""}$${Math.abs(x).toFixed(2)}`);
+      p.lines.push({ text: `${sym}/USDC: ${pools.length} pool(s) found${chg ? `; scenario: ${sym} ${chg > 0 ? "rises" : "falls"} ${Math.abs(chg * 100)}% over 30 days` : "; scenario: price unchanged over 30 days"}, $1,000 USDC, CLMM range ±10% around the entry price.`, source: src });
+      for (const { rw, pool } of rows.slice(0, 4)) {
+        const name = pool.programName ?? pool.dex ?? "pool";
+        p.lines.push({ text: `${name}: liquidity ${usdC(pool.liquidityUsd)}, 24h volume ${usdC(pool.volume24hUsd)}, fee ${rw.feeRate == null ? "unknown" : `${(rw.feeRate * 100).toFixed(3)}%`}${rw.lpShare != null && !rw.feeAssumed ? ` (${Math.round(rw.lpShare * 100)}% to LPs, read on-chain)` : ""}. ${rw.modeled ? `IL ${pc(rw.il)}${rw.outOfRange ? `, ends out of range (${rw.outOfRange})` : ""}; illustrative fees ${usd2(rw.fees)}${rw.feesUpperBound ? " (upper bound: assumes in range all period)" : ""}; net vs HODL ${usd2(rw.net)}.` : `Not modeled (${rw.unknowns.join("; ")}).`}`, source: src });
+      }
+      p.table = { head: ["Pool", "Model", "Fee", "Liquidity", "24h vol", "Fees 30d", "IL", "Net vs HODL"], rows: rows.map(({ rw, pool }) => [pool.programName ?? pool.dex ?? "—", rw.model === "CONSTANT_PRODUCT" ? "CP" : rw.model, rw.feeRate == null ? "?" : `${(rw.feeRate * 100).toFixed(3)}%`, usdC(pool.liquidityUsd), usdC(pool.volume24hUsd), usd2(rw.fees), pc(rw.il), usd2(rw.net)]) };
+      p.method = "Constant product: IL = 2√r/(1+r) − 1, LP = C√r, HODL = C(1+r)/2. CLMM: L from capital at entry; amounts x = L(1/√P − 1/√b), y = L(√P − √a) inside [a, b]. Fees = 24h volume × on-chain fee × LP share × C/(pool liquidity + C) × days.";
+      p.caveats.push("Pool liquidity (TVL) is not active liquidity; fees are scenarios, not expected earnings.", "DLMM bins and pools whose fee is not read on-chain are not modeled.", "Research only: AXIOR does not open liquidity positions.");
+      p.buttons.push({ label: "Open Liquidity Planner", action: { type: "OPEN_RESEARCH_SECTION", section: "lp", contextVersion: c.version }, testId: "bg-open-lp" });
+      break;
+    }
     case "PERSONAL_FEED": {
       p.private = true;
       const stableIds = new Set(ASSETS.filter((x) => /^(USDC|USDT|PYUSD|USDS|USDG)$/i.test(x.symbol)).map((x) => x.id));
@@ -494,6 +567,13 @@ export async function answer(text: string, c: ChatCtx, qc: QueryClient): Promise
     const as = `${FOLLOW[prevKind]} on ${fu.join(" and ")}`;
     r = resolveIntent(as, { activeAsset: activeRef, previousAsset: c.previousAsset, chartTimeframe: c.chartTf });
     followNote = `Follow-up: read as "${as}".`;
+  }
+  const lpMove = /\b(falls?|drops?|declines?|crash(es)?|dumps?|rises?|pumps?|gains?|rall(y|ies)|goes (up|down))\s*(by\s*)?\d+(\.\d+)?\s*%/i.exec(text);
+  const lpSym = r.intents[0]?.assets[0]?.symbol ?? c.previousAsset?.symbol ?? active?.symbol;
+  if (c.previousKinds?.includes("LP_ANALYSIS") && r.intents.length === 1 && r.intents[0]!.kind === "PORTFOLIO_STRESS" && lpMove && lpSym) {
+    const as = `liquidity pools for ${lpSym} if price ${lpMove[0].replace(/goes down/i, "falls").replace(/goes up/i, "rises")}`;
+    r = resolveIntent(as, { activeAsset: activeRef, previousAsset: c.previousAsset, chartTimeframe: c.chartTf });
+    followNote = "Follow-up: applied to the LP comparison above.";
   }
   const topicAsset = r.intents.find((i) => i.assets[0])?.assets[0] ?? activeRef;
   const msg: ChatMsg = { id: uid(), role: "assistant", text: "", at: Date.now(), topic: topicAsset?.symbol ?? "General", contextVersion: c.version, status: r.status, lines: [], notes: [...(followNote ? [followNote] : []), ...r.notes], buttons: [], caveats: [], kinds: r.intents.map((i) => i.kind) };
