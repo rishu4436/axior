@@ -190,7 +190,7 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
           {p.unreviewed!.map((u) => (
             <div key={u.mint}>
               <p className="font-semibold">{u.symbol} is not reviewed by AXIOR</p>
-              <ul className="ml-4 list-disc">{u.warnings.filter((w) => w.code !== "NOT_REVIEWED").map((w) => <li key={w.code} data-warning={w.code}>{w.message}</li>)}</ul>
+              <ul className="ml-4 list-disc [overflow-wrap:anywhere]">{u.warnings.filter((w) => w.code !== "NOT_REVIEWED").map((w) => <li key={w.code} data-warning={w.code}>{w.message}</li>)}</ul>
             </div>
           ))}
         </div>

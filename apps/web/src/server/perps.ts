@@ -23,7 +23,7 @@ import {
   type PoolInfo,
 } from "@axior/perps";
 import { VersionedTransaction } from "@solana/web3.js";
-import { getMultipleAccounts, inspectTransaction, messageHashOf, simulateTransaction, rpc } from "@axior/solana";
+import { PERPS_ALLOWLIST, getMultipleAccounts, inspectTransaction, messageHashOf, simulateTransaction, rpc } from "@axior/solana";
 import { ctx } from "./context";
 import { liveConfig } from "./live/policy";
 import { decidePerpLive } from "./live/perps-policy";
@@ -149,7 +149,7 @@ async function inspectSimulateEvaluate(tx: string | null, wallet: string, gate: 
   let presigned: string[] = [];
   let messageHash: string | null = null;
   if (tx) {
-    inspection = inspectTransaction(tx, { expectedFeePayer: wallet, allowAdditionalSigners: true });
+    inspection = inspectTransaction(tx, { expectedFeePayer: wallet, allowAdditionalSigners: true, allowlist: PERPS_ALLOWLIST });
     jupiterSigners = inspection.requiredSigners.filter((s) => s !== wallet);
     presigned = presignedOf(tx).filter((s) => s !== wallet);
     messageHash = await messageHashOf(VersionedTransaction.deserialize(Buffer.from(tx, "base64")));

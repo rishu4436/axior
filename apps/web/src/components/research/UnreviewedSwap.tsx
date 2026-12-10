@@ -22,7 +22,7 @@ export function NotReviewedBadge() {
 export function WarningList({ warnings }: { warnings: MintWarning[] }) {
   return (
     <ul className="space-y-1 rounded-md border border-warn/40 bg-warn-soft p-2.5 text-[12px] text-warn" data-testid="unreviewed-warnings">
-      {warnings.map((w) => <li key={w.code} className="flex gap-1.5" data-warning={w.code}><AlertTriangle size={13} className="mt-0.5 shrink-0" />{w.message}</li>)}
+      {warnings.map((w) => <li key={w.code} className="flex gap-1.5 [overflow-wrap:anywhere]" data-warning={w.code}><AlertTriangle size={13} className="mt-0.5 shrink-0" />{w.message}</li>)}
     </ul>
   );
 }

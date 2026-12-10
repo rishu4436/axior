@@ -1,7 +1,7 @@
 # Jupiter Perps adapter (Milestone 2 §6)
 
 Package `@axior/perps` + `apps/web/src/server/perps.ts`. Classification: **LIVE_DATA / READ_ONLY**.
-Execution is **BLOCKED_EXTERNAL_DEPENDENCY** (keepers). Nothing in AXIOR submits a perps transaction.
+Execution is **IMPLEMENTED_UNVERIFIED (beta)** since 2026-12-10: the user signs, AXIOR sends the signed request to Jupiter's execute endpoint (ticket-gated, `apps/web/src/server/live/perps-send.ts`), Jupiter's executor co-signs and its keeper executes. No AXIOR-observed mainnet fill yet.
 
 ## Sources
 
@@ -41,7 +41,7 @@ Custodies: SOL `7xS2gz2b…`, ETH `AQCGyheW…`, BTC `5Pv3gM9J…`, USDC `G18jKK
 The transaction has **three required signers**: the user, Jupiter's executor (`Ag28fGtw…`) and the keeper (`perpSnt3…`). The keeper's signature is already present. The executor's signature is added only inside Jupiter's own `/transaction/execute`. So:
 
 - A prepared request is **never** a completed trade. AXIOR reports it as `PREPARED_NOT_SUBMITTED`.
-- AXIOR never calls `/transaction/execute`; a security test enforces this.
+- Since 2026-12-10 AXIOR calls `/v2/transaction/execute` from exactly one file (`server/live/perps-send.ts`), only with a user-signed transaction whose message hash matches an HMAC ticket issued after inspection, simulation and the live gates (kill switch, $10 minimum and per-tx cap on USDC collateral, 20× beta limit, keeper pre-signature). A security test pins this. The UI status is "Position request submitted — waiting for keeper" until the keeper-signed transaction is confirmed on-chain.
 - On a local Surfpool fork the transaction cannot be completed (the executor signature is missing), and no keeper watches a fork. Fork execution of perps is therefore **not reproducible locally**. This is documented as `BLOCKED_EXTERNAL_DEPENDENCY` rather than simulated with fake fills.
 - The keeper deadline (`maxRequestExecutionSec`, currently 45 s) is shown to the user.
 

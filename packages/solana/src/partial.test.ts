@@ -29,3 +29,11 @@ describe("validatePartiallySigned (perps: executor co-signs after the user)", ()
     await expect(validatePartiallySigned(b64(t), { messageHash: h, mustSign: [user.publicKey.toBase58()], mayBePending: [executor.publicKey.toBase58()] })).rejects.toThrow(/Missing signature/);
   });
 });
+
+import { DEFAULT_ALLOWLIST, PERPS_ALLOWLIST, PERPS_EXTRA_PROGRAMS, PROGRAMS } from "./programs";
+describe("perps-only allowlist", () => {
+  it("Doves oracle and the Ed25519 precompile are allowed for perps inspection only, never for spot/lending", () => {
+    for (const p of Object.values(PERPS_EXTRA_PROGRAMS)) { expect(DEFAULT_ALLOWLIST.has(p)).toBe(false); expect(PERPS_ALLOWLIST.has(p)).toBe(true); }
+    expect(PERPS_ALLOWLIST.has(PROGRAMS.JUPITER_PERPS)).toBe(true);
+  });
+});
