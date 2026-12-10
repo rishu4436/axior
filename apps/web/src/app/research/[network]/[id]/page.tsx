@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { coinResearch, solanaResearch, type CoinResearch, type SolanaResearch } from "@/server/discovery";
 import { ResearchChart } from "@/components/research/ResearchChart";
+import { NotReviewedBadge, UnreviewedSwap } from "@/components/research/UnreviewedSwap";
 import type { Capability } from "@axior/intelligence";
 
 /** Dynamic research route for any resolved asset (§6.1): /research/coin/{coingeckoId} (global) and /research/solana/{mint}. Research only. */
@@ -48,12 +49,13 @@ export default async function Page({ params }: P) {
   notFound();
 }
 
-function Header({ title, sub, registry }: { title: string; sub: string; registry: { id: string; verified: boolean } | null }) {
+function Header({ title, sub, registry, tradable }: { title: string; sub: string; registry: { id: string; verified: boolean } | null; tradable?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
       <h1 className="text-xl font-semibold text-fg" data-testid="research-title">{title}</h1>
       <span className="text-fg-3">{sub}</span>
       {registry?.verified ? <Link href={`/trade/${registry.id}`} className="rounded bg-brand px-2 py-0.5 text-[12px] font-medium text-white" data-testid="research-trade-link">Open AXIOR market</Link>
+        : tradable ? <NotReviewedBadge />
         : <span className="rounded bg-raised px-2 py-0.5 text-[12px] text-fg-2" data-testid="research-only">Research only — not an AXIOR market</span>}
     </div>
   );
@@ -87,6 +89,7 @@ function Coin({ r }: { r: CoinResearch }) {
 function Solana({ r }: { r: SolanaResearch }) {
   const oc = "error" in r.onchain ? null : r.onchain;
   const j = r.jupiter;
+  const unreviewedTradable = !r.registry?.verified && r.capabilities.some((c) => c.capability === "LIVE_ELIGIBLE" && c.state === "YES");
   const rows: [string, string][] = [
     ["Mint", r.mint], ["Token program (on-chain owner)", oc?.program ? `${oc.program}${oc.program.startsWith("Tokenz") ? " (Token-2022)" : oc.program.startsWith("Tokenkeg") ? " (SPL Token)" : " (unknown program)"}` : "—"],
     ["Decimals (on-chain)", oc ? String(oc.decimals) : "—"], ["Mint authority", oc ? oc.mintAuthority ?? "None (disabled)" : "—"], ["Freeze authority", oc ? oc.freezeAuthority ?? "None (disabled)" : "—"],
@@ -94,7 +97,8 @@ function Solana({ r }: { r: SolanaResearch }) {
   ];
   return (
     <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page">
-      <Header title={`${r.identity.name ?? "Unknown token"}${r.identity.symbol ? ` (${r.identity.symbol})` : ""}`} sub={`Solana token · identity from ${r.identity.source}`} registry={r.registry} />
+      <Header title={`${r.identity.name ?? "Unknown token"}${r.identity.symbol ? ` (${r.identity.symbol})` : ""}`} sub={`Solana token · identity from ${r.identity.source}`} registry={r.registry} tradable={unreviewedTradable} />
+      {unreviewedTradable && <UnreviewedSwap mint={r.mint} />}
       <section className="rounded-lg border border-line bg-surface p-3 text-[13px]" data-testid="research-onchain">
         <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">On-chain mint account (Solana RPC)</h2>
         {oc ? <dl className="grid grid-cols-1 gap-1 sm:grid-cols-[220px_1fr]">{rows.map(([k, v]) => <Fragment key={k}><dt className="text-fg-3">{k}</dt><dd className="break-all font-mono text-fg">{v}</dd></Fragment>)}</dl> : <p className="text-fg-3">{(r.onchain as { error: string }).error}</p>}
@@ -110,7 +114,7 @@ function Solana({ r }: { r: SolanaResearch }) {
       <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.identity.symbol ?? "token"} daily candles`} />
       {r.coingeckoCoinId && <p className="text-[13px] text-fg-2">CoinGecko listing: <Link className="text-brand-fg hover:underline" href={`/research/coin/${r.coingeckoCoinId}`}>{r.coingeckoCoinId}</Link></p>}
       <Caps caps={r.capabilities} />
-      <p className="text-[11px] text-fg-3">Symbols are display labels only; AXIOR identifies tokens by mint. A Jupiter quote or listing does not make a token live-eligible. Nothing here is a recommendation.</p>
+      <p className="text-[11px] text-fg-3">Symbols are display labels only; AXIOR identifies tokens by mint. Tokens outside AXIOR's reviewed registry can be swapped only against USDC or SOL, with the warnings above; nothing here is a recommendation.</p>
     </div>
   );
 }

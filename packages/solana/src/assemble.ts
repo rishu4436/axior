@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AddressLookupTableAccount, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
-import { requireVerifiedMint } from "@axior/asset-registry";
+import { resolveTradableMint } from "@axior/asset-registry";
 import { JUPITER_BASE, validateQuoteRequest, type QuoteRequest } from "./jupiter";
 import { decodeLookupTable, type LookupTableState } from "./semantics";
 
@@ -48,8 +48,8 @@ export async function getJupiterBuild(r: QuoteRequest & { taker: string }, opts:
   if (b.inputMint !== r.inputMint || b.outputMint !== r.outputMint) throw new Error("Jupiter /build mints do not match the request");
   if (b.inAmount !== r.amount) throw new Error("Jupiter /build inAmount does not match the request");
   if (b.slippageBps !== (r.slippageBps ?? 50)) throw new Error("Jupiter /build slippage does not match the request");
-  requireVerifiedMint(b.inputMint);
-  requireVerifiedMint(b.outputMint);
+  resolveTradableMint(b.inputMint, r.admitted);
+  resolveTradableMint(b.outputMint, r.admitted);
   return b;
 }
 
