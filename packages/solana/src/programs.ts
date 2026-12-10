@@ -41,6 +41,20 @@ export const PROGRAM_LABELS: Record<string, string> = {
 
 export const DEFAULT_ALLOWLIST: ReadonlySet<string> = new Set(Object.values(PROGRAMS));
 
+/**
+ * Programs that appear ONLY in Jupiter Perps transactions (close/decrease carries a signed oracle price update).
+ * Never part of the spot/lending DEFAULT_ALLOWLIST; used solely for perps inspection.
+ * - Ed25519SigVerify: Solana's native signature-verification precompile (verifies the signed price message).
+ * - Jupiter Doves: Jupiter's oracle program; owns the "Doves Custody Price" accounts (Solscan label, 2026-12-10).
+ */
+export const PERPS_EXTRA_PROGRAMS = {
+  ED25519_SIG_VERIFY: "Ed25519SigVerify111111111111111111111111111",
+  JUPITER_DOVES: "DoVEsk76QybCEHQGzkvYPWLQu9gzNoZZZt3TPiL597e",
+} as const;
+PROGRAM_LABELS[PERPS_EXTRA_PROGRAMS.ED25519_SIG_VERIFY] = "Ed25519 signature verify (native)";
+PROGRAM_LABELS[PERPS_EXTRA_PROGRAMS.JUPITER_DOVES] = "Jupiter Doves oracle";
+export const PERPS_ALLOWLIST: ReadonlySet<string> = new Set([...DEFAULT_ALLOWLIST, ...Object.values(PERPS_EXTRA_PROGRAMS)]);
+
 /** Solana mainnet-beta genesis hash — used for network identity validation. */
 export const MAINNET_GENESIS_HASH = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
 export const DEVNET_GENESIS_HASH = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";

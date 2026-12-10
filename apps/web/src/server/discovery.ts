@@ -81,7 +81,7 @@ export async function solanaResearch(mint: string): Promise<SolanaResearch | nul
     onchain, coingeckoCoinId: cgId,
     candles, candleSource: candles.length ? "CoinGecko onchain /tokens/{address}/ohlcv/day (top pool, USD)" : null,
     candleNote: candles.length ? `${candles.length} closed daily candles; the open day is excluded.` : ohlcvErr ? `No candle history: ${ohlcvErr.availability} (${ohlcvErr.reason}).` : "No candle history returned for this token; no chart is drawn.",
-    capabilities: capabilityMatrix({ discoveredBy, marketData: !!(j?.usdPrice ?? candles.length), candles: candles.length > 0, registry: reg ? { verified: reg.verification === "VERIFIED", tradable: reg.verification === "VERIFIED", demo: reg.verification === "VERIFIED" } : null, mint: oc ? { program: oc.program, extensions: oc.extensions, mintAuthority: oc.mintAuthority, freezeAuthority: oc.freezeAuthority } : null, network: "solana" }),
+    capabilities: capabilityMatrix({ discoveredBy, marketData: !!(j?.usdPrice ?? candles.length), candles: candles.length > 0, registry: reg ? { verified: reg.verification === "VERIFIED", tradable: reg.verification === "VERIFIED", demo: reg.verification === "VERIFIED" } : null, mint: oc ? { program: oc.program, extensions: oc.extensions, mintAuthority: oc.mintAuthority, freezeAuthority: oc.freezeAuthority } : null, network: "solana", jupiterListed: !!j }),
     mismatches,
   };
 }

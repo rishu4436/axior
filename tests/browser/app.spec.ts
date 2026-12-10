@@ -219,7 +219,7 @@ test("perps + true cost: Jupiter Perps markets cross-checked on-chain; spot vs l
   await expect(t).toBeVisible();
   await expect(t.locator("tr[data-perp]")).toHaveCount(3);
   await expect(t.locator("tr[data-perp='SOL']")).toContainText("%/h");
-  await expect(page.getByTestId("perps-prepare")).toContainText("Connect a Solana wallet to prepare");
+  await expect(page.getByTestId("perps-ticket")).toContainText("Connect a Solana wallet");
   const cost = page.getByTestId("true-cost-panel").last();
   await cost.getByTestId("cost-compare").click();
   const table = cost.getByTestId("cost-table");

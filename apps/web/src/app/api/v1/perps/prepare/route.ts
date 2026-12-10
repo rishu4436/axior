@@ -17,8 +17,9 @@ const body = z.object({
 });
 
 /**
- * Prepare-only: builds the increase request through Jupiter's v2 API, inspects and simulates it.
- * Never submitted. Jupiter requires the wallet to hold the input on mainnet.
+ * Builds the increase request through Jupiter's v2 API, inspects and simulates it, and evaluates the live gates
+ * (kill switch, collateral $10 minimum and USD cap, leverage limit, keeper pre-signature). Never signs or submits;
+ * an eligible request carries an HMAC ticket for POST /api/v1/perps/submit. Jupiter requires the wallet to hold the input.
  */
 export async function POST(req: Request) {
   const p = body.safeParse(await req.json().catch(() => null));

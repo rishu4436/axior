@@ -20,6 +20,7 @@ export class LiveRefused extends Error {}
 export async function liveBroadcastMainnet(opts: { cfg: LiveConfig; secret: string | undefined; ticket: string; signedBase64: string; rpcUrl: string; fetchImpl?: typeof fetch; beforeSend?: (wallet: string) => void }): Promise<{ signature: string; ticket: TicketBody }> {
   if (!opts.cfg.enabled) throw new LiveRefused(opts.cfg.reason); // (1)
   const ticket = verifyTicket(opts.ticket, opts.secret ?? ""); // (2)
+  if (ticket.kind === "perps") throw new LiveRefused("perps tickets are submitted only through the perps execute path");
   const tx: VersionedTransaction = await validateSignedAgainstPrepared(opts.signedBase64, ticket.messageHash); // (3)
   const keys = tx.message.staticAccountKeys;
   if (tx.message.header.numRequiredSignatures !== 1 || keys[0]?.toBase58() !== ticket.wallet) throw new LiveRefused("the only signer and fee payer must be the prepared wallet"); // (4)

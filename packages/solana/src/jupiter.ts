@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { requireVerifiedMint, type AssetRecord } from "@axior/asset-registry";
+import { isReviewedMint, resolveTradableMint, SOL_MINT, USDC_MINT, type AssetRecord } from "@axior/asset-registry";
 import { minimumReceived } from "@axior/financial-engine";
 
 /**
@@ -45,6 +45,11 @@ export interface QuoteRequest {
   amount: string;
   slippageBps?: number;
   taker?: string;
+  /**
+   * Server-admitted unreviewed mints (on-chain mint read + Jupiter search). Never from client input.
+   * An unreviewed mint may only trade against USDC or SOL so the reviewed leg sizes the USD cap.
+   */
+  admitted?: AssetRecord[];
 }
 
 export interface NormalizedQuote {
@@ -82,14 +87,19 @@ export function validateQuoteRequest(r: QuoteRequest): void {
   const s = r.slippageBps ?? 50;
   if (!Number.isInteger(s) || s < 1 || s > 1000) throw new QuoteValidationError("Slippage must be between 1 and 1000 bps");
   if (r.taker !== undefined && !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(r.taker)) throw new QuoteValidationError("Taker must be a base58 Solana address");
-  requireVerifiedMint(r.inputMint);
-  requireVerifiedMint(r.outputMint);
+  resolveTradableMint(r.inputMint, r.admitted);
+  resolveTradableMint(r.outputMint, r.admitted);
+  const unrev = [r.inputMint, r.outputMint].filter((m) => !isReviewedMint(m));
+  if (unrev.length) {
+    const other = unrev.length === 2 ? null : r.inputMint === unrev[0] ? r.outputMint : r.inputMint;
+    if (other !== USDC_MINT && other !== SOL_MINT) throw new QuoteValidationError("Tokens not reviewed by AXIOR can only be swapped against USDC or SOL");
+  }
 }
 
 export async function getJupiterOrder(r: QuoteRequest, opts: { apiKey?: string; fetchImpl?: typeof fetch; now?: () => number } = {}): Promise<NormalizedQuote> {
   validateQuoteRequest(r);
-  const inA = requireVerifiedMint(r.inputMint);
-  const outA = requireVerifiedMint(r.outputMint);
+  const inA = resolveTradableMint(r.inputMint, r.admitted);
+  const outA = resolveTradableMint(r.outputMint, r.admitted);
   const slippageBps = r.slippageBps ?? 50;
   const qs = new URLSearchParams({ inputMint: r.inputMint, outputMint: r.outputMint, amount: r.amount, slippageBps: String(slippageBps) });
   if (r.taker) qs.set("taker", r.taker);
