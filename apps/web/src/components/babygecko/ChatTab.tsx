@@ -5,6 +5,7 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { Mic, MicOff, SendHorizontal } from "lucide-react";
 import { byRegistryId, toRef, chartIntervalFor, VOICE_ACTIVE, VOICE_DISCLOSURE, VOICE_LABEL, voiceLang, voiceReducer, pushRecent, type PageKind, type VoiceEvent, type VoiceState } from "@axior/babygecko";
 import { useAlerts } from "@/store/alerts";
+import { useLastBacktest } from "@/store/strategy";
 import { useApp } from "@/store/app";
 import { useBabyGecko, type ChatMsg, type ChatButton } from "@/store/babygecko";
 import { useWorkspaceCtx } from "@/store/workspace";
@@ -89,7 +90,7 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
     push({ id: `u${Date.now()}`, role: "user", text: t.slice(0, 2000) + (t.length > 2000 ? "…" : ""), at: Date.now(), topic: curTopic ?? "General", contextVersion: w.version, ctxKey: `${w.session}:${w.version}` });
     setText(""); setNotice(null); setBusy("Reading data");
     const ac = new AbortController(); inflight.current = ac;
-    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days, !!app.workspace.hourly), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, receipts: app.receipts, watchlist: app.watchlist, feedRecent: useBabyGecko.getState().feedRecent, feedMuted: useBabyGecko.getState().feedMuted, levelWatches: Object.keys(useAlerts.getState().levelWatches), ...(prev ? { previousAsset: toRef(prev) } : {}), ...(lastAns?.kinds?.length && lastAns.ctxKey === `${w.session}:${w.version}` ? { previousKinds: lastAns.kinds } : {}) }, qc);
+    const r = await answer(t, { signal: ac.signal, version: w.version, page, marketId: assetId, chartTf: chartIntervalFor(app.workspace.days, !!app.workspace.hourly), mode: app.mode, demo: app.demo, walletAddr: publicKey?.toBase58() ?? null, receipts: app.receipts, watchlist: app.watchlist, feedRecent: useBabyGecko.getState().feedRecent, feedMuted: useBabyGecko.getState().feedMuted, levelWatches: Object.keys(useAlerts.getState().levelWatches), lastBacktest: useLastBacktest.getState().last, ...(prev ? { previousAsset: toRef(prev) } : {}), ...(lastAns?.kinds?.length && lastAns.ctxKey === `${w.session}:${w.version}` ? { previousKinds: lastAns.kinds } : {}) }, qc);
     if (inflight.current === ac) inflight.current = null;
     setBusy(null);
     if (r.aborted || ac.signal.aborted) { setNotice("You moved to another view, so that request was cancelled. Ask again here."); return; }

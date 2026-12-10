@@ -9,7 +9,8 @@
     ".": "./src/index.ts",
     "./token2022": "./src/token2022.ts",
     "./read": "./src/read.ts",
-    "./hermes": "./src/hermes.ts"
+    "./hermes": "./src/hermes.ts",
+    "./pools": "./src/pools.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json"

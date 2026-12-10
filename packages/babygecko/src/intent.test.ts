@@ -70,7 +70,7 @@ describe("assets, comparison, context", () => {
   it("unknown $TICKER is reported, not guessed", () => { const r = resolveIntent("analyze $FOOBARX"); expect(r.reasons).toContain("ASSET_UNKNOWN"); expect(r.intents.length).toBe(0); });
   it("typo correction on keywords", () => expect(kinds("show resistence", { activeAsset: SOL })).toContain("DRAW_LEVELS"));
   it("multi-clause message runs each clear task", () => { const r = resolveIntent("analyze SOL. then show RSI; and BONK news", {}); expect(r.intents.map((i) => i.kind)).toEqual(["ANALYZE_ASSET", "SHOW_INDICATOR", "SUMMARIZE_NEWS"]); expect(r.intents[2]!.assets[0]!.symbol).toBe("BONK"); });
-  it("partial: unimplemented parts are stated, clear parts still run", () => { const r = resolveIntent("draw SOL support then show an LP plan", {}); expect(r.status).toBe("PARTIAL"); expect(r.reasons).toContain("NOT_IMPLEMENTED"); });
+  it("partial: unimplemented parts are stated, clear parts still run", () => { const r = resolveIntent("draw SOL support then replay SOL from March", {}); expect(r.status).toBe("PARTIAL"); expect(r.reasons).toContain("NOT_IMPLEMENTED"); });
   it("clear overlays is not a draw", () => expect(kinds("hide the zones", { activeAsset: SOL })).toEqual(["CLEAR_OVERLAYS"]));
   it("remove RSI turns the indicator off", () => expect(resolveIntent("remove RSI", { activeAsset: SOL }).intents[0]).toMatchObject({ kind: "SHOW_INDICATOR", indicatorOn: false }));
   it("wallet address → wallet research", () => { const r = resolveIntent("check wallet 6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY"); expect(r.intents[0]).toMatchObject({ kind: "WALLET_RESEARCH", address: "6wJNu2enH5M15zJQCfqk8Fv6kQ8aLmcHVGGFvnaUtAWY" }); });
@@ -135,4 +135,15 @@ describe("scanner: liquidity, FDV and trend predicates (§9)", () => {
 describe("execution report intent (§11)", () => {
   for (const t of ["review my last swap", "show my execution costs this week", "compare my swaps", "execution report"]) it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("EXECUTION_REPORT"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
   it("review is never an order", () => expect(resolveIntent("review my last swap and buy more").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
+});
+
+describe("JOURNAL intent (§11)", () => {
+  it("routes journal phrasing and keeps execution review separate", () => {
+    const k = (t: string) => resolveIntent(t, {}).intents.map((i) => i.kind);
+    expect(k("show my trading journal")).toEqual(["JOURNAL"]);
+    expect(k("weekly report")).toEqual(["JOURNAL"]);
+    expect(k("my trades this week")).toEqual(["JOURNAL"]);
+    expect(k("review my last trade")).toEqual(["EXECUTION_REPORT"]);
+    expect(resolveIntent("journal", {}).status).not.toBe("NOT_SUPPORTED");
+  });
 });
