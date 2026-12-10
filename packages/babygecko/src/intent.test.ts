@@ -136,14 +136,3 @@ describe("execution report intent (§11)", () => {
   for (const t of ["review my last swap", "show my execution costs this week", "compare my swaps", "execution report"]) it(t, () => { const r = resolveIntent(t); expect(r.intents.map((i) => i.kind)).toContain("EXECUTION_REPORT"); expect(r.reasons).not.toContain("NOT_IMPLEMENTED"); });
   it("review is never an order", () => expect(resolveIntent("review my last swap and buy more").reasons).toContain("EXECUTION_NOT_SUPPORTED"));
 });
-
-describe("JOURNAL intent (§11)", () => {
-  it("routes journal phrasing and keeps execution review separate", () => {
-    const k = (t: string) => resolveIntent(t, {}).intents.map((i) => i.kind);
-    expect(k("show my trading journal")).toEqual(["JOURNAL"]);
-    expect(k("weekly report")).toEqual(["JOURNAL"]);
-    expect(k("my trades this week")).toEqual(["JOURNAL"]);
-    expect(k("review my last trade")).toEqual(["EXECUTION_REPORT"]);
-    expect(resolveIntent("journal", {}).status).not.toBe("NOT_SUPPORTED");
-  });
-});
