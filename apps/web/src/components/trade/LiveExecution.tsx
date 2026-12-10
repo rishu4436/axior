@@ -39,6 +39,7 @@ interface Prepared {
   policy: { canSign: boolean; reasons: string[] };
   qa?: QaPreparedInfo;
   live?: LiveInfo;
+  unreviewed?: { mint: string; symbol: string; warnings: { code: string; message: string }[] }[];
   expiresAt: number;
 }
 export interface LiveInfo { enabled: boolean; eligible: boolean; notionalUsd: string | null; maxTxUsd: string; reasons: string[]; ticket?: string; ticketExpiresAt?: number }
@@ -184,11 +185,22 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
         </div>
       )}
 
+      {p && (p.unreviewed?.length ?? 0) > 0 && (
+        <div className="space-y-1 rounded-md border border-warn/40 bg-warn-soft p-2.5 text-[12px] text-warn" data-testid="ticket-unreviewed-warnings">
+          {p.unreviewed!.map((u) => (
+            <div key={u.mint}>
+              <p className="font-semibold">{u.symbol} is not reviewed by AXIOR</p>
+              <ul className="ml-4 list-disc [overflow-wrap:anywhere]">{u.warnings.filter((w) => w.code !== "NOT_REVIEWED").map((w) => <li key={w.code} data-warning={w.code}>{w.message}</li>)}</ul>
+            </div>
+          ))}
+        </div>
+      )}
+
       {p && p.policy.canSign && (p.target === "fork" || !!p.live?.ticket) && !r && (
         <div className="space-y-2 rounded-md border border-brand/40 p-2.5">
           <label className="flex items-start gap-2 text-[12px] text-fg-2">
             <input type="checkbox" className="mt-0.5" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} data-testid="authorize" />
-            <span>I reviewed this transaction: pay {ui(p.quote.inAmount, input.decimals)} {input.symbol}, receive at least {ui(p.quote.minimumOut, output.decimals)} {output.symbol} (quoted {ui(p.quote.outAmount, output.decimals)}, slippage {p.quote.slippageBps} bps), network fee ≈ {ui(feeEstimateLamports(p.inspection).toString(), 9, 9)} SOL, signer {shortAddr(p.wallet)} only.{p.target === "mainnet" ? ` Value ≈ $${p.live?.notionalUsd ?? "?"} (limit $${p.live?.maxTxUsd ?? "?"}). This uses real funds on mainnet.` : ""}</span>
+            <span>I reviewed this transaction: pay {ui(p.quote.inAmount, input.decimals)} {input.symbol}, receive at least {ui(p.quote.minimumOut, output.decimals)} {output.symbol} (quoted {ui(p.quote.outAmount, output.decimals)}, slippage {p.quote.slippageBps} bps), network fee ≈ {ui(feeEstimateLamports(p.inspection).toString(), 9, 9)} SOL, signer {shortAddr(p.wallet)} only.{p.unreviewed?.length ? ` I understand ${p.unreviewed.map((u) => u.symbol).join(", ")} is not reviewed by AXIOR and accept the warnings above.` : ""}{p.target === "mainnet" ? ` Value ≈ $${p.live?.notionalUsd ?? "?"} (limit $${p.live?.maxTxUsd ?? "?"}). This uses real funds on mainnet.` : ""}</span>
           </label>
           <button disabled={!authorized || submit.isPending || expired} onClick={() => submit.mutate()} className="h-10 w-full rounded-md bg-brand text-[13px] font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
             {submit.isPending ? (p.target === "mainnet" ? "Waiting for wallet / confirming on mainnet…" : "Waiting for wallet / confirming on fork…") : expired ? "Prepared transaction expired: prepare again" : p.target === "mainnet" ? `Sign with ${wallet?.adapter.name ?? "wallet"} & submit to mainnet` : `Sign with ${wallet?.adapter.name ?? "wallet"} & execute on fork`}

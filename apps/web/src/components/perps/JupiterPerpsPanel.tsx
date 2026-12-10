@@ -1,13 +1,12 @@
 "use client";
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { CheckCircle2, Lock, XCircle } from "lucide-react";
-import { api, ApiError } from "@/lib/api";
-import { fmtUsd, shortAddr } from "@/lib/format";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api";
+import { fmtUsd } from "@/lib/format";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import { TrueCostPanel } from "@/components/cost/TrueCostPanel";
+import { BetaBadge, PerpsPositions, PerpsTicket } from "./PerpsTicket";
 
 interface PerpMarket {
   asset: "SOL" | "ETH" | "BTC";
@@ -26,67 +25,8 @@ interface PerpMarket {
   maxRequestExecutionSec: string | null;
   permissions: { allowIncreasePosition: boolean; allowDecreasePosition: boolean };
 }
-interface Prepared {
-  status: "PREPARED_NOT_SUBMITTED";
-  positionPubkey: string;
-  quote: Record<string, string>;
-  txMetadata: { transactionFeeLamports?: string; accountRentLamports?: string } | null;
-  inspection: { ok: boolean; issues: string[]; instructions: { label: string; allowed: boolean }[]; requiredSigners: string[]; sizeBytes: number } | null;
-  simulation: { ok: boolean; err: unknown; unitsConsumed: number | null } | null;
-  keeper: { jupiterSigners: string[]; keeperPresigned: boolean; submission: string };
-}
-
 const pctH = (frac: string) => `${(Number(frac) * 100).toFixed(5)}%/h`;
 const apr = (frac: string) => `${(Number(frac) * 100 * 8760).toFixed(2)}%/yr`;
-
-function PreparePerp({ markets }: { markets: PerpMarket[] }) {
-  const { publicKey } = useWallet();
-  const [asset, setAsset] = useState<"SOL" | "ETH" | "BTC">("SOL");
-  const [side, setSide] = useState<"long" | "short">("long");
-  const [usdc, setUsdc] = useState("10");
-  const [lev, setLev] = useState("3");
-  const m = markets.find((x) => x.asset === asset);
-  const prep = useMutation({
-    mutationFn: () =>
-      api<Prepared>("/api/v1/perps/prepare", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ walletAddress: publicKey!.toBase58(), asset, inputToken: "USDC", inputTokenAmount: String(Math.round(Number(usdc) * 1e6)), side, leverage: lev, maxSlippageBps: "100" }),
-      }),
-  });
-  const d = prep.data?.data;
-  return (
-    <div className="space-y-2 text-[12px]" data-testid="perps-prepare">
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-        <Segmented label="Market" value={asset} onChange={setAsset} options={["SOL", "ETH", "BTC"].map((a) => ({ value: a as "SOL", label: a }))} />
-        <Segmented label="Side" value={side} onChange={setSide} options={[{ value: "long", label: "Long" }, { value: "short", label: "Short" }]} />
-        <label><span className="sr-only">Collateral USDC</span><input aria-label="Collateral (USDC)" className="num h-8 w-full rounded-md border border-line bg-bg px-2" value={usdc} onChange={(e) => setUsdc(e.target.value)} /></label>
-        <label><span className="sr-only">Leverage</span><input aria-label="Perp leverage" className="num h-8 w-full rounded-md border border-line bg-bg px-2" value={lev} onChange={(e) => setLev(e.target.value)} /></label>
-        <button data-testid="perps-prepare-btn" disabled={!publicKey || prep.isPending || !(Number(usdc) > 0)} onClick={() => prep.mutate()} className="h-8 rounded-md bg-brand px-3 font-semibold text-white disabled:opacity-50">{prep.isPending ? "Preparing…" : "Prepare request"}</button>
-      </div>
-      {!publicKey && <p className="flex items-center gap-1.5 text-fg-3"><Lock size={12} />Connect a Solana wallet to prepare. Jupiter only builds requests for wallets that hold the collateral on mainnet.</p>}
-      {m && <p className="text-[11px] text-fg-3">Keeper deadline {m.maxRequestExecutionSec ?? "?"} s · opening limit {m.openingMaxLeverage}× · base fee {m.baseFeeBps} bps.</p>}
-      {prep.error && <p className="text-neg">{(prep.error as ApiError).message}</p>}
-      {d && (
-        <div className="grid gap-2 rounded-md border border-line p-2.5 md:grid-cols-2" data-testid="perps-prepared">
-          <div>
-            <div className="mb-1 flex items-center gap-2 font-medium text-fg-2">Jupiter v2 quote <Badge tone="warn">Prepared · not submitted</Badge></div>
-            {[["Entry price", fmtUsd(Number(d.quote.entryPriceUsd))], ["Size", fmtUsd(Number(d.quote.sizeUsd))], ["Collateral", fmtUsd(Number(d.quote.collateralUsd))], ["Leverage", `${d.quote.leverage}×`], ["Liquidation price", fmtUsd(Number(d.quote.liquidationPriceUsd))], ["Open fee", fmtUsd(Number(d.quote.openFeeUsd), { dp: 4 })], ["Price impact fee", `${fmtUsd(Number(d.quote.priceImpactFeeUsd), { dp: 4 })} (${d.quote.priceImpactFeeBps} bps)`], ["Position account", shortAddr(d.positionPubkey)]].map(([k, v]) => (
-              <div key={k} className="flex justify-between py-0.5"><span className="text-fg-3">{k}</span><span className="num">{v}</span></div>
-            ))}
-          </div>
-          <div>
-            <div className="mb-1 font-medium text-fg-2">Inspection & simulation</div>
-            {d.inspection && <div className="flex items-center gap-1.5">{d.inspection.ok ? <CheckCircle2 size={12} className="text-pos" /> : <XCircle size={12} className="text-neg" />}Programs: {[...new Set(d.inspection.instructions.map((i) => i.label))].join(", ")}</div>}
-            {d.simulation && <div className="flex items-center gap-1.5">{d.simulation.ok ? <CheckCircle2 size={12} className="text-pos" /> : <XCircle size={12} className="text-neg" />}Mainnet simulation {d.simulation.ok ? `ok · ${d.simulation.unitsConsumed ?? "?"} CU` : `failed: ${JSON.stringify(d.simulation.err)}`}</div>}
-            <div className="mt-1 text-fg-3">Jupiter co-signers: {d.keeper.jupiterSigners.map((s) => shortAddr(s)).join(", ")} {d.keeper.keeperPresigned ? "(keeper pre-signed)" : ""}</div>
-            <p className="mt-1 text-[11px] text-fg-3">{d.keeper.submission}</p>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
 
 export function JupiterPerpsPanel() {
   const q = useQuery({ queryKey: ["perps-markets"], queryFn: () => api<{ markets: PerpMarket[]; fetchedAt: number }>("/api/v1/perps/markets"), refetchInterval: 60_000 });
@@ -118,7 +58,8 @@ export function JupiterPerpsPanel() {
           </div>
         )}
       </Panel>
-      <Panel title="Prepare a perps request" actions={<Badge tone="warn">Prepare only</Badge>}><div className="p-3"><PreparePerp markets={ms} /></div></Panel>
+      <Panel title="Trade Jupiter Perps · leverage" actions={<BetaBadge />}><div className="p-3"><PerpsTicket markets={ms} /></div></Panel>
+      <Panel title="Your Jupiter Perps positions" actions={<BetaBadge />}><div className="p-3"><PerpsPositions /></div></Panel>
       <Panel title="Holding cost: spot vs Jupiter Lend vs Jupiter Perps" actions={<Segmented label="Cost asset" value={costAsset} onChange={setCostAsset} options={["SOL", "ETH", "BTC"].map((a) => ({ value: a as "SOL", label: a }))} />}>
         <div className="p-3"><TrueCostPanel key={costAsset} asset={costAsset} /></div>
       </Panel>

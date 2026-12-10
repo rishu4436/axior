@@ -1,7 +1,9 @@
 /**
  * Universal asset discovery (§6.1/§6.2): normalize Jupiter Tokens V2 metadata and derive a per-asset capability matrix.
  * Jupiter metadata is routing/metadata evidence, NOT proof of safety; a valid quote never makes a mint live-eligible.
- * LIVE_ELIGIBLE comes only from AXIOR's reviewed registry (verified + tradable) — never from discovery.
+ * LIVE_ELIGIBLE: reviewed registry mints, OR (owner decision 2026-12-10) any Solana SPL/Token-2022 mint that Jupiter's
+ * token search returns: user-signed swaps against USDC/SOL with a "Not reviewed by AXIOR" badge and warnings.
+ * Only "no Jupiter route" or a failed simulation blocks; every execution gate still applies per trade.
  */
 export interface JupToken {
   mint: string; symbol: string; name: string; decimals: number | null; tokenProgram: string | null;
@@ -39,6 +41,8 @@ export function capabilityMatrix(i: {
   registry: { verified: boolean; tradable: boolean; demo: boolean } | null;
   mint?: { program: string | null; extensions: string[]; mintAuthority: string | null; freezeAuthority: string | null } | null;
   network: "solana" | "global";
+  /** Exact-mint match in Jupiter Tokens V2 search (routing evidence). */
+  jupiterListed?: boolean;
 }): Capability[] {
   const out: Capability[] = [];
   out.push({ capability: "DISCOVERED", state: i.discoveredBy.length ? "YES" : "NO", reason: i.discoveredBy.length ? `Returned by ${i.discoveredBy.join(", ")}.` : "No provider returned this identity." });
@@ -46,16 +50,25 @@ export function capabilityMatrix(i: {
   out.push({ capability: "QUOTE_AVAILABLE", state: i.network === "solana" ? "NOT_CHECKED" : "NO", reason: i.network === "solana" ? "Not requested on this page. A Jupiter quote would show routability only, never permission to trade." : "Not a Solana token: AXIOR trades on Solana only." });
   const reg = i.registry;
   out.push({ capability: "DEMO_AVAILABLE", state: reg?.demo ? "YES" : "NO", reason: reg?.demo ? "In AXIOR's reviewed registry with a demo market." : "Demo trading covers AXIOR's reviewed markets only." });
-  out.push({ capability: "LIVE_ELIGIBLE", state: reg?.verified && reg.tradable ? "YES" : "NO", reason: reg?.verified && reg.tradable ? "In AXIOR's reviewed registry; every existing execution gate still applies per trade." : "Not in AXIOR's reviewed execution registry. Discovery, metadata or a quote never makes a mint live-eligible." });
   const risks: string[] = [];
+  const tokenProgram = !!i.mint?.program && (i.mint.program === TOKEN_PROGRAM || i.mint.program === TOKEN_2022_PROGRAM);
   if (i.mint) {
-    if (i.mint.program && i.mint.program !== TOKEN_PROGRAM && i.mint.program !== TOKEN_2022_PROGRAM) risks.push("mint owned by an unknown program");
+    if (i.mint.program && !tokenProgram) risks.push("mint owned by an unknown program");
     if (i.mint.mintAuthority) risks.push("mint authority active (supply can grow)");
     if (i.mint.freezeAuthority) risks.push("freeze authority active");
     for (const e of i.mint.extensions) if (["PermanentDelegate", "TransferHook", "Pausable", "TransferFeeConfig", "NonTransferable", "DefaultAccountState"].includes(e)) risks.push(`Token-2022 ${e}`);
   }
-  const restricted = !(reg?.verified && reg.tradable) && (risks.length > 0 || i.network === "global" || !i.mint);
-  out.push({ capability: "RESTRICTED", state: reg?.verified && reg.tradable ? "NO" : restricted ? "YES" : "UNKNOWN",
-    reason: reg?.verified && reg.tradable ? "Reviewed AXIOR market." : risks.length ? `Research-only: ${risks.join("; ")}.` : i.network === "global" ? "Research-only: global asset without a reviewed Solana mint." : !i.mint ? "Research-only: mint account not read." : "Research-only: not reviewed by AXIOR (no adverse mint controls found on-chain)." });
+  const reviewed = !!(reg?.verified && reg.tradable);
+  const unreviewedTradable = !reviewed && i.network === "solana" && tokenProgram && !!i.jupiterListed;
+  out.push({ capability: "LIVE_ELIGIBLE", state: reviewed || unreviewedTradable ? "YES" : "NO",
+    reason: reviewed ? "In AXIOR's reviewed registry; every existing execution gate still applies per trade."
+      : unreviewedTradable ? "Not reviewed by AXIOR. User-signed swaps against USDC or SOL are allowed when Jupiter routes them; warnings are shown on the ticket; blocked only if Jupiter has no route or the simulation fails. Every execution gate applies."
+      : i.network === "global" ? "Not a Solana token: AXIOR trades on Solana only."
+      : !i.mint ? "Mint account not read; cannot be traded." : !tokenProgram ? "Not an SPL Token or Token-2022 mint." : "Jupiter token search does not return this mint." });
+  const restricted = !reviewed && !unreviewedTradable && (risks.length > 0 || i.network === "global" || !i.mint || !i.jupiterListed);
+  out.push({ capability: "RESTRICTED", state: reviewed || unreviewedTradable ? "NO" : restricted ? "YES" : "UNKNOWN",
+    reason: reviewed ? "Reviewed AXIOR market."
+      : unreviewedTradable ? (risks.length ? `Not blocked; shown as ticket warnings: ${risks.join("; ")}.` : "Not blocked; no adverse mint controls found on-chain (still not reviewed by AXIOR).")
+      : risks.length ? `Research-only: ${risks.join("; ")}.` : i.network === "global" ? "Research-only: global asset without a reviewed Solana mint." : !i.mint ? "Research-only: mint account not read." : "Research-only: not returned by Jupiter token search." });
   return out;
 }

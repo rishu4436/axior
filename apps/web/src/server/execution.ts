@@ -5,7 +5,9 @@ import {
   assembleSwapTransaction, assertForkTarget, forkRefreshRouteAccounts, assertMainnet, associatedTokenAddress, decodeLookupTable, getLatestBlockhash, getMultipleAccounts,
   inspectSemantics, simulateWithBalanceDiff, type LookupTableState, type SemanticInspection, type BalanceDiff,
 } from "@axior/solana";
-import { requireVerifiedMint } from "@axior/asset-registry";
+import { resolveTradableMint } from "@axior/asset-registry";
+import type { MintWarning } from "@/lib/unreviewed";
+import { admitPair } from "./unreviewed";
 import { ctx } from "./context";
 import { jupiterBuild } from "./jupiter";
 import { evaluatePrepared, type QaPrepared } from "./qa/service";
@@ -32,6 +34,8 @@ export interface PreparedExecution {
   qa?: QaPrepared;
   /** Public user-signed mainnet execution evaluation (mainnet target only). Carries the submit ticket when eligible. */
   live?: LivePrepared;
+  /** Tokens in this swap that are NOT reviewed by AXIOR, with their on-chain/Jupiter warnings (never blocking). */
+  unreviewed: { mint: string; symbol: string; warnings: MintWarning[] }[];
   preparedAt: number;
   expiresAt: number;
 }
@@ -79,12 +83,14 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
   const url = targetRpc(req.target);
   if (req.target === "fork") await assertForkTarget(url);
   else await assertMainnet(url);
-  const build = await jupiterBuild({ inputMint: req.inputMint, outputMint: req.outputMint, amount: req.amount, slippageBps: req.slippageBps, taker: req.wallet });
+  // Non-reviewed mints are admitted only by the server's own on-chain + Jupiter-search check (never client input).
+  const { admitted, tokens } = await admitPair([req.inputMint, req.outputMint]);
+  const build = await jupiterBuild({ inputMint: req.inputMint, outputMint: req.outputMint, amount: req.amount, slippageBps: req.slippageBps, taker: req.wallet, admitted });
   const tables = await loadTables(url, Object.keys(build.addressesByLookupTableAddress ?? {}));
   const { blockhash } = await getLatestBlockhash(url);
   const tx = assembleSwapTransaction(build, req.wallet, blockhash, tables);
   const inspection = await inspectSemantics(tx, { wallet: req.wallet, mints: [req.inputMint, req.outputMint], tables });
-  const inA = requireVerifiedMint(req.inputMint), outA = requireVerifiedMint(req.outputMint);
+  const inA = resolveTradableMint(req.inputMint, admitted), outA = resolveTradableMint(req.outputMint, admitted);
   const ataIn = associatedTokenAddress(req.wallet, req.inputMint, inA.tokenProgram);
   const ataOut = associatedTokenAddress(req.wallet, req.outputMint, outA.tokenProgram);
   const unsignedTx = Buffer.from(tx.serialize()).toString("base64");
@@ -108,7 +114,9 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
     } else {
       // Public user-signed execution: every guardrail is evaluated server-side; a ticket is issued only when all pass.
       live = await evaluateLive({
-        diffs: sim.diffs, inspectionOk: inspection.ok, simulationOk: sim.ok && minOk, slippageBps: build.slippageBps, ttlMs: PREPARED_TTL_MS,
+        // An unreviewed leg has no trusted price; it trades only against USDC/SOL (validateQuoteRequest), and that
+        // reviewed, priced leg sizes the USD cap. The unreviewed mint is excluded from valuation, never priced from Jupiter.
+        diffs: sim.diffs, receiptMints: admitted.map((a) => a.mint), inspectionOk: inspection.ok, simulationOk: sim.ok && minOk, slippageBps: build.slippageBps, ttlMs: PREPARED_TTL_MS,
         ticket: { kind: "swap", wallet: req.wallet, messageHash: inspection.messageHash, swap: { inputMint: req.inputMint, outputMint: req.outputMint, inAmount: build.inAmount, outAmount: build.outAmount, minimumOut: build.otherAmountThreshold } },
       });
       reasons.push(...live.reasons.filter((r) => !GENERIC.has(r)));
@@ -131,6 +139,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
     policy: { canSign: reasons.length === 0, reasons },
     qa,
     live,
+    unreviewed: tokens.map((t) => ({ mint: t.mint, symbol: t.record.symbol, warnings: t.warnings })),
     preparedAt: now,
     expiresAt: now + PREPARED_TTL_MS,
   };

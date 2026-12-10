@@ -10,13 +10,15 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export interface TicketBody {
   v: 1;
-  kind: "swap" | "lending";
+  kind: "swap" | "lending" | "perps";
   wallet: string;
   messageHash: string;
   notionalUsd: string;
   exp: number;
   swap?: { inputMint: string; outputMint: string; inAmount: string; outAmount: string; minimumOut: string };
   lending?: { description: string; nftId: number | null; vaultId: number | null };
+  /** Jupiter Perps request: the signed transaction goes to Jupiter's execute endpoint (keeper + executor co-sign). */
+  perps?: { action: "increase-position" | "decrease-position"; positionPubkey: string; asset: string; side: "long" | "short"; collateralUsd: string; sizeUsd: string; leverage: string; jupiterSigners: string[]; presigned: string[] };
 }
 
 const b64u = (b: Buffer) => b.toString("base64url");
@@ -44,7 +46,7 @@ export function verifyTicket(ticket: string, secret: string, now = Date.now()): 
   } catch {
     throw new TicketError("malformed execution ticket");
   }
-  if (body.v !== 1 || (body.kind !== "swap" && body.kind !== "lending")) throw new TicketError("unsupported execution ticket");
+  if (body.v !== 1 || (body.kind !== "swap" && body.kind !== "lending" && body.kind !== "perps")) throw new TicketError("unsupported execution ticket");
   if (!Number.isFinite(body.exp) || now > body.exp) throw new TicketError("execution ticket expired: prepare again (quotes and blockhashes are short-lived)");
   return body;
 }

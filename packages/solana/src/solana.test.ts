@@ -44,6 +44,12 @@ describe("Jupiter quote validation", () => {
     expect(() => validateQuoteRequest({ inputMint: SOL, outputMint: USDC, amount: "100", taker: "0xabc" })).toThrow(/base58/);
     // a mint that is not in the verified registry (malicious token claiming a symbol) is refused
     expect(() => validateQuoteRequest({ inputMint: SOL, outputMint: "C4ekKWsid4ZnVzaS9WZdmm9XaaL6LhxiGM1iHgx7Mhnk", amount: "100" })).toThrow(/not in the AXIOR verified registry/);
+    // Unreviewed mints resolve only when the server admitted them, and only against USDC or SOL.
+    const X = "C4ekKWsid4ZnVzaS9WZdmm9XaaL6LhxiGM1iHgx7Mhnk";
+    const adm = [{ id: `mint:${X}`, network: "solana" as const, mint: X, tokenProgram: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", decimals: 6, symbol: "X", name: "X", coingeckoId: null, coingeckoRwaId: null, issuerId: null, underlying: null, categories: ["SPL_TOKEN" as const], transferRestrictions: null, verification: "UNVERIFIED" as const, sources: [], verificationNotes: [], lastVerifiedAt: null, icon: null }];
+    expect(() => validateQuoteRequest({ inputMint: USDC, outputMint: X, amount: "100", admitted: adm })).not.toThrow();
+    expect(() => validateQuoteRequest({ inputMint: X, outputMint: SOL, amount: "100", admitted: adm })).not.toThrow();
+    expect(() => validateQuoteRequest({ inputMint: X, outputMint: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", amount: "100", admitted: adm })).toThrow(/USDC or SOL/);
   });
   it("normalizes a real /order response and computes a floored minimum received", async () => {
     const fakeFetch = (async () => ({ ok: true, status: 200, json: async () => fixture.body })) as unknown as typeof fetch;

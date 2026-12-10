@@ -37,6 +37,29 @@ export function requireVerifiedMint(mint: string, list: AssetRecord[] = ALL): As
   return a;
 }
 
+export const USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+export const SOL_MINT = "So11111111111111111111111111111111111111112";
+
+/** True only for mints in AXIOR's reviewed registry with VERIFIED status. */
+export function isReviewedMint(mint: string, list: AssetRecord[] = ALL): boolean {
+  return byMint(mint, list)?.verification === "VERIFIED";
+}
+
+/**
+ * Trading resolution. Reviewed (VERIFIED) registry mints resolve directly. Any other mint resolves ONLY from
+ * `admitted`: records the SERVER built after reading the mint account on-chain and finding it in Jupiter's token
+ * search (see apps/web/src/server/unreviewed.ts). Client input never populates `admitted`.
+ * Registry entries AXIOR found to be MISMATCH or FAILED stay blocked even if admitted.
+ */
+export function resolveTradableMint(mint: string, admitted: AssetRecord[] = [], list: AssetRecord[] = ALL): AssetRecord {
+  const a = byMint(mint, list);
+  if (a?.verification === "VERIFIED") return a;
+  if (a && (a.verification === "MISMATCH" || a.verification === "FAILED")) throw new Error(`Mint ${mint} (${a.symbol}) is ${a.verification} in the AXIOR registry`);
+  const x = admitted.find((r) => r.mint === mint);
+  if (x) return x;
+  throw new Error(`Mint ${mint} is not in the AXIOR verified registry and was not admitted by the on-chain check`);
+}
+
 /** Symbol search returns candidates for display only — callers must pick by mint. */
 export function searchBySymbol(symbol: string, list: AssetRecord[] = ALL): AssetRecord[] {
   const s = symbol.toLowerCase();

@@ -28,11 +28,19 @@ test("research route: Solana mint page reads on-chain identity and links registr
   expect(errors).toEqual([]);
 });
 
-test("research route: a token outside the registry is research only and never live-eligible", async ({ page }) => {
+test("research route: a Jupiter-listed token outside the registry is swappable as NOT REVIEWED, with on-chain warnings", async ({ page }) => {
   await page.goto(`/research/solana/${POPCAT}`);
-  await expect(page.getByTestId("research-only")).toBeVisible();
+  await expect(page.getByTestId("research-page")).toBeVisible();
   await expect(page.getByTestId("research-trade-link")).toHaveCount(0);
-  await expect(page.getByTestId("research-capabilities").locator('[data-cap="LIVE_ELIGIBLE"]')).toHaveAttribute("data-state", "NO");
+  const live = page.getByTestId("research-capabilities").locator('[data-cap="LIVE_ELIGIBLE"]');
+  // Eligibility needs Jupiter search + the on-chain mint read; under upstream throttling the page stays research-only.
+  if ((await live.getAttribute("data-state")) === "YES") {
+    await expect(page.getByTestId("not-reviewed-badge").first()).toBeVisible();
+    await expect(page.getByTestId("unreviewed-swap")).toBeVisible();
+    await expect(page.getByTestId("unreviewed-warnings").first()).toContainText("Not reviewed by AXIOR", { timeout: 20_000 });
+  } else {
+    await expect(page.getByTestId("research-only")).toBeVisible();
+  }
   await page.screenshot({ path: `${SHOTS}/desktop-research-popcat.png`, fullPage: true });
 });
 

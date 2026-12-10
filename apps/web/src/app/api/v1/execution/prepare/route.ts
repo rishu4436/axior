@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { QuoteValidationError } from "@axior/solana";
 import { prepareSwap, type ExecTarget } from "@/server/execution";
 import { badRequest } from "@/server/respond";
+import { AdmissionError } from "@/server/unreviewed";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     const status = (e as { status?: number }).status;
     if (status === 403) return NextResponse.json({ ok: false, error: { code: "FORK_UNAVAILABLE", message: (e as Error).message } }, { status: 403 });
-    if (e instanceof QuoteValidationError || /registry|VERIFIED/.test((e as Error).message)) return badRequest((e as Error).message);
+    if (e instanceof QuoteValidationError || e instanceof AdmissionError || /registry|VERIFIED/.test((e as Error).message)) return badRequest((e as Error).message);
     return NextResponse.json({ ok: false, error: { code: "UPSTREAM", message: (e as Error).message } }, { status: 502, headers: { "cache-control": "no-store" } });
   }
 }

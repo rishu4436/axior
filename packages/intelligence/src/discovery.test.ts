@@ -8,14 +8,26 @@ describe("discovery (§6.1/§6.2)", () => {
     expect(jupTokenRow({ id: "not-a-mint" })).toBeNull();
     expect(jupTokenRow(null)).toBeNull();
   });
-  it("only the reviewed registry makes a mint live-eligible; quotes never do", () => {
-    const m = capabilityMatrix({ discoveredBy: ["Jupiter Tokens V2"], marketData: true, candles: true, registry: null, mint: { program: TOKEN_PROGRAM, extensions: [], mintAuthority: null, freezeAuthority: null }, network: "solana" });
-    const s = Object.fromEntries(m.map((c) => [c.capability, c.state]));
-    expect(s).toEqual({ DISCOVERED: "YES", RESEARCH_AVAILABLE: "YES", QUOTE_AVAILABLE: "NOT_CHECKED", DEMO_AVAILABLE: "NO", LIVE_ELIGIBLE: "NO", RESTRICTED: "UNKNOWN" });
+  it("a Jupiter-listed SPL mint is live-eligible as NOT REVIEWED; an unlisted one is not", () => {
+    const base = { discoveredBy: ["Jupiter Tokens V2"], marketData: true, candles: true, registry: null, mint: { program: TOKEN_PROGRAM, extensions: [], mintAuthority: null, freezeAuthority: null }, network: "solana" as const };
+    const listed = capabilityMatrix({ ...base, jupiterListed: true });
+    const s = Object.fromEntries(listed.map((c) => [c.capability, c.state]));
+    expect(s).toEqual({ DISCOVERED: "YES", RESEARCH_AVAILABLE: "YES", QUOTE_AVAILABLE: "NOT_CHECKED", DEMO_AVAILABLE: "NO", LIVE_ELIGIBLE: "YES", RESTRICTED: "NO" });
+    expect(listed.find((c) => c.capability === "LIVE_ELIGIBLE")!.reason).toMatch(/Not reviewed by AXIOR/);
+    const unlisted = capabilityMatrix(base);
+    expect(unlisted.find((c) => c.capability === "LIVE_ELIGIBLE")!.state).toBe("NO");
+    const foreign = capabilityMatrix({ ...base, jupiterListed: true, mint: { ...base.mint, program: "Foreign111111111111111111111111111111111111" } });
+    expect(foreign.find((c) => c.capability === "LIVE_ELIGIBLE")!.state).toBe("NO");
     const reg = capabilityMatrix({ discoveredBy: ["AXIOR registry"], marketData: true, candles: true, registry: { verified: true, tradable: true, demo: true }, mint: { program: TOKEN_PROGRAM, extensions: [], mintAuthority: null, freezeAuthority: null }, network: "solana" });
     expect(reg.find((c) => c.capability === "LIVE_ELIGIBLE")!.state).toBe("YES");
   });
-  it("adverse mint controls and Token-2022 extensions are named and restrict", () => {
+  it("adverse mint controls on a Jupiter-listed mint become warnings, not a block", () => {
+    const m = capabilityMatrix({ discoveredBy: ["Jupiter Tokens V2"], marketData: true, candles: false, registry: null, mint: { program: TOKEN_2022_PROGRAM, extensions: ["TransferFeeConfig"], mintAuthority: "Auth111", freezeAuthority: "Frz111" }, network: "solana", jupiterListed: true });
+    const r = m.find((c) => c.capability === "RESTRICTED")!;
+    expect(r.state).toBe("NO");
+    expect(r.reason).toMatch(/ticket warnings/); expect(r.reason).toMatch(/freeze authority/); expect(r.reason).toMatch(/TransferFeeConfig/);
+  });
+  it("adverse mint controls and Token-2022 extensions are named and restrict when not Jupiter-listed", () => {
     const m = capabilityMatrix({ discoveredBy: ["Jupiter Tokens V2"], marketData: false, candles: false, registry: null, mint: { program: TOKEN_2022_PROGRAM, extensions: ["PermanentDelegate", "TransferHook"], mintAuthority: "Auth111", freezeAuthority: null }, network: "solana" });
     const r = m.find((c) => c.capability === "RESTRICTED")!;
     expect(r.state).toBe("YES");
