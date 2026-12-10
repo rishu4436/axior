@@ -4,7 +4,9 @@ import {
   JLP_ASSETS,
   JUPITER_PERPS_KEEPER_SIGNER,
   USDC_CUSTODY,
+  buildClose,
   buildIncrease,
+  fetchOpenPositions,
   custodyUtilization,
   decodeCustody,
   fetchMarketStats,
@@ -20,8 +22,12 @@ import {
   type IncreaseRequest,
   type PoolInfo,
 } from "@axior/perps";
-import { getMultipleAccounts, inspectTransaction, simulateTransaction, rpc } from "@axior/solana";
+import { VersionedTransaction } from "@solana/web3.js";
+import { getMultipleAccounts, inspectTransaction, messageHashOf, simulateTransaction, rpc } from "@axior/solana";
 import { ctx } from "./context";
+import { liveConfig } from "./live/policy";
+import { decidePerpLive } from "./live/perps-policy";
+import { issueTicket } from "./live/ticket";
 
 export type PerpAsset = "SOL" | "ETH" | "BTC";
 
@@ -126,30 +132,67 @@ export function estimatePerpOpen(m: PerpMarket, side: "long" | "short", sizeUsd:
 
 export interface PerpPrepareRequest extends IncreaseRequest {}
 
-/**
- * Prepare (never submit) an increase-position request via Jupiter's v2 API, inspect the returned
- * transaction and simulate it on mainnet (sigVerify off). The transaction requires two Jupiter
- * signatures (keeper, pre-signed; and Jupiter's executor, added only inside Jupiter's
- * /transaction/execute). AXIOR never calls /transaction/execute, and a prepared request is
- * never a completed trade.
- */
-export async function preparePerpIncrease(req: PerpPrepareRequest) {
-  const built = await buildIncrease(req);
-  const tx = built.serializedTxBase64;
+const TICKET_TTL_MS = 60_000;
+
+/** Which required signers already carry a (non-zero) signature in Jupiter's built transaction. */
+function presignedOf(b64: string): string[] {
+  const tx = VersionedTransaction.deserialize(Buffer.from(b64, "base64"));
+  const n = tx.message.header.numRequiredSignatures;
+  return tx.message.staticAccountKeys.slice(0, n).map((k, i) => ({ k: k.toBase58(), s: tx.signatures[i] })).filter((x) => x.s && x.s.some((b) => b !== 0)).map((x) => x.k);
+}
+
+/** Inspect (program allowlist incl. Jupiter Perps; fee payer = wallet), simulate on mainnet, and evaluate live gates. */
+async function inspectSimulateEvaluate(tx: string | null, wallet: string, gate: Omit<Parameters<typeof decidePerpLive>[1], "inspectionOk" | "simulationOk" | "keeperPresigned">, ticketBody: (h: string, jupiterSigners: string[], presigned: string[]) => Parameters<typeof issueTicket>[0] | null) {
   let inspection: ReturnType<typeof inspectTransaction> | null = null;
   let simulation: Awaited<ReturnType<typeof simulateTransaction>> | null = null;
   let jupiterSigners: string[] = [];
+  let presigned: string[] = [];
+  let messageHash: string | null = null;
   if (tx) {
-    inspection = inspectTransaction(tx, { expectedFeePayer: req.walletAddress, allowAdditionalSigners: true });
-    jupiterSigners = inspection.requiredSigners.filter((s) => s !== req.walletAddress);
+    inspection = inspectTransaction(tx, { expectedFeePayer: wallet, allowAdditionalSigners: true });
+    jupiterSigners = inspection.requiredSigners.filter((s) => s !== wallet);
+    presigned = presignedOf(tx).filter((s) => s !== wallet);
+    messageHash = await messageHashOf(VersionedTransaction.deserialize(Buffer.from(tx, "base64")));
     simulation = await simulateTransaction(ctx().rpcUrl, tx).catch((e) => ({ ok: false, err: String(e), logs: [], unitsConsumed: null, slot: null, previewOnly: true as const }));
   }
+  const cfg = liveConfig();
+  const d = decidePerpLive(cfg, { ...gate, inspectionOk: !!inspection?.ok, simulationOk: !!simulation?.ok, keeperPresigned: presigned.includes(JUPITER_PERPS_KEEPER_SIGNER) });
+  if (!tx) d.reasons.unshift("Jupiter returned no transaction for this request");
+  let ticket: string | undefined;
+  let ticketExpiresAt: number | undefined;
+  if (tx && d.eligible && messageHash) {
+    const body = ticketBody(messageHash, jupiterSigners, presigned);
+    if (body) { ticket = issueTicket(body, ctx().env.EXECUTION_TICKET_SECRET!); ticketExpiresAt = body.exp; }
+  }
+  return {
+    inspection: inspection && { ...inspection, computeUnitPriceMicroLamports: inspection.computeUnitPriceMicroLamports?.toString() ?? null, maxPriorityFeeLamports: inspection.maxPriorityFeeLamports?.toString() ?? null, baseFeeLamports: inspection.baseFeeLamports.toString() },
+    simulation,
+    messageHash,
+    keeper: { jupiterSigners, presigned, keeperPresigned: presigned.includes(JUPITER_PERPS_KEEPER_SIGNER) },
+    live: { enabled: cfg.enabled, eligible: d.eligible && !!ticket, maxCollateralUsd: cfg.maxTxUsd, reasons: d.reasons, ticket, ticketExpiresAt },
+  };
+}
+
+/**
+ * Prepare an increase-position request via Jupiter's v2 API, inspect it and simulate it on mainnet (sigVerify off).
+ * Status is PREPARED_NOT_SUBMITTED. When every live gate passes, an HMAC ticket lets the user's own signature be sent
+ * to Jupiter's execute endpoint (server/live/perps-send.ts). Nothing here signs or submits.
+ */
+export async function preparePerpIncrease(req: PerpPrepareRequest) {
+  const built = await buildIncrease(req);
   const q = built.quote;
   const u = (x: string) => Dec.fromAtomic(BigInt(x), 6).toString(6);
+  const collateralUsd = req.inputToken === "USDC" ? Number(req.inputTokenAmount) / 1e6 : null;
+  const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "increase-position", collateralUsd, leverage: Number(req.leverage), inputToken: req.inputToken }, (h, jupiterSigners, presigned) => ({
+    v: 1, kind: "perps", wallet: req.walletAddress, messageHash: h, notionalUsd: (collateralUsd ?? 0).toFixed(2), exp: Date.now() + TICKET_TTL_MS,
+    perps: { action: "increase-position", positionPubkey: built.positionPubkey, asset: req.asset, side: req.side, collateralUsd: (collateralUsd ?? 0).toFixed(2), sizeUsd: u(q.positionSizeUsd), leverage: q.leverage, jupiterSigners, presigned },
+  }));
   return {
     classification: "LIVE_DATA" as const,
     status: "PREPARED_NOT_SUBMITTED" as const,
+    action: "increase-position" as const,
     positionPubkey: built.positionPubkey,
+    unsignedTx: built.serializedTxBase64,
     quote: {
       side: q.side,
       entryPriceUsd: u(q.averagePriceUsd),
@@ -163,18 +206,61 @@ export async function preparePerpIncrease(req: PerpPrepareRequest) {
       outstandingBorrowFeeUsd: u(q.outstandingBorrowFeeUsd),
     },
     txMetadata: built.txMetadata ?? null,
-    inspection: inspection && { ...inspection, computeUnitPriceMicroLamports: inspection.computeUnitPriceMicroLamports?.toString() ?? null, maxPriorityFeeLamports: inspection.maxPriorityFeeLamports?.toString() ?? null, baseFeeLamports: inspection.baseFeeLamports.toString() },
-    simulation,
-    keeper: {
-      jupiterSigners,
-      keeperPresigned: jupiterSigners.includes(JUPITER_PERPS_KEEPER_SIGNER),
-      submission: "Only Jupiter's own execute endpoint can add the executor signature and submit. AXIOR does not call it (mainnet broadcast disabled), so this request is prepared, inspected and simulated only.",
-    },
+    ...ev,
+    keeper: { ...ev.keeper, submission: "Signed by you, then sent to Jupiter's execute endpoint, where Jupiter's executor co-signs and its keeper executes. Until that transaction is observed confirmed on-chain, the status is \"waiting for keeper\"." },
   };
+}
+
+/** Prepare closing an ENTIRE open position (proceeds in USDC). Same inspection, simulation and ticket gates. */
+export async function preparePerpClose(req: { walletAddress: string; positionPubkey: string; maxSlippageBps: string }) {
+  const open = await fetchOpenPositions(req.walletAddress);
+  const pos = open.find((p) => p.positionPubkey === req.positionPubkey);
+  if (!pos) throw Object.assign(new Error("Position not found among this wallet's open Jupiter Perps positions"), { status: 404 });
+  const built = await buildClose({ positionPubkey: req.positionPubkey, receiveToken: "USDC", maxSlippageBps: req.maxSlippageBps });
+  const q = built.quote;
+  const u = (x: string) => Dec.fromAtomic(BigInt(x), 6).toString(6);
+  const asset = JLP_ASSETS.find((a) => a.mint === pos.marketMint)?.asset ?? "?";
+  const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "decrease-position", collateralUsd: null, leverage: null }, (h, jupiterSigners, presigned) => ({
+    v: 1, kind: "perps", wallet: req.walletAddress, messageHash: h, notionalUsd: u(q.transferAmountUsd), exp: Date.now() + TICKET_TTL_MS,
+    perps: { action: "decrease-position", positionPubkey: req.positionPubkey, asset, side: q.side, collateralUsd: pos.collateral, sizeUsd: u(q.sizeUsdDelta), leverage: pos.leverage, jupiterSigners, presigned },
+  }));
+  return {
+    classification: "LIVE_DATA" as const,
+    status: "PREPARED_NOT_SUBMITTED" as const,
+    action: "decrease-position" as const,
+    positionPubkey: built.positionPubkey,
+    unsignedTx: built.serializedTxBase64,
+    quote: { side: q.side, sizeUsd: u(q.sizeUsdDelta), closeFeeUsd: u(q.closeFeeUsd), borrowFeeUsd: u(q.outstandingBorrowFeeUsd), priceImpactFeeUsd: u(q.priceImpactFeeUsd), totalFeeUsd: u(q.totalFeeUsd), pnlAfterFeesUsd: u(q.pnlAfterFeesUsd.replace(/^-/, "")), pnlNegative: q.pnlAfterFeesUsd.startsWith("-"), pnlAfterFeesPercent: q.pnlAfterFeesPercent, receiveUsdc: u(q.transferAmountUsd) },
+    txMetadata: built.txMetadata ?? null,
+    ...ev,
+  };
+}
+
+/**
+ * Honest request status. SUBMITTED_WAITING_FOR_KEEPER until the transaction is observed on-chain:
+ * FILLED only when the confirmed transaction (err null) carries Jupiter's keeper signature; FAILED on an on-chain
+ * error; EXPIRED_UNSEEN once the keeper deadline plus a grace period passes without the transaction appearing.
+ */
+export async function perpRequestStatus(txid: string, submittedAt: number) {
+  const st = await rpc<{ value: ({ slot: number; err: unknown; confirmationStatus: string } | null)[] }>(ctx().rpcUrl, "getSignatureStatuses", [[txid], { searchTransactionHistory: true }]).catch(() => null);
+  const s = st?.value[0] ?? null;
+  if (!s || (s.confirmationStatus !== "confirmed" && s.confirmationStatus !== "finalized")) {
+    const deadline = Number((await getPerpMarkets().catch(() => null))?.markets[0]?.maxRequestExecutionSec ?? 45);
+    const expired = Number.isFinite(submittedAt) && Date.now() > submittedAt + (deadline + 90) * 1000;
+    return { txid, status: expired ? ("EXPIRED_UNSEEN" as const) : ("SUBMITTED_WAITING_FOR_KEEPER" as const), slot: s?.slot ?? null, err: s?.err ?? null, keeperSigned: null, checkedAt: Date.now() };
+  }
+  if (s.err) return { txid, status: "FAILED" as const, slot: s.slot, err: s.err, keeperSigned: null, checkedAt: Date.now() };
+  const tx = await rpc<{ meta: { err: unknown }; transaction: { message: { accountKeys: { pubkey: string; signer: boolean }[] } } } | null>(ctx().rpcUrl, "getTransaction", [txid, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]).catch(() => null);
+  const keeperSigned = !!tx?.transaction.message.accountKeys.some((k) => k.signer && k.pubkey === JUPITER_PERPS_KEEPER_SIGNER);
+  return { txid, status: tx && !tx.meta.err && keeperSigned ? ("FILLED" as const) : ("SUBMITTED_WAITING_FOR_KEEPER" as const), slot: s.slot, err: null, keeperSigned: tx ? keeperSigned : null, checkedAt: Date.now() };
 }
 
 export async function getPerpPositions(wallet: string) {
   return fetchPositions(wallet);
+}
+
+export async function getOpenPerpPositions(wallet: string) {
+  return fetchOpenPositions(wallet);
 }
 
 /** Settlement reconciliation for an executed fill: API fill vs on-chain status vs AXIOR's fee model. */

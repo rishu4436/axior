@@ -1,0 +1,26 @@
+/** Pure guardrail decision for Jupiter Perps requests (unit-tested). */
+import type { LiveConfig } from "@axior/config";
+
+export const PERPS_MIN_COLLATERAL_USD = 10;
+/** AXIOR beta limit (Jupiter allows more). */
+export const PERPS_MAX_LEVERAGE = 20;
+export const PERPS_DEFAULT_LEVERAGE = "2";
+
+export function decidePerpLive(cfg: LiveConfig, x: { action: "increase-position" | "decrease-position"; inspectionOk: boolean; simulationOk: boolean; keeperPresigned: boolean; collateralUsd: number | null; leverage: number | null; inputToken?: string }): { eligible: boolean; reasons: string[] } {
+  const r: string[] = [];
+  if (!cfg.enabled) r.push(cfg.reason);
+  if (!x.inspectionOk) r.push("Transaction inspection did not pass");
+  if (!x.simulationOk) r.push("Mainnet simulation did not succeed");
+  if (!x.keeperPresigned) r.push("Jupiter's keeper did not pre-sign this request");
+  if (x.action === "increase-position") {
+    if (x.inputToken !== "USDC") r.push("Live perps collateral is USDC only");
+    if (x.collateralUsd === null || !Number.isFinite(x.collateralUsd)) r.push("Collateral USD value unknown (fails closed)");
+    else {
+      if (x.collateralUsd < PERPS_MIN_COLLATERAL_USD) r.push(`Collateral $${x.collateralUsd.toFixed(2)} is below the $${PERPS_MIN_COLLATERAL_USD} minimum`);
+      if (x.collateralUsd > Number(cfg.maxTxUsd)) r.push(`Collateral $${x.collateralUsd.toFixed(2)} exceeds the per-transaction limit of $${cfg.maxTxUsd}`);
+    }
+    if (x.leverage === null || !Number.isFinite(x.leverage) || x.leverage < 1.1) r.push("Leverage must be at least 1.1×");
+    else if (x.leverage > PERPS_MAX_LEVERAGE) r.push(`Leverage ${x.leverage}× exceeds AXIOR's beta limit of ${PERPS_MAX_LEVERAGE}×`);
+  }
+  return { eligible: r.length === 0, reasons: r };
+}

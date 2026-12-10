@@ -37,15 +37,25 @@ describe("execution safety gates", () => {
     expect(send).toEqual(["apps/web/src/server/live/send.ts", "apps/web/src/server/qa/send.ts", "packages/solana/src/fork.ts"]);
     // Wallet signature requests may appear ONLY in the two execution panels (submit is server-gated to the fork).
     const sign = SOURCES.filter((f) => /\bsignTransaction\s*\(/.test(readFileSync(f, "utf8"))).sort();
-    expect(sign).toEqual(["apps/web/src/components/lending/LendingExecution.tsx", "apps/web/src/components/trade/LiveExecution.tsx"]);
+    expect(sign).toEqual(["apps/web/src/components/lending/LendingExecution.tsx", "apps/web/src/components/perps/PerpsTicket.tsx", "apps/web/src/components/trade/LiveExecution.tsx"]);
   });
 
-  it("perps: requests are prepared only — no Jupiter /transaction/execute call, no perps signing path", () => {
+  it("perps: the ONLY Jupiter /transaction/execute call is the ticket-gated user-signed path; server prep never signs", () => {
     const hits = SOURCES.filter((f) => /transaction\/execute/.test(readFileSync(f, "utf8").replace(/^\s*(\*|\/\/).*$/gm, "")));
-    expect(hits).toEqual([]);
+    expect(hits).toEqual(["apps/web/src/server/live/perps-send.ts"]);
+    const raw = readFileSync("apps/web/src/server/live/perps-send.ts", "utf8");
+    const send = raw.slice(raw.indexOf("export async function livePerpsExecute"));
+    // kill switch first, then HMAC ticket, then signature/hash binding, all before the network call
+    const i = (re: RegExp) => send.search(re);
+    expect(i(/cfg\.enabled/)).toBeGreaterThan(-1);
+    expect(i(/cfg\.enabled/)).toBeLessThan(i(/verifyTicket\(/));
+    expect(i(/verifyTicket\(/)).toBeLessThan(i(/validatePartiallySigned\(/));
+    expect(i(/validatePartiallySigned\(/)).toBeLessThan(i(/transaction\/execute/));
+    expect(raw).not.toMatch(/\.sign\(|Keypair|sendTransaction/);
     const perps = readFileSync("apps/web/src/server/perps.ts", "utf8");
-    expect(perps).not.toMatch(/\.sign\(|Keypair|sendTransaction|forkSend/);
+    expect(perps).not.toMatch(/\.sign\(|Keypair|sendTransaction|forkSend|transaction\/execute/);
     expect(perps).toMatch(/PREPARED_NOT_SUBMITTED/);
+    expect(perps).toMatch(/decidePerpLive/);
   });
 
   it("paper trading is isolated: the demo engine imports only the financial engine and has no network, wallet or signing path", () => {

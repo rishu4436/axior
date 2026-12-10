@@ -131,8 +131,8 @@ export interface IncreaseRequest {
 /**
  * Builds (does not send) an increase-position transaction via the v2 API.
  * Jupiter requires the wallet to actually hold the input on mainnet.
- * AXIOR never calls /transaction/execute — the API-built transaction needs a
- * Jupiter keeper co-signature that only Jupiter's executor adds on submission.
+ * The returned transaction has three required signers: the user, Jupiter's keeper (pre-signed) and Jupiter's
+ * executor, which is added only inside Jupiter's execute endpoint (see apps/web/src/server/live/perps-send.ts).
  */
 export async function buildIncrease(req: IncreaseRequest, fetchImpl: Fetch = fetch): Promise<IncreaseResponse> {
   const body = await getJson(fetchImpl, `${PERPS_API}/v2/positions/increase`, {
@@ -141,4 +141,64 @@ export async function buildIncrease(req: IncreaseRequest, fetchImpl: Fetch = fet
     body: JSON.stringify(req),
   });
   return increaseResponseSchema.parse(body);
+}
+
+export const decreaseResponseSchema = z.object({
+  positionPubkey: z.string(),
+  quote: z.object({
+    closeFeeUsd: z.string(),
+    collateralUsdDelta: z.string(),
+    outstandingBorrowFeeUsd: z.string(),
+    pnlAfterFeesUsd: z.string(),
+    pnlAfterFeesPercent: z.string(),
+    priceImpactFeeBps: z.string(),
+    priceImpactFeeUsd: z.string(),
+    side: z.enum(["long", "short"]),
+    sizeUsdDelta: z.string(),
+    totalFeeUsd: z.string(),
+    transferAmountToken: z.string(),
+    transferAmountUsd: z.string(),
+    transferTokenMint: z.string(),
+  }),
+  serializedTxBase64: z.string().nullable(),
+  txMetadata: z.object({ blockhash: z.string(), lastValidBlockHeight: z.string(), transactionFeeLamports: z.string(), accountRentLamports: z.string() }).partial().nullable().optional(),
+});
+export type DecreaseResponse = z.infer<typeof decreaseResponseSchema>;
+
+/** Builds (does not send) a close-entire-position transaction; proceeds are received in `receiveToken`. */
+export async function buildClose(req: { positionPubkey: string; receiveToken: "USDC" | "SOL" | "ETH" | "BTC"; maxSlippageBps: string }, fetchImpl: Fetch = fetch): Promise<DecreaseResponse> {
+  const body = await getJson(fetchImpl, `${PERPS_API}/v2/positions/decrease`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...req, entirePosition: true }),
+  });
+  return decreaseResponseSchema.parse(body);
+}
+
+/** v1 /positions row (formatted decimal strings, verified live 2026-12-10). */
+export const openPositionSchema = z.object({
+  positionPubkey: z.string(),
+  side: z.enum(["long", "short"]),
+  marketMint: z.string(),
+  collateralMint: z.string().optional(),
+  size: z.string(),
+  collateral: z.string(),
+  entryPrice: z.string(),
+  markPrice: z.string(),
+  liquidationPrice: z.string(),
+  leverage: z.string(),
+  pnlAfterFeesUsd: z.string(),
+  value: z.string().optional(),
+  borrowFeesUsd: z.string().optional(),
+  createdTime: z.number(),
+  updatedTime: z.number(),
+}).passthrough();
+export type OpenPosition = z.infer<typeof openPositionSchema>;
+
+export const executeResponseSchema = z.object({ action: z.string(), txid: z.string() });
+
+/** Open positions, schema-checked; rows that do not match are dropped rather than guessed. */
+export async function fetchOpenPositions(walletAddress: string, fetchImpl: Fetch = fetch): Promise<OpenPosition[]> {
+  const rows = await fetchPositions(walletAddress, fetchImpl);
+  return rows.map((r) => openPositionSchema.safeParse(r)).filter((r) => r.success).map((r) => r.data!);
 }
