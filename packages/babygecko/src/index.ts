@@ -11,4 +11,5 @@ export * from "./stress";
 export * from "./levelreq";
 export * from "./voice";
 export * from "./execution";
+export * from "./journal";
 export * from "./feed";

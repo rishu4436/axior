@@ -5,7 +5,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { valueAccount, type DemoAccount } from "@axior/paper-trading";
 import {
-  byCanonical, computeStress, planFeed, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
+  byCanonical, computeStress, planFeed, parseShocks, CHART_INTERVALS, type StressLoan, type StressPosition, describeFilter, describeTrend, execRow, execSummary, execWindowDays, journalEntries, journalReport, journalWindowDays, followUpTimeframes, LEVEL_TIMEFRAMES, LEVELS_TIMEFRAME, levelRequests, resolveIntent, suggestionsFor, CHART_INDICATORS,
   type AssetRef, type Indicator, type PageKind, type ParsedIntent, type ResolveResult, type ScanFilter, type WorkspaceAction,
 } from "@axior/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
@@ -353,6 +353,34 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       p.caveats.push(...lb.explanation.cautions);
       p.method = lb.explanation.method;
       p.notes.push(`Explaining "${lb.name}" as last run in the Strategy Lab. This is a description of a simulation, not a recommendation.`);
+      p.buttons.push(open);
+      break;
+    }
+    case "JOURNAL": {
+      p.private = true;
+      const days = journalWindowDays(text), now = Date.now();
+      const es = journalEntries({ fills: c.demo?.fills ?? [], receipts: c.walletAddr ? (c.receipts ?? []) : [], wallet: c.walletAddr ?? null });
+      const from = days ? now - days * 86400_000 : Math.min(now, ...es.map((e) => e.at));
+      const win = days ? (days === 1 ? "last 24 hours" : `last ${days} days`) : "all recorded";
+      const open: ChatButton = { label: "Open journal", action: { type: "OPEN_RESEARCH_SECTION", section: "journal", contextVersion: c.version }, testId: "bg-open-journal" };
+      let any = false;
+      for (const label of ["PAPER", "FORK", "MAINNET_SETTLED"] as const) {
+        const r = journalReport(es, label, from, now);
+        if (!r.count) continue;
+        any = true;
+        const src = { provider: label === "PAPER" ? "AXIOR demo ledger" : label === "FORK" ? "Local fork receipts" : "Solana mainnet receipts", endpoint: `${r.count} ${label} receipt${r.count === 1 ? "" : "s"}, ${win}`, at: new Date(now).toISOString() };
+        const hold = r.avgHoldingMs == null ? "" : ` Average holding ${r.avgHoldingMs >= 86400_000 ? `${(r.avgHoldingMs / 86400_000).toFixed(1)} days` : `${(r.avgHoldingMs / 3600_000).toFixed(1)} hours`} over ${r.holdingCount} closed position${r.holdingCount === 1 ? "" : "s"}.`;
+        if (label === "PAPER") {
+          const ex = r.execution;
+          p.lines.push({ text: `PAPER, ${win}: ${r.count} trade${r.count === 1 ? "" : "s"} (${r.perDay.toFixed(2)}/day), ${usdC(r.notional ?? 0)} notional, fees ${usdC(r.fees ?? 0)}. Realized (average cost): ${r.realized == null ? "none recorded" : `${usdS(r.realized)} over ${r.realizedCount} closing fill${r.realizedCount === 1 ? "" : "s"} (${r.wins} up, ${r.losses} down)`}.${hold}${ex?.worst ? ` Worst measured execution: ${ex.worst.side.toLowerCase()} ${ex.worst.symbol} at ${ex.worst.shortfallBps!.toFixed(1)} bps vs reference.` : ""}`, source: src });
+        } else {
+          p.lines.push({ text: `${label}, ${win}: ${r.count} swap${r.count === 1 ? "" : "s"}, network fees ${(r.feesSol ?? 0).toFixed(6)} SOL.${r.worstLive ? ` Largest shortfall vs quote: ${r.worstLive.symbol} ${r.worstLive.shortfallBps!.toFixed(1)} bps.` : ""} No profit or loss: live swaps carry no cost basis in AXIOR.`, source: src });
+        }
+        if (r.sampleNote) p.notes.push(r.sampleNote); else for (const x of r.patterns) p.lines.push({ text: `${label} observation: ${x}`, source: src });
+      }
+      if (!any) p.notes.push(`No trades in the ${win} window. The journal is built from your demo fills and, with a wallet connected, swap receipts AXIOR recorded; swaps made outside AXIOR are not included.`);
+      p.method = "On demand from your own receipts. PAPER, FORK and MAINNET_SETTLED are reported separately, never added together. Realized results are the demo engine's average-cost figures; holding time runs from the fill that opened a position from flat (perps: open to close).";
+      p.caveats.push("Observations only, with at least 10 trades; no coaching and no predictions. Not tax advice. Notes, tags and exports are in the journal on the Portfolio page.");
       p.buttons.push(open);
       break;
     }

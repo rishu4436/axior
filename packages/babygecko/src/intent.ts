@@ -14,7 +14,7 @@ export const MAX_INPUT_BYTES = 32 * 1024;
 /** Intents BabyGecko Core can actually answer in this release. Others resolve to NOT_IMPLEMENTED (shown honestly, never as working). */
 export const IMPLEMENTED_INTENTS: ReadonlySet<IntentKind> = new Set<IntentKind>([
   "ANALYZE_ASSET", "DRAW_LEVELS", "SHOW_INDICATOR", "ANALYZE_TREND", "COMPARE_ASSETS", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE",
-  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS", "EXECUTION_REPORT", "PERSONAL_FEED", "LP_ANALYSIS", "STRATEGY_REPORT",
+  "PORTFOLIO_BRIEF", "SCAN_MARKETS", "TOKEN_HEALTH", "FUNDING_COMPARE", "RWA_ANALYSIS", "CLEAR_OVERLAYS", "SET_TIMEFRAME", "WALLET_RESEARCH", "DRAW_FIBONACCI", "PORTFOLIO_STRESS", "EXECUTION_REPORT", "PERSONAL_FEED", "LP_ANALYSIS", "STRATEGY_REPORT", "JOURNAL",
 ]);
 /** Intents that need an asset to answer. */
 const NEEDS_ASSET: ReadonlySet<IntentKind> = new Set<IntentKind>(["ANALYZE_ASSET", "DRAW_LEVELS", "ANALYZE_TREND", "SUMMARIZE_NEWS", "SHOW_EVENTS", "EXPLAIN_MOVE", "TOKEN_HEALTH", "RWA_ANALYSIS", "DRAW_FIBONACCI"]);
@@ -40,6 +40,7 @@ const PATTERNS: [IntentKind, RegExp][] = [
   ["RWA_ANALYSIS", /\b(premium|discount|issuer|underlying|market hours|xstocks?|rwa|tokenized|tokenised|nav)\b/],
   ["LP_ANALYSIS", /\b(lps?|lp pools?|liquidity pools?|liquidity pool position|provid(e|ing) liquidity|liquidity provi\w*|impermanent loss|il|liquidity planner)\b/],
   ["EXECUTION_REPORT", /\b(execution report|execution quality|execution costs?|my fills|receipts?|slippage report|compare my (swaps|trades|fills))\b|\breview (my )?(last|latest|recent)? ?(swap|trade|fill|order)s?\b/],
+  ["JOURNAL", /\b(journal|trading journal|trade journal|(daily|weekly|monthly) (trading |trade )?(report|review|recap)|my trades( today| this week| this month)?|trad(e|ing) history)\b/],
   ["STRATEGY_REPORT", /\b(strategy|strategies|backtest|back-test)\b/],
   ["REPLAY", /\b(replay|bar replay)\b/],
   ["ANALYZE_TREND", /\b(trend|trending|momentum|technicals?|technical analysis|ta|direction|bullish|bearish)\b/],
@@ -192,6 +193,8 @@ export function resolveIntent(input: string, opts: ResolveOptions = {}): Resolve
     if (/\bmy wallet\b/.test(clause) && kinds.has("WALLET_RESEARCH")) { kinds.delete("WALLET_RESEARCH"); kinds.add("PORTFOLIO_BRIEF"); }
     if (addresses.length && !kinds.size) kinds.add("WALLET_RESEARCH");
     if (kinds.has("LP_ANALYSIS")) for (const k of ["PORTFOLIO_STRESS", "TOKEN_HEALTH", "COMPARE_ASSETS", "SCAN_MARKETS", "ANALYZE_ASSET", "PORTFOLIO_BRIEF"] as const) kinds.delete(k);
+    if (kinds.has("JOURNAL") && kinds.has("EXECUTION_REPORT")) kinds.delete(/\bjournal\b/.test(clause) ? "EXECUTION_REPORT" : "JOURNAL");
+    if (kinds.has("JOURNAL")) for (const k of ["PORTFOLIO_BRIEF", "ANALYZE_ASSET", "ANALYZE_TREND", "PORTFOLIO_STRESS"] as const) kinds.delete(k);
     if (kinds.has("PORTFOLIO_STRESS")) kinds.delete("PORTFOLIO_BRIEF");
     if (kinds.has("SCAN_MARKETS") && kinds.has("TOKEN_HEALTH") && /\bliquidity\b/.test(clause) && /\b(above|over|below|under|>|<)\b/.test(clause)) kinds.delete("TOKEN_HEALTH");
     if (kinds.has("RWA_ANALYSIS") && kinds.has("ANALYZE_ASSET")) kinds.delete("ANALYZE_ASSET");
