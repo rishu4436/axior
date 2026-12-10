@@ -155,7 +155,7 @@ Statuses describe BabyGecko Core as of this file's latest progress entry. "Exist
 | Item | Status | Evidence / gap |
 |---|---|---|
 | Execution report (shortfall vs reference, fees) | PARTIAL | #51: per-fill and notional-weighted shortfall vs reference recorded at fill time, fees, total measured cost; fills without a reference omitted (counted). PAPER and live receipts never mixed. No CSV export button yet (`toCsv` exists, formula-escaped). |
-| Journal | NOT STARTED | |
+| Journal | DONE (PAPER + AXIOR receipts) | #59: Portfolio → Journal, built on demand from the demo ledger (PAPER) and AXIOR-reconciled FORK/MAINNET_SETTLED receipts for the connected wallet. Labels are never aggregated together. Realized results come only from the demo engine's recorded average-cost figures (not tax advice); live swaps carry no cost basis, so no P&L is shown for them. Daily/weekly/30-day report: count, notional, fees, holding duration, frequency, worst measured execution, move since entry (current mark, sourced); patterns only with ≥ 10 trades. Local notes/tags, filter, CSV (formula-injection escaped) / JSON export, clear history. Chat: "show my journal this week". Swaps made outside AXIOR are not covered. No background digest. |
 
 ### §12 Funding, basis, derivatives (P0/P1)
 
