@@ -37,4 +37,10 @@ describe("BabyGecko Core package is pure", () => {
   it("no network, eval or LLM provider calls", () => {
     for (const re of [/\bfetch\s*\(/, /XMLHttpRequest/, /\beval\s*\(/, /new Function\s*\(/, /openai|anthropic|xai|gemini|llm/i, /sendTransaction|signTransaction|Keypair/]) expect(src).not.toMatch(re);
   });
+  it("WATCH_LEVELS: only levels-engine timeframes and a boolean; a local alert preference, never an order", () => {
+    expect(validateAction({ type: "WATCH_LEVELS", marketId: "sol", timeframe: "1h", on: true, contextVersion: 1 }, { version: 1 }).ok).toBe(true);
+    expect(validateAction({ type: "WATCH_LEVELS", marketId: "sol", timeframe: "1D", on: false, contextVersion: 1 }, { version: 1 }).ok).toBe(true);
+    expect(validateAction({ type: "WATCH_LEVELS", marketId: "sol", timeframe: "15m", on: true, contextVersion: 1 }, { version: 1 }).ok).toBe(false);
+    expect(validateAction({ type: "WATCH_LEVELS", marketId: "sol", timeframe: "1h", on: "yes", contextVersion: 1 }, { version: 1 }).ok).toBe(false);
+  });
 });

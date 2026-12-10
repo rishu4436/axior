@@ -1,0 +1,116 @@
+import { Fragment } from "react";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { coinResearch, solanaResearch, type CoinResearch, type SolanaResearch } from "@/server/discovery";
+import { ResearchChart } from "@/components/research/ResearchChart";
+import type { Capability } from "@axior/intelligence";
+
+/** Dynamic research route for any resolved asset (§6.1): /research/coin/{coingeckoId} (global) and /research/solana/{mint}. Research only. */
+export const dynamic = "force-dynamic";
+
+type P = { params: Promise<{ network: string; id: string }> };
+export async function generateMetadata({ params }: P): Promise<Metadata> {
+  const { network, id } = await params;
+  return { title: network === "solana" ? `Token ${id.slice(0, 4)}…${id.slice(-4)} research` : `${id} research` };
+}
+
+const usd = (x: number | null | undefined) => (x == null ? "—" : x >= 1e9 ? `$${(x / 1e9).toFixed(2)}B` : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e3 ? `$${(x / 1e3).toFixed(1)}K` : x >= 0.01 ? `$${x.toFixed(4)}` : `$${x.toPrecision(4)}`);
+const pct = (x: number | null | undefined) => (x == null ? "—" : `${x > 0 ? "+" : ""}${x.toFixed(2)}%`);
+const ist = (t: string | number | null) => (t == null ? "—" : `${new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })} IST`);
+
+function Caps({ caps }: { caps: Capability[] }) {
+  return (
+    <section className="rounded-lg border border-line bg-surface p-3" data-testid="research-capabilities">
+      <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">Capabilities</h2>
+      <ul className="space-y-1">{caps.map((c) => (
+        <li key={c.capability} className="flex gap-2 text-[12px]" data-cap={c.capability} data-state={c.state}>
+          <span className="w-40 shrink-0 font-mono text-fg-2">{c.capability}</span>
+          <span className={`w-24 shrink-0 font-semibold ${c.state === "YES" ? (c.capability === "RESTRICTED" ? "text-neg" : "text-pos") : "text-fg-3"}`}>{c.state.replace("_", " ")}</span>
+          <span className="text-fg-2">{c.reason}</span>
+        </li>))}</ul>
+    </section>
+  );
+}
+
+export default async function Page({ params }: P) {
+  const { network, id } = await params;
+  if (network === "solana") { const r = await solanaResearch(id); if (!r) notFound(); return <Solana r={r} />; }
+  if (network === "coin") {
+    let r: CoinResearch | null;
+    try { r = await coinResearch(id); } catch (e) {
+      // Upstream outage/rate limit: say so instead of erroring or inventing data.
+      return <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page"><Header title={id} sub="Global asset · CoinGecko" registry={null} /><p className="text-fg-3" data-testid="research-unavailable">CoinGecko data is unavailable right now ({(e as Error).message.slice(0, 120)}). Nothing is shown rather than stale or invented numbers; try again shortly.</p></div>;
+    }
+    if (!r) notFound();
+    return <Coin r={r} />;
+  }
+  notFound();
+}
+
+function Header({ title, sub, registry }: { title: string; sub: string; registry: { id: string; verified: boolean } | null }) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <h1 className="text-xl font-semibold text-fg" data-testid="research-title">{title}</h1>
+      <span className="text-fg-3">{sub}</span>
+      {registry?.verified ? <Link href={`/trade/${registry.id}`} className="rounded bg-brand px-2 py-0.5 text-[12px] font-medium text-white" data-testid="research-trade-link">Open AXIOR market</Link>
+        : <span className="rounded bg-raised px-2 py-0.5 text-[12px] text-fg-2" data-testid="research-only">Research only — not an AXIOR market</span>}
+    </div>
+  );
+}
+
+function Chart({ candles, source, note, label }: { candles: { t: number; o: number; h: number; l: number; c: number }[]; source: string | null; note: string; label: string }) {
+  return (
+    <section className="rounded-lg border border-line bg-surface p-3">
+      {candles.length ? <ResearchChart candles={candles} label={label} /> : <p className="text-fg-3" data-testid="research-no-chart">{note}</p>}
+      {source && <p className="mt-1 text-[11px] text-fg-3">{source} · {note}</p>}
+    </section>
+  );
+}
+
+function Coin({ r }: { r: CoinResearch }) {
+  return (
+    <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page">
+      <Header title={`${r.name} (${r.symbol})`} sub={`Global asset · CoinGecko ${r.id}${r.rank ? ` · rank #${r.rank}` : ""}`} registry={r.registry} />
+      <section className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 text-[13px] sm:grid-cols-5">
+        {[["Price", usd(r.price)], ["24h", pct(r.ch24h)], ["7d", pct(r.ch7d)], ["Market cap", usd(r.mcap)], ["24h volume", usd(r.vol24h)]].map(([k, v]) => <div key={k}><p className="text-[11px] text-fg-3">{k}</p><p className="font-mono text-fg">{v}</p></div>)}
+        <p className="col-span-full text-[11px] text-fg-3">CoinGecko /coins/markets · updated {ist(r.updatedAt)} · aggregate across venues (not an AXIOR execution price)</p>
+      </section>
+      <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.symbol} 4h candles`} />
+      {r.solanaMint && <p className="text-[13px] text-fg-2">Solana mint per CoinGecko: <Link className="font-mono text-brand-fg hover:underline" href={`/research/solana/${r.solanaMint}`} data-testid="research-mint-link">{r.solanaMint}</Link> (verify on-chain identity on the token page).</p>}
+      <Caps caps={r.capabilities} />
+      <p className="text-[11px] text-fg-3">Research covers global crypto; trading in AXIOR is Solana-only and limited to reviewed markets. Nothing here is a recommendation.</p>
+    </div>
+  );
+}
+
+function Solana({ r }: { r: SolanaResearch }) {
+  const oc = "error" in r.onchain ? null : r.onchain;
+  const j = r.jupiter;
+  const rows: [string, string][] = [
+    ["Mint", r.mint], ["Token program (on-chain owner)", oc?.program ? `${oc.program}${oc.program.startsWith("Tokenz") ? " (Token-2022)" : oc.program.startsWith("Tokenkeg") ? " (SPL Token)" : " (unknown program)"}` : "—"],
+    ["Decimals (on-chain)", oc ? String(oc.decimals) : "—"], ["Mint authority", oc ? oc.mintAuthority ?? "None (disabled)" : "—"], ["Freeze authority", oc ? oc.freezeAuthority ?? "None (disabled)" : "—"],
+    ["Token-2022 extensions", oc ? (oc.extensions.length ? oc.extensions.join(", ") : "None") : "—"],
+  ];
+  return (
+    <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page">
+      <Header title={`${r.identity.name ?? "Unknown token"}${r.identity.symbol ? ` (${r.identity.symbol})` : ""}`} sub={`Solana token · identity from ${r.identity.source}`} registry={r.registry} />
+      <section className="rounded-lg border border-line bg-surface p-3 text-[13px]" data-testid="research-onchain">
+        <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">On-chain mint account (Solana RPC)</h2>
+        {oc ? <dl className="grid grid-cols-1 gap-1 sm:grid-cols-[220px_1fr]">{rows.map(([k, v]) => <Fragment key={k}><dt className="text-fg-3">{k}</dt><dd className="break-all font-mono text-fg">{v}</dd></Fragment>)}</dl> : <p className="text-fg-3">{(r.onchain as { error: string }).error}</p>}
+        {oc && <p className="mt-1 text-[11px] text-fg-3">Read {ist(oc.readAt)} via getMultipleAccounts.</p>}
+      </section>
+      <section className="rounded-lg border border-line bg-surface p-3 text-[13px]" data-testid="research-jupiter">
+        <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">Jupiter Tokens V2 metadata <span className="normal-case">(routing/metadata, not a safety verdict)</span></h2>
+        {j ? <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[["Price", usd(j.usdPrice)], ["Liquidity", usd(j.liquidityUsd)], ["Market cap", usd(j.mcapUsd)], ["Holders", j.holderCount?.toLocaleString("en-US") ?? "—"], ["Jupiter verified tag", j.isVerified == null ? "—" : j.isVerified ? "Yes" : "No"], ["Organic score", j.organicScoreLabel ?? "—"], ["Top holders %", j.audit?.topHoldersPercentage != null ? `${j.audit.topHoldersPercentage.toFixed(1)}%` : "—"], ["Updated", ist(j.updatedAt)]].map(([k, v]) => <div key={k}><p className="text-[11px] text-fg-3">{k}</p><p className="font-mono text-fg">{v}</p></div>)}
+        </div> : <p className="text-fg-3">{r.jupiterError}</p>}
+      </section>
+      {r.mismatches.length > 0 && <section className="rounded-lg border border-neg/40 bg-surface p-3 text-[13px] text-neg" data-testid="research-mismatch">{r.mismatches.map((m) => <p key={m}>{m}</p>)}</section>}
+      <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.identity.symbol ?? "token"} daily candles`} />
+      {r.coingeckoCoinId && <p className="text-[13px] text-fg-2">CoinGecko listing: <Link className="text-brand-fg hover:underline" href={`/research/coin/${r.coingeckoCoinId}`}>{r.coingeckoCoinId}</Link></p>}
+      <Caps caps={r.capabilities} />
+      <p className="text-[11px] text-fg-3">Symbols are display labels only; AXIOR identifies tokens by mint. A Jupiter quote or listing does not make a token live-eligible. Nothing here is a recommendation.</p>
+    </div>
+  );
+}

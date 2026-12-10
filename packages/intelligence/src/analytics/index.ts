@@ -13,3 +13,4 @@ export * from "./portfolio";
 export * from "./levels";
 export * from "./candles";
 export * from "./scout";
+export * from "./discovery";
