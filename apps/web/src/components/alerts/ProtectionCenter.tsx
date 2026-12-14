@@ -1,15 +1,14 @@
 "use client";
 import { useState } from "react";
 import { DEFAULT_THRESHOLDS, type Thresholds } from "@axior/alerts";
-import { TRADABLE } from "@/lib/assets";
 import { useAlerts } from "@/store/alerts";
-import { useHydrated } from "@/lib/hooks";
+import { PRICE_ASSETS, useHydrated } from "@/lib/hooks";
 import { Badge, Panel } from "@/components/ui";
 import { AlertItem, useActiveAlerts } from "./AlertList";
 import { useLevelWatches, useMonitorScope } from "./AlertEngine";
 import { zonesMaxAgeMs } from "@axior/alerts";
 
-const sym = (id: string) => TRADABLE.find((a) => a.id === id)?.symbol ?? id;
+const sym = (id: string) => PRICE_ASSETS.find((a) => a.id === id)?.symbol ?? id;
 const FIELDS: { k: keyof Thresholds; label: string; unit: "%" | "x" | "min" }[] = [
   { k: "liqDistanceWarn", label: "Liquidation distance: warning", unit: "%" },
   { k: "liqDistanceCritical", label: "Liquidation distance: critical", unit: "%" },

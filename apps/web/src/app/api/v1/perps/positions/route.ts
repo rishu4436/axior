@@ -9,7 +9,8 @@ export async function GET(req: Request) {
   const w = new URL(req.url).searchParams.get("wallet") ?? "";
   if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(w)) return badRequest("wallet must be a base58 address");
   try {
-    return NextResponse.json({ ok: true, data: { positions: await getOpenPerpPositions(w), fetchedAt: Date.now() } }, { headers: { "cache-control": "no-store" } });
+    const { positions, unreadableCount } = await getOpenPerpPositions(w);
+    return NextResponse.json({ ok: true, data: { positions, unreadableCount, fetchedAt: Date.now() } }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     return fail(e);
   }

@@ -123,7 +123,7 @@ export function EventsTab({ d, extra, sessionOpen }: { d: BgData; extra: BgEvent
       <p className="text-[11px] text-fg-3">Verified events only, with their scheduled time and original source.</p>
       {evs.length ? <ul className="space-y-2">{evs.map((e) => <li key={e.id}><p className="font-medium text-fg">{e.title}</p><p className="text-fg-2">{e.detail}</p><p className="text-[10px] text-fg-3">{when(e.at)} · {PROVIDER[e.source.provider] ?? e.source.provider} {e.source.url ? <a href={e.source.url} target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">{e.source.endpoint}</a> : e.source.endpoint}</p></li>)}</ul>
         : <p className="text-fg-3" data-testid="babygecko-events-empty">{f ? <>No upcoming verified events. {f.caveats[0]}</> : "No verified events."}</p>}
-      {session != null && <p className="text-fg-2">Underlying US equity session is <b>{String(session)}</b> now (Mon–Fri 09:30–16:00 New York; exchange holidays are not modeled, so this is not listed as an event).</p>}
+      {session != null && <p className="text-fg-2">The scheduled US equity session is <b>{session}</b>. Regular hours are 09:30–16:00 New York time, subject to exchange holidays and early closes.</p>}
     </div>
   );
 }

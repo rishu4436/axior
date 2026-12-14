@@ -1,4 +1,6 @@
-import { Dec, applyBuy, applySell, perpPnl, estimateLiquidationPrice, isLiquidatable, positionEquity, fundingPayment, type PerpSide } from "@axior/financial-engine";
+import { Dec, applyBuy, applySell, simulatedFillPrice, simulatedSpotAmounts, perpPnl, estimateLiquidationPrice, isLiquidatable, positionEquity, fundingPayment, type PerpSide } from "@axior/financial-engine";
+
+export { simulatedFillPrice };
 
 /**
  * AXIOR demo (paper) trading engine.
@@ -148,12 +150,6 @@ export function resetDemoAccount(a: DemoAccount, balance: string, now: number): 
   return { ...fresh, ledger: [...a.ledger, resetEntry, ...fresh.ledger.map((e, i) => ({ ...e, seq: a.ledger.length + 2 + i }))] };
 }
 
-/** Simulated execution price: reference adjusted by modeled slippage (bps) against the trader. */
-export function simulatedFillPrice(side: "BUY" | "SELL", reference: Dec, slippageBps: number): Dec {
-  const f = Dec.from(BigInt(slippageBps)).div("10000");
-  return side === "BUY" ? reference.mul(Dec.ONE.add(f), "CEIL") : reference.mul(Dec.ONE.sub(f), "FLOOR");
-}
-
 export interface SpotMarketOrder {
   clientOrderId: string;
   side: "BUY" | "SELL";
@@ -173,8 +169,7 @@ export function spotMarketOrder(acct: DemoAccount, o: SpotMarketOrder, now: numb
   if (!ref.isPositive()) throw new DemoValidationError("No valid market price");
   let a = markProcessed(acct, o.clientOrderId);
   const px = simulatedFillPrice(o.side, ref, o.slippageBps);
-  const gross = qty.mul(px);
-  const fee = gross.mul(Dec.from(BigInt(o.feeBps)).div("10000"), "CEIL");
+  const { gross, fee } = simulatedSpotAmounts(qty, px, o.feeBps);
   const h: SpotHolding = a.spot[o.assetId] ?? { assetId: o.assetId, symbol: o.symbol, quantity: "0", costBasis: "0", reservedQty: "0" };
   let realized: Dec | null = null;
   let fillId: string;
@@ -210,8 +205,8 @@ export function placeSpotLimit(acct: DemoAccount, o: SpotLimitOrder, now: number
   [a, id] = nextId(a, "ord");
   let reserved = Dec.ZERO;
   if (o.side === "BUY") {
-    const gross = qty.mul(lim);
-    reserved = gross.add(gross.mul(Dec.from(BigInt(o.feeBps)).div("10000"), "CEIL"));
+    const { gross, fee } = simulatedSpotAmounts(qty, lim, o.feeBps);
+    reserved = gross.add(fee);
     a = addLedger(a, now, "ORDER_RESERVE", reserved.neg(), id, `Reserve for limit buy ${qty} ${o.symbol} @ ${lim}`);
     a = { ...a, reservedCash: D(a.reservedCash).add(reserved).toString() };
   } else {
@@ -243,8 +238,7 @@ function fillLimit(acct: DemoAccount, o: DemoOrder, tick: PriceTick): DemoAccoun
   const now = tick.observedAt;
   const qty = D(o.quantity);
   const px = D(o.limitPrice); // conservative: no price improvement
-  const gross = qty.mul(px);
-  const fee = gross.mul(Dec.from(BigInt(o.feeBps)).div("10000"), "CEIL");
+  const { gross, fee } = simulatedSpotAmounts(qty, px, o.feeBps);
   let fillId: string;
   [a, fillId] = nextId(a, "fill");
   const h: SpotHolding = a.spot[o.assetId] ?? { assetId: o.assetId, symbol: o.symbol, quantity: "0", costBasis: "0", reservedQty: "0" };
@@ -318,10 +312,10 @@ export function perpLiquidationPrice(p: PerpPosition): Dec | null {
   return estimateLiquidationPrice(p.side, D(p.size), D(p.entryPrice), D(p.collateral).add(D(p.fundingAccrued)), D(p.maintenanceMarginRate));
 }
 
-export function closePerp(acct: DemoAccount, positionId: string, tick: PriceTick, feeBps: number, slippageBps: number, reason: "MANUAL" | "TAKE_PROFIT" | "STOP_LOSS" = "MANUAL"): DemoAccount {
+export function closePerp(acct: DemoAccount, positionId: string, tick: PriceTick, feeBps: number, slippageBps: number, reason: "MANUAL" | "TAKE_PROFIT" | "STOP_LOSS" = "MANUAL", filledAt = tick.observedAt): DemoAccount {
   const p = acct.perps.find((x) => x.id === positionId);
   if (!p || p.status !== "OPEN") throw new DemoValidationError("Position is not open");
-  const now = tick.observedAt;
+  const now = filledAt;
   const px = reason === "MANUAL" ? simulatedFillPrice(p.side === "LONG" ? "SELL" : "BUY", D(tick.price), slippageBps) : D(tick.price);
   const pnl = perpPnl(p.side, D(p.size), D(p.entryPrice), px);
   const fee = D(p.size).mul(px).mul(Dec.from(BigInt(feeBps)).div("10000"), "CEIL");

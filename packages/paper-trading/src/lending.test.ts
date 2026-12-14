@@ -61,6 +61,31 @@ describe("demo lending, borrowing and leveraged spot", () => {
     expect(() => openLoan(funded(), { clientOrderId: "l", collateralAssetId: "sol", collateralSymbol: "SOL", collateralQty: "10", borrowUsd: "801", tick: tick("100"), market: mkt }, T0)).toThrow(/exceeds max/);
   });
 
+  it("charges simple interest and in-kind yield independently of polling frequency", () => {
+    const start = openLoan(funded(), { clientOrderId: "loan", collateralAssetId: "sol", collateralSymbol: "SOL", collateralQty: "10", borrowUsd: "500", tick: tick("100"), market: mkt }, T0);
+    const year = 365 * 24 * H;
+    for (const count of [1, 2, 365]) {
+      let a = start;
+      for (let i = 1; i <= count; i++) a = accrueLoan(a, "loan_2", T0 + i * year / count);
+      expect(a.loans![0]).toMatchObject({ debtUsd: "523.4", interestAccrued: "23.4", collateralQty: "10.346", yieldAccruedQty: "0.346" });
+    }
+    const mid = T0 + year / 2;
+    const paid = repayLoan(start, "loan_2", "100", mid); // $11.70 interest + $88.30 principal
+    expect(paid.loans![0]!.principalUsd).toBe("411.7");
+    const end = accrueLoan(paid, "loan_2", T0 + year);
+    expect(end.loans![0]).toMatchObject({ debtUsd: "421.33378", collateralQty: "10.346" });
+    expect(accrueLoan(accrueLoan(paid, "loan_2", mid + 12345), "loan_2", T0 + year).loans).toEqual(end.loans);
+    const partial = repayLoan(start, "loan_2", "1", mid);
+    expect(accrueLoan(partial, "loan_2", T0 + year).loans![0]!.debtUsd).toBe("522.4");
+  });
+
+  it("uses the actual filled collateral at the mark when checking max LTV", () => {
+    const order = { clientOrderId: "lev", assetId: "sol", symbol: "SOL", equityUsd: "1000", leverage: "5", tick: tick("100"), feeBps: 10, slippageBps: 10, market: mkt };
+    const a = createDemoAccount("d", "10000", T0);
+    expect(() => leveragedBuy(a, order, T0)).toThrow(/max LTV/);
+    expect(leveragedBuy(a, { ...order, slippageBps: 0 }, T0).loans![0]!.collateralQty).toBe("50");
+  });
+
   it("leveraged buy: 3× on 1,000 borrows 2,000, locks all bought SOL; equity marks correctly", () => {
     let a = leveragedBuy(createDemoAccount("d", "10000", T0), { clientOrderId: "x", assetId: "sol", symbol: "SOL", equityUsd: "1000", leverage: "3", tick: tick("100"), feeBps: 10, slippageBps: 0, market: mkt }, T0);
     const l = a.loans![0]!;

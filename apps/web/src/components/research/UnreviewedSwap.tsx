@@ -8,6 +8,9 @@ import { api, ApiError } from "@/lib/api";
 import type { MintWarning } from "@/lib/unreviewed";
 import { LiveExecution } from "@/components/trade/LiveExecution";
 import { Segmented } from "@/components/ui";
+import { fmtPct, fmtUsd } from "@/lib/format";
+import { poolQuote } from "./pool-quote";
+import type { ResearchPool } from "@/server/pool-research";
 
 interface Admission { mint: string; reviewed: boolean; record: AssetRecord; warnings: MintWarning[]; liquidityUsd?: number | null; checkedAt?: number; sources?: string[] }
 interface Quote { outAmountAtomic: string; minimumReceivedAtomic: string; priceImpactPct: string | null; route: { label: string; percent: number | null }[]; quotedAt: number; expiresAt: number }
@@ -31,7 +34,7 @@ export function WarningList({ warnings }: { warnings: MintWarning[] }) {
  * User-signed spot swap for a token outside AXIOR's reviewed registry. Eligibility: Jupiter token search + on-chain mint
  * read (server). Blocks only on "no Jupiter route" or a failed simulation; every gate in LiveExecution still applies.
  */
-export function UnreviewedSwap({ mint }: { mint: string }) {
+export function UnreviewedSwap({ mint, pool }: { mint: string; pool?: ResearchPool | null }) {
   const adm = useQuery({ queryKey: ["admission", mint], queryFn: () => api<Admission>(`/api/v1/tokens/admission?mint=${mint}`), staleTime: 60_000, retry: false });
   const [side, setSide] = useState<"buy" | "sell">("buy");
   const [quoteAsset, setQuoteAsset] = useState<"USDC" | "SOL">("USDC");
@@ -55,6 +58,11 @@ export function UnreviewedSwap({ mint }: { mint: string }) {
   if (adm.isLoading) return <section className="rounded-lg border border-line bg-surface p-3 text-[13px] text-fg-3" data-testid="unreviewed-swap">Checking whether Jupiter can trade this token…</section>;
   if (adm.error || !token) return <section className="rounded-lg border border-line bg-surface p-3 text-[13px]" data-testid="unreviewed-swap"><p className="text-fg-2" data-testid="not-tradable">Not tradable: {(adm.error as ApiError | null)?.message ?? "unknown"}</p></section>;
   const q = quote.data?.data;
+  const check = pool && q && !quote.error ? poolQuote(pool, {
+    side, counterMint: counter.mint, quotedAt: q.quotedAt,
+    input: Dec.fromAtomic(atomic, input!.decimals).toNumber(),
+    output: Dec.fromAtomic(BigInt(q.outAmountAtomic), output!.decimals).toNumber(),
+  }) : null;
   const fmt = (a: string, d: number) => Dec.fromAtomic(BigInt(a), d).toString(Math.min(d, 8));
   return (
     <section className="space-y-3 rounded-lg border border-warn/50 bg-surface p-3 text-[13px]" data-testid="unreviewed-swap">
@@ -81,8 +89,18 @@ export function UnreviewedSwap({ mint }: { mint: string }) {
             <div className="flex justify-between"><span className="text-fg-3">Route</span><span>{q.route.map((r) => r.label).join(" → ")}</span></div>
           </> : <p className="text-fg-3">Enter an amount to quote.</p>}
       </div>
+      {pool && q && !quote.error && <div className="space-y-2 rounded-lg border border-line bg-raised p-3 text-xs" data-testid="swap-pool-comparison">
+        <h3 className="font-medium text-fg">Quote vs selected pool · {pool.provider}</h3>
+        {check ? <>
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[["Order estimate", fmtUsd(check.size)], ["Share of reserves", fmtPct(check.reservePct, 3, false)], ["Share of 24h volume", fmtPct(check.volumePct, 3, false)], ["Price difference", check.gap == null ? "Unknown" : Math.abs(check.gap) < 0.005 ? "<0.01%" : `${Math.abs(check.gap).toFixed(2)}% ${check.gap > 0 ? "worse" : "better"}`]].map(([k, v]) => <div key={k}><dt className="text-fg-3">{k}</dt><dd className="num mt-0.5">{v}</dd></div>)}
+          </dl>
+          {check.reservePct != null && check.reservePct > 1 && <p className="text-warn">This order exceeds 1% of reported reserves. Compare a smaller amount to see how the route changes.</p>}
+          <p className="text-[11px] text-fg-2">Jupiter may route elsewhere. Pool reserves cannot guarantee a fill. {check.assumesPeg && "Estimate assumes 1 USDC = $1."} {check.gap == null && "Missing price for one leg. Size uses the pool’s token price when available."}</p>
+        </> : <p className="text-warn">Comparison unavailable. Refresh the pool if the snapshot is more than five minutes from this quote.</p>}
+      </div>}
       <LiveExecution input={input!} output={output!} atomic={atomic} slippage={slippage} quoteReady={!!q && !quote.error} />
-      <p className="text-[11px] text-fg-3">Eligibility: Jupiter Tokens V2 lists this mint and its account was read on-chain ({adm.data!.data.record.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}, {token.decimals} decimals). Warnings never block; only a missing Jupiter route or a failed simulation does. The per-transaction USD limit, inspection, simulation and confirmation apply exactly as for reviewed markets.</p>
+      <p className="text-[11px] text-fg-3">Indicative Jupiter quote. Check the updated minimum after preparation. AXIOR checks the on-chain mint ({adm.data!.data.record.tokenProgram.startsWith("Tokenz") ? "Token-2022" : "SPL Token"}, {token.decimals} decimals), transaction limit, inspection and simulation before signing.</p>
     </section>
   );
 }

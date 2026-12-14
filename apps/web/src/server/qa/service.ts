@@ -4,9 +4,9 @@ import { dirname } from "node:path";
 import { resolveQa } from "@axior/config";
 import type { BalanceDiff } from "@axior/solana";
 import { ctx } from "../context";
-import { QaGate, fmtUsd, notionalMicro, type QaEvaluation } from "./gate";
+import { QaGate, fmtUsd, type QaEvaluation } from "./gate";
 import { FileLedger } from "./ledger";
-import { legsFromDiffs, priceIdsFor } from "./pricing";
+import { executionValue, priceIdsFor } from "./pricing";
 
 const g = globalThis as unknown as { __axiorQa?: QaGate };
 
@@ -35,6 +35,7 @@ export interface QaPrepared {
   eligible: boolean;
   notionalUsd: string | null;
   notionalMicro: string | null;
+  referenceExpiresAt?: number;
   remainingUsd: string;
   perTxCapUsd: string;
   codes: string[];
@@ -45,15 +46,14 @@ export interface QaPrepared {
 export async function evaluatePrepared(p: { wallet: string; diffs: BalanceDiff[]; simulatedOk: boolean }): Promise<QaPrepared> {
   const gate = qaGate();
   if (!gate.cfg.enabled) return { enabled: false, eligible: false, notionalUsd: null, notionalMicro: null, remainingUsd: "0.00", perTxCapUsd: "0.00", codes: ["QA_DISABLED"], reasons: ["QA mode is off"] };
-  let micro: bigint | null = null;
+  let value: ReturnType<typeof executionValue> = null;
   try {
     const env = await ctx().cg.simplePrice(priceIdsFor(p.diffs));
-    const prices = Object.fromEntries(Object.entries(env.data).map(([id, v]) => [id, v.usd]));
-    const n = notionalMicro(legsFromDiffs(p.diffs, prices));
-    micro = n.ok ? n.micro : null;
+    value = executionValue(p.diffs, env);
   } catch {
-    micro = null; // price source unavailable: fail closed
+    // Missing or malformed reference data leaves the transaction ineligible.
   }
+  const micro = value?.micro ?? null;
   const ev: QaEvaluation = gate.evaluate({ wallet: p.wallet, notionalMicro: micro, simulatedOk: p.simulatedOk });
-  return { enabled: true, eligible: ev.allowed, notionalUsd: micro === null ? null : fmtUsd(micro), notionalMicro: micro === null ? null : micro.toString(), remainingUsd: fmtUsd(ev.remainingMicro), perTxCapUsd: fmtUsd(ev.perTxCapMicro), codes: ev.codes, reasons: ev.reasons };
+  return { enabled: true, eligible: ev.allowed, referenceExpiresAt: value?.expiresAt, notionalUsd: micro === null ? null : fmtUsd(micro), notionalMicro: micro === null ? null : micro.toString(), remainingUsd: fmtUsd(ev.remainingMicro), perTxCapUsd: fmtUsd(ev.perTxCapMicro), codes: ev.codes, reasons: ev.reasons };
 }

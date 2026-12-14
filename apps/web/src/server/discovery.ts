@@ -4,17 +4,33 @@ import { availabilityFromError, capabilityMatrix, jupTokenRow, type Capability, 
 import { decodeMint } from "@axior/solana/token2022";
 import { readAccounts } from "@axior/solana/read";
 import { PublicKey } from "@solana/web3.js";
+import { OhlcvSchema } from "@axior/coingecko";
+import { closedCandles, researchFeeds, researchPool, tokenEvidence, type ResearchPool } from "./pool-research";
 import { ctx } from "./context";
+import { queueJupiter } from "./jupiter";
 
-/** Jupiter Tokens V2 (keyless lite API). Metadata/routing evidence only — never a safety verdict. Cached 5 min in memory. */
-const JUP = "https://lite-api.jup.ag/tokens/v2/search";
+/** Jupiter Tokens V2 shares Swap's rate bucket. A listing alone cannot establish token safety. */
+const JUP = "https://api.jup.ag/tokens/v2/search";
 const jupCache = new Map<string, { at: number; rows: JupToken[] }>();
+const pending = new Map<string, ReturnType<typeof fetchTokens>>();
 export async function jupiterSearch(query: string): Promise<{ rows: JupToken[]; fetchedAt: number; error?: string }> {
   const q = query.trim().slice(0, 64);
   const hit = jupCache.get(q);
   if (hit && Date.now() - hit.at < 5 * 60_000) return { rows: hit.rows, fetchedAt: hit.at };
+  const active = pending.get(q);
+  if (active) return active;
+  // Avoid a typeahead backlog delaying interactive swap quotes.
+  if (pending.size >= 3) return { rows: [], fetchedAt: Date.now(), error: "Jupiter search is busy. Try again shortly." };
+  const work = fetchTokens(q).finally(() => pending.delete(q));
+  pending.set(q, work);
+  return work;
+}
+
+async function fetchTokens(q: string) {
   try {
-    const r = await fetch(`${JUP}?query=${encodeURIComponent(q)}`, { signal: AbortSignal.timeout(6000), headers: { accept: "application/json" } });
+    const r = await queueJupiter((apiKey) => fetch(`${JUP}?query=${encodeURIComponent(q)}`, {
+      signal: AbortSignal.timeout(6000), headers: { accept: "application/json", ...(apiKey ? { "x-api-key": apiKey } : {}) },
+    }));
     if (!r.ok) return { rows: [], fetchedAt: Date.now(), error: `Jupiter Tokens V2 HTTP ${r.status}` };
     const raw = (await r.json()) as unknown;
     const rows = (Array.isArray(raw) ? raw : []).slice(0, 20).map(jupTokenRow).filter((x): x is JupToken => !!x);
@@ -37,35 +53,47 @@ export interface SolanaResearch {
   jupiter: JupToken | null; jupiterError: string | null;
   onchain: { program: string | null; decimals: number; supply: string; mintAuthority: string | null; freezeAuthority: string | null; extensions: string[]; readAt: string } | { error: string };
   coingeckoCoinId: string | null;
+  evidence: ReturnType<typeof tokenEvidence>;
+  evidenceError: string | null;
+  pool: ResearchPool | null;
+  poolError: string | null;
   candles: { t: number; o: number; h: number; l: number; c: number; v: number }[]; candleSource: string | null; candleNote: string;
   capabilities: Capability[];
   mismatches: string[];
 }
 
-export async function solanaResearch(mint: string): Promise<SolanaResearch | null> {
-  if (!validMint(mint)) return null;
+export async function solanaResearch(mint: string, requested?: string): Promise<SolanaResearch | null> {
+  if (!validMint(mint) || (requested !== undefined && requested !== "top" && !validMint(requested))) return null;
   const c = ctx();
   const reg = byMint(mint);
-  const [jup, acc, info, ohlcv] = await Promise.allSettled([
+  const { cg, cgi } = researchFeeds(c);
+  const selected = requested ? researchPool(cg, cgi, mint, requested) : Promise.resolve(null);
+  const [jup, acc, info, selection, ohlcv] = await Promise.allSettled([
     jupiterSearch(mint),
     readAccounts(c.rpcUrl, [mint]),
-    c.cgi.tokenInfo("solana", mint, { priority: "P1" }),
-    c.cgi.tokenOhlcv("solana", mint, "day", 120, { priority: "P1" }),
+    cgi.tokenInfo("solana", mint, { priority: "P1" }),
+    selected,
+    requested
+      ? selected.then((p) => p ? cg.onchainPoolOhlcv("solana", p.address, "hour", 1, 120) : null)
+      : c.cgi.tokenOhlcv("solana", mint, "day", 120, { priority: "P1" }),
   ]);
+  const pool = selection.status === "fulfilled" ? selection.value : null;
+  const poolError = !requested || pool ? null : selection.status === "rejected"
+    ? `Could not verify the selected pool (${availabilityFromError(selection.reason).availability}).`
+    : requested === "top" ? "No matching base mint in the returned pools." : "CoinGecko could not confirm this mint as the pool’s base token.";
   const j = jup.status === "fulfilled" ? jup.value.rows.find((r) => r.mint === mint) ?? null : null;
   const jErr = jup.status === "fulfilled" ? jup.value.error ?? (j ? null : "Jupiter Tokens V2 returned no exact match for this mint.") : "Jupiter Tokens V2 unavailable.";
   let onchain: SolanaResearch["onchain"];
   const raw = acc.status === "fulfilled" ? acc.value[0] : null;
   if (!raw) onchain = { error: acc.status === "rejected" ? "RPC read failed." : "No account at this address (not a mint)." };
   else { try { const m = decodeMint(raw.data); onchain = { program: raw.owner, decimals: m.decimals, supply: m.supply, mintAuthority: m.mintAuthority, freezeAuthority: m.freezeAuthority, extensions: m.extensions, readAt: new Date().toISOString() }; } catch { onchain = { error: "Account is not a token mint." }; } }
-  const infoAttrs = info.status === "fulfilled" ? ((info.value.data as { data?: { attributes?: Record<string, unknown> } }).data?.attributes ?? null) : null;
+  const evidence = info.status === "fulfilled" ? tokenEvidence(info.value, mint) : null;
+  const infoAttrs = info.status === "fulfilled" && evidence ? info.value.data.data.attributes : null;
+  const evidenceError = info.status === "rejected" ? availabilityFromError(info.reason).availability : !evidence ? "Mint mismatch" : null;
   const cgId = (reg?.coingeckoId ?? (typeof infoAttrs?.coingecko_coin_id === "string" ? infoAttrs.coingecko_coin_id : null)) as string | null;
-  const list = ohlcv.status === "fulfilled" ? ((ohlcv.value.data as { data?: { attributes?: { ohlcv_list?: number[][] } } }).data?.attributes?.ohlcv_list ?? []) : [];
-  const now = Date.now();
-  // GeckoTerminal day candles: [t(s), o, h, l, c, v]; drop invalid and the still-open day.
-  const candles = list.map(([t, o, h, l, cl, v]) => ({ t: t! * 1000, o: o!, h: h!, l: l!, c: cl!, v: v ?? 0 }))
-    .filter((x) => [x.o, x.h, x.l, x.c].every((y) => Number.isFinite(y) && y > 0) && x.h >= Math.max(x.o, x.c) && x.l <= Math.min(x.o, x.c) && x.t + 86400_000 <= now)
-    .sort((a, b) => a.t - b.t);
+  const history = ohlcv.status === "fulfilled" ? ohlcv.value : null;
+  const parsed = OhlcvSchema.safeParse(history?.data);
+  const candles = closedCandles(parsed.data?.data.attributes.ohlcv_list ?? [], pool ? 3600_000 : 86400_000, Date.now());
   const ohlcvErr = ohlcv.status === "rejected" ? availabilityFromError(ohlcv.reason) : null;
   const mismatches: string[] = [];
   const oc = "error" in onchain ? null : onchain;
@@ -78,9 +106,9 @@ export async function solanaResearch(mint: string): Promise<SolanaResearch | nul
     identity: { symbol: reg?.symbol ?? j?.symbol ?? (infoAttrs?.symbol as string | undefined) ?? null, name: reg?.name ?? j?.name ?? (infoAttrs?.name as string | undefined) ?? null, decimals: oc?.decimals ?? j?.decimals ?? null, source: reg ? "AXIOR registry" : j ? "Jupiter Tokens V2" : infoAttrs ? "CoinGecko onchain" : "mint account only" },
     registry: reg ? { id: reg.id, symbol: reg.symbol, verified: reg.verification === "VERIFIED" } : null,
     jupiter: j, jupiterError: jErr,
-    onchain, coingeckoCoinId: cgId,
-    candles, candleSource: candles.length ? "CoinGecko onchain /tokens/{address}/ohlcv/day (top pool, USD)" : null,
-    candleNote: candles.length ? `${candles.length} closed daily candles; the open day is excluded.` : ohlcvErr ? `No candle history: ${ohlcvErr.availability} (${ohlcvErr.reason}).` : "No candle history returned for this token; no chart is drawn.",
+    onchain, coingeckoCoinId: cgId, evidence, evidenceError, pool, poolError,
+    candles, candleSource: history && candles.length ? `${pool?.provider ?? "CoinGecko"} · ${pool ? "selected pool" : "top pool"} · USD · ${history.cacheStatus === "STALE" ? "stale · " : ""}fetched ${new Date(history.fetchedAt).toISOString().slice(0, 16).replace("T", " ")} UTC` : null,
+    candleNote: candles.length ? `${candles.length} closed ${pool ? "hourly" : "daily"} candles. Gaps may reflect intervals without swaps.` : ohlcvErr ? `Candle history unavailable (${ohlcvErr.availability}).` : "No valid closed candles returned.",
     capabilities: capabilityMatrix({ discoveredBy, marketData: !!(j?.usdPrice ?? candles.length), candles: candles.length > 0, registry: reg ? { verified: reg.verification === "VERIFIED", tradable: reg.verification === "VERIFIED", demo: reg.verification === "VERIFIED" } : null, mint: oc ? { program: oc.program, extensions: oc.extensions, mintAuthority: oc.mintAuthority, freezeAuthority: oc.freezeAuthority } : null, network: "solana", jupiterListed: !!j }),
     mismatches,
   };

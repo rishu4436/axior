@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" fill="none">
+  <title>BabyGecko, AXIOR's market assistant</title>
+  <defs>
+    <linearGradient id="skin" x1="94" y1="25" x2="55" y2="132" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d9fd5e"/><stop offset=".56" stop-color="#96ee45"/><stop offset="1" stop-color="#21ae76"/>
+    </linearGradient>
+    <linearGradient id="jaw" x2="0" y2="1"><stop stop-color="#fcffb5"/><stop offset="1" stop-color="#c5ef71"/></linearGradient>
+    <linearGradient id="cans" x2="0" y2="1"><stop stop-color="#50746a"/><stop offset=".24" stop-color="#264a45"/><stop offset="1" stop-color="#0a191f"/></linearGradient>
+    <radialGradient id="eye" cx=".49" cy=".2" r=".9"><stop stop-color="#234a49"/><stop offset=".66" stop-color="#08181d"/><stop offset="1" stop-color="#113736"/></radialGradient>
+    <g id="pupil">
+      <ellipse rx="22" ry="24" fill="#e5ff96" stroke="#254433" stroke-width="3.2"/>
+      <ellipse cx="1" cy="1" rx="17.7" ry="19.6" fill="url(#eye)"/>
+      <path d="M-12 9q12 12 25 0" stroke="#53bf77" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="-5" cy="-7" rx="6.3" ry="7" fill="#fff"/>
+      <circle cx="6" cy="-1" r="3" fill="#fff"/>
+    </g>
+  </defs>
+  <g transform="rotate(-7 80 80)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M20 87C12-4 144-9 140 89" stroke="#091d20" stroke-width="17"/>
+    <path d="M20 87C12-4 144-9 140 89" stroke="#577772" stroke-width="8"/>
+    <path d="M34 38Q60 4 103 20" stroke="#b3d4bd" stroke-width="3.5"/>
+    <rect x="129" y="74" width="23" height="43" rx="10" fill="url(#cans)" stroke="#0c2223" stroke-width="4"/>
+    <path d="M26 72C18 50 34 25 54 25c11 0 20 2 26 9 7-6 14-8 24-8 22 0 36 18 33 46 10 13 10 31-1 44-12 15-35 24-58 24-31 0-59-12-63-33-3-13 2-27 11-35Z" fill="url(#skin)" stroke="#092720" stroke-width="5"/>
+    <path d="M31 57c3-20 26-33 44-19m18-1q22-12 35 10" stroke="#f1ffa9" stroke-width="4.2"/>
+    <path d="M27 98q15-12 31-3c17-14 40-14 52-3q15-6 29 1c7 23-24 43-61 43-30 0-51-14-51-38" fill="url(#jaw)"/>
+    <g fill="#51b85a"><ellipse cx="81" cy="49" rx="4" ry="6"/><circle cx="74" cy="40" r="2.7"/><circle cx="87" cy="40" r="2.5"/><circle cx="80" cy="61" r="2"/></g>
+    <use href="#pupil" transform="translate(54 67)"/><use href="#pupil" transform="translate(111 66) scale(.91 .94)"/>
+    <g fill="#386938"><ellipse cx="79" cy="91" rx="1.9" ry="2.6"/><ellipse cx="90" cy="91" rx="1.9" ry="2.6"/></g>
+    <path d="M53 104q26 40 61-3-27 13-61 3" fill="#18322d"/>
+    <path d="M71 115q10-9 24-2-11 9-24 2" fill="#ff907c"/>
+    <path d="M48 102q31 14 69-3" stroke="#16352b" stroke-width="3.8"/>
+    <path d="M39 94h9m73-1h7" stroke="#eea85d" stroke-width="4.5"/>
+    <rect x="9" y="72" width="25" height="48" rx="11" stroke="#0a2322" stroke-width="4" fill="url(#cans)"/>
+    <rect x="13" y="79" width="6" height="31" rx="3" fill="#b9fa4f"/>
+    <path d="M23 114q-1 29 42 25" stroke="#071e22" stroke-width="8"/>
+    <path d="M23 114q-1 29 42 25" stroke="#64847c" stroke-width="3"/>
+    <rect x="54" y="130" width="28" height="16" rx="8" fill="#193331" stroke="#05191a" stroke-width="3"/>
+    <path d="M70 136h4" stroke="#cdff75" stroke-width="3"/>
+  </g>
+</svg>

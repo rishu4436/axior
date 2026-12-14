@@ -7,13 +7,13 @@ const keys = vi.hoisted(() => ({ keeper: "" }));
 vi.mock("server-only", () => ({}));
 vi.mock("@axior/perps", async (orig) => ({ ...(await orig<typeof import("@axior/perps")>()), get JUPITER_PERPS_KEEPER_SIGNER() { return keys.keeper; } }));
 
-const { decidePerpLive } = await import("./perps-policy");
+const { decidePerpLive, perpReadiness } = await import("./perps-policy");
 const { issueTicket } = await import("./ticket");
 const { livePerpsExecute, PerpsRefused } = await import("./perps-send");
 const { liveBroadcastMainnet } = await import("./send");
 
 const SECRET = "p".repeat(40);
-const on: LiveConfig = { enabled: true, reason: "on", maxTxUsd: "100", maxSlippageBps: 300, submitPerMin: 6 };
+const on: LiveConfig = { enabled: true, perpsEnabled: true, reason: "on", maxTxUsd: "100", maxSlippageBps: 300, submitPerMin: 6 };
 const off: LiveConfig = { ...on, enabled: false, reason: "Mainnet broadcast is switched off" };
 const user = Keypair.generate(), keeper = Keypair.generate(), executor = Keypair.generate();
 keys.keeper = keeper.publicKey.toBase58();
@@ -25,9 +25,9 @@ function perpTx(lamports = 1) {
   return t;
 }
 const b64 = (t: VersionedTransaction) => Buffer.from(t.serialize()).toString("base64");
-async function ticketFor(t: VersionedTransaction, o: { presigned?: string[]; kind?: "perps" | "swap" } = {}) {
+async function ticketFor(t: VersionedTransaction, o: { presigned?: string[]; kind?: "perps" | "swap"; close?: boolean } = {}) {
   return issueTicket({ v: 1, kind: o.kind ?? "perps", wallet: user.publicKey.toBase58(), messageHash: await messageHashOf(t), notionalUsd: "10.00", exp: Date.now() + 60_000,
-    perps: { action: "increase-position", positionPubkey: "Pos111", asset: "SOL", side: "long", collateralUsd: "10.00", sizeUsd: "20", leverage: "2", jupiterSigners: [keeper.publicKey.toBase58(), executor.publicKey.toBase58()], presigned: o.presigned ?? [keeper.publicKey.toBase58()] } }, SECRET);
+    perps: { action: o.close ? "decrease-position" : "increase-position", positionPubkey: "Pos111", asset: "SOL", side: "long", collateralUsd: "10.00", sizeUsd: "20", leverage: "2", jupiterSigners: [keeper.publicKey.toBase58(), executor.publicKey.toBase58()], presigned: o.presigned ?? [keeper.publicKey.toBase58()] } }, SECRET);
 }
 function execMock() {
   const calls: { url: string; body: { action: string; serializedTxBase64: string } }[] = [];
@@ -36,7 +36,15 @@ function execMock() {
 }
 
 describe("perps live policy", () => {
-  const base = { action: "increase-position" as const, inspectionOk: true, simulationOk: true, keeperPresigned: true, collateralUsd: 10, leverage: 2, inputToken: "USDC" };
+  const base = { action: "increase-position" as const, inspectionOk: true, simulationOk: true, keeperPresigned: true, slippageBps: 100, collateralUsd: 10, leverage: 2, inputToken: "USDC" };
+  it("pauses increases independently and leaves wallet-approved closes available", () => {
+    const paused = { ...on, perpsEnabled: false };
+    expect(perpReadiness(paused)).toMatchObject({ open: false, close: true });
+    expect(perpReadiness(off)).toMatchObject({ open: false, close: false });
+    expect(perpReadiness(on)).toMatchObject({ open: true, close: true, maxLeverage: 20, maxCollateralUsd: "100" });
+    expect(decidePerpLive(paused, base).eligible).toBe(false);
+    expect(decidePerpLive(paused, { ...base, action: "decrease-position" }).eligible).toBe(true);
+  });
   it("eligible at $10 USDC collateral, 2x, with inspection + simulation + keeper pre-sign", () => expect(decidePerpLive(on, base)).toEqual({ eligible: true, reasons: [] }));
   it("refuses: kill switch, < $10, > cap, leverage > 20x, non-USDC, failed simulation, no keeper", () => {
     expect(decidePerpLive(off, base).eligible).toBe(false);
@@ -47,13 +55,27 @@ describe("perps live policy", () => {
     expect(decidePerpLive(on, { ...base, simulationOk: false }).reasons.join()).toMatch(/simulation/);
     expect(decidePerpLive(on, { ...base, keeperPresigned: false }).reasons.join()).toMatch(/keeper/);
   });
+  it.each(["increase-position", "decrease-position"] as const)("respects the operator slippage limit for %s", (action) => {
+    expect(decidePerpLive(on, { ...base, action, slippageBps: 301 }).reasons.join()).toMatch(/Slippage/);
+    expect(decidePerpLive(on, { ...base, action, slippageBps: NaN }).eligible).toBe(false);
+    expect(decidePerpLive(on, { ...base, action, slippageBps: 300 }).eligible).toBe(true);
+  });
   it("close requests skip collateral/leverage checks but keep every other gate", () => {
-    expect(decidePerpLive(on, { action: "decrease-position", inspectionOk: true, simulationOk: true, keeperPresigned: true, collateralUsd: null, leverage: null }).eligible).toBe(true);
-    expect(decidePerpLive(off, { action: "decrease-position", inspectionOk: true, simulationOk: true, keeperPresigned: true, collateralUsd: null, leverage: null }).eligible).toBe(false);
+    expect(decidePerpLive(on, { action: "decrease-position", inspectionOk: true, simulationOk: true, keeperPresigned: true, slippageBps: 100, collateralUsd: null, leverage: null }).eligible).toBe(true);
+    expect(decidePerpLive(off, { action: "decrease-position", inspectionOk: true, simulationOk: true, keeperPresigned: true, slippageBps: 100, collateralUsd: null, leverage: null }).eligible).toBe(false);
   });
 });
 
 describe("livePerpsExecute (mocked Jupiter execute; no network, no funds)", () => {
+  it("rechecks a pause after preparation, without disabling full closes", async () => {
+    const t = perpTx(); const open = await ticketFor(t); const close = await ticketFor(t, { close: true }); t.sign([user]);
+    const m = execMock();
+    const opts = { cfg: { ...on, perpsEnabled: false }, secret: SECRET, signedBase64: b64(t), fetchImpl: m.f };
+    await expect(livePerpsExecute({ ...opts, ticket: open })).rejects.toThrow(/disabled/);
+    expect(m.calls).toHaveLength(0);
+    await livePerpsExecute({ ...opts, ticket: close });
+    expect(m.calls[0]?.body.action).toBe("decrease-position");
+  });
   it("sends the user-signed request to Jupiter's execute endpoint with the ticket's action", async () => {
     const t = perpTx(); const tk = await ticketFor(t); t.sign([user]);
     const m = execMock();

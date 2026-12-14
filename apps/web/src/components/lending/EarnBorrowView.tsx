@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { useWallet } from "@solana/wallet-adapter-react";
 import { useQuery } from "@tanstack/react-query";
 import type { BorrowMarket, EarnMarket } from "@axior/lending";
 import { apyToApr, borrowCapacity } from "@axior/lending";
@@ -9,7 +10,7 @@ import { fmtUsd, shortAddr } from "@/lib/format";
 import { useApp } from "@/store/app";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
-import { LendingExecution, type LendingActionReq } from "./LendingExecution";
+import { LendingExecution, useLendingTarget, type LendingActionReq } from "./LendingExecution";
 import { DemoLoanPanel } from "./DemoLoanPanel";
 import { LiquidityPlanner } from "./LiquidityPlanner";
 
@@ -64,13 +65,13 @@ export function EarnBorrowView() {
         <Stat label="Sources" value={d ? d.sources.map((s) => `${s.name.replace("-", " ")} ${s.ok ? "✓" : "✗"}`).join(" · ") : "—"} small />
       </div>
       <div className="mb-2 flex flex-wrap items-center gap-2">
-        <Segmented label="View" value={tab} onChange={(v) => { setTab(v); setSel(null); }} options={[{ value: "borrow", label: "Borrow" }, { value: "earn", label: "Earn" }, { value: "positions", label: "Fork activity" }, { value: "lp", label: "Liquidity Planner" }]} />
+        <Segmented label="View" value={tab} onChange={(v) => { setTab(v); setSel(null); }} options={[{ value: "borrow", label: "Borrow" }, { value: "earn", label: "Earn" }, { value: "positions", label: "Activity" }, { value: "lp", label: "Liquidity Planner" }]} />
         {tab !== "positions" && tab !== "lp" && <Segmented label="Venue" value={venue} onChange={setVenue} options={[{ value: "all", label: "All" }, { value: "jupiter-lend", label: "Jupiter Lend" }, { value: "kamino", label: "Kamino" }]} />}
         {tab === "borrow" && <label className="flex items-center gap-1.5 text-[12px] text-fg-2"><input type="checkbox" checked={xOnly} onChange={(e) => setXOnly(e.target.checked)} data-testid="xstock-only" />xStock collateral</label>}
         {tab !== "positions" && tab !== "lp" && <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Filter by token" aria-label="Filter by token" className="h-7 w-40 rounded-md border border-line bg-surface px-2 text-[12px]" />}
       </div>
       {tab === "lp" ? <LiquidityPlanner /> : <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Panel className="flex min-h-0 flex-col" title={tab === "borrow" ? `Borrow markets (${borrow.length})` : tab === "earn" ? `Earn markets (${earn.length})` : "Lending activity on the local fork"}>
+        <Panel className="flex min-h-0 flex-col" title={tab === "borrow" ? `Borrow markets (${borrow.length})` : tab === "earn" ? `Earn markets (${earn.length})` : "Lending receipts for this wallet"}>
           <div className="min-h-0 flex-1 overflow-auto">
             {q.isLoading ? <div className="flex justify-center py-16"><AxiorLoader variant="lockup" size={48} /></div> : q.error ? <ErrorNote error={q.error} /> : tab === "borrow" ? (
               <table className="w-full min-w-[860px] text-[12px]" data-testid="borrow-table">
@@ -114,13 +115,13 @@ export function EarnBorrowView() {
                   })}
                 </tbody>
               </table>
-            ) : <ForkActivity />}
+            ) : <LendingActivity />}
           </div>
           <p className="border-t border-line px-3 py-1.5 text-[10px] text-fg-3">Kamino publishes APY; AXIOR shows the hourly-compounding APR equivalent (marked APR≈) so venues compare like for like. Hover for the published figure.</p>
         </Panel>
         <div className="min-h-0 overflow-auto">
           {selected ? <BorrowDetail m={selected} /> : selectedEarn ? <EarnDetail m={selectedEarn} /> : (
-            <Panel title="Details"><p className="p-3 text-[12px] text-fg-3">{tab === "positions" ? "Operations you execute on the local fork appear here with their receipts." : "Select a market to see capacity, liquidation math and the transaction flow."}</p></Panel>
+            <Panel title="Details"><p className="p-3 text-[12px] text-fg-3">{tab === "positions" ? "Receipts saved in this browser are labeled by network." : "Select a market to see capacity, liquidation math and the transaction flow."}</p></Panel>
           )}
         </div>
       </div>}
@@ -135,12 +136,16 @@ const KV = ({ k, v }: { k: string; v: React.ReactNode }) => <div className="flex
 
 type BorrowMode = "open" | "repay" | "withdraw" | "close";
 function BorrowDetail({ m }: { m: BorrowMarket }) {
-  const receipts = useApp((s) => s.lendingReceipts);
+  const address = useWallet().publicKey?.toBase58();
+  const receipts = useApp((s) => s.lendingReceipts).filter((r) => address && r.wallet === address);
   const [colQty, setColQty] = useState("1");
   const [debtQty, setDebtQty] = useState("");
   const [mode, setMode] = useState<BorrowMode>("open");
   const [positionId, setPositionId] = useState("");
-  const myPositions = [...new Set(receipts.filter((r) => r.vaultId === Number(m.id) && r.nftId != null).map((r) => r.nftId!))];
+  const network = useLendingTarget();
+  useEffect(() => { setPositionId(""); }, [address, network.target, m.id]);
+  const classification = network.target === "fork" ? "FORK" : "MAINNET_SETTLED";
+  const myPositions = [...new Set(receipts.filter((r) => r.classification === classification && r.vaultId === Number(m.id) && r.nftId != null).map((r) => r.nftId!))];
   const cp = m.collateral.priceUsd, dp = m.debt.priceUsd;
   const calc = cp != null && dp != null && /^\d*\.?\d+$/.test(colQty) ? borrowCapacity({ collateralQty: Dec.from(colQty), collateralPrice: Dec.from(String(cp)), debtQty: Dec.from(/^\d*\.?\d+$/.test(debtQty) ? debtQty : "0"), debtPrice: Dec.from(String(dp)), maxLtv: Dec.from(String(m.maxLtv)), liquidationThreshold: m.liquidationThreshold == null ? null : Dec.from(String(m.liquidationThreshold)) }) : null;
   const maxDebt = calc && dp ? Number(calc.maxDebtUsd.toString(6)) / dp : null;
@@ -154,7 +159,7 @@ function BorrowDetail({ m }: { m: BorrowMarket }) {
     if (mode === "withdraw" && colA && pid > 0) action = { kind: "borrow-operate", vaultId, positionId: pid, colAmount: `-${colA}`, debtAmount: "0" };
     if (mode === "close" && pid > 0) action = { kind: "borrow-operate", vaultId, positionId: pid, colAmount: "0", debtAmount: "0", colMax: true, debtMax: true };
   }
-  const overMax = calc && maxDebt != null && /^\d*\.?\d+$/.test(debtQty) && Number(debtQty) > maxDebt;
+  const overMax = mode === "open" && calc && maxDebt != null && /^\d*\.?\d+$/.test(debtQty) && Number(debtQty) > maxDebt;
   const tokens = { [m.collateral.mint]: { symbol: m.collateral.symbol, decimals: m.collateral.decimals }, [m.debt.mint]: { symbol: m.debt.symbol, decimals: m.debt.decimals } };
   return (
     <div className="space-y-3" data-testid="borrow-detail">
@@ -195,10 +200,10 @@ function BorrowDetail({ m }: { m: BorrowMarket }) {
           <div className="space-y-2 p-3">
             <Segmented label="Operation" value={mode} onChange={setMode} options={[{ value: "open", label: "Supply / borrow" }, { value: "repay", label: "Repay" }, { value: "withdraw", label: "Withdraw" }, { value: "close", label: "Close" }]} />
             <label className="block text-[11px] text-fg-3">Position {mode === "open" ? "(empty = open a new position)" : ""}
-              <input value={positionId} onChange={(e) => setPositionId(e.target.value.replace(/\D/g, ""))} placeholder={myPositions.length ? `#${myPositions[0]} (from your fork receipts)` : mode === "open" ? "new" : "position #"} className="num mt-0.5 h-8 w-full rounded-md border border-line bg-surface px-2 text-[12px] text-fg" data-testid="position-id" />
+              <input value={positionId} onChange={(e) => setPositionId(e.target.value.replace(/\D/g, ""))} placeholder={mode === "open" ? "new" : myPositions.length ? `#${myPositions[0]} (from ${network.target} receipts)` : "position #"} className="num mt-0.5 h-8 w-full rounded-md border border-line bg-surface px-2 text-[12px] text-fg" data-testid="position-id" />
             </label>
             {mode === "close" && <p className="text-[11px] text-fg-3">Repays all debt and withdraws all collateral (protocol MIN_I128 sentinel).</p>}
-            <LendingExecution action={action} ready={!!action && !overMax} tokens={tokens} />
+            <LendingExecution network={network} action={action} ready={!!action && !overMax} tokens={tokens} />
           </div>
         </Panel>
       ) : (
@@ -209,6 +214,7 @@ function BorrowDetail({ m }: { m: BorrowMarket }) {
 }
 
 function EarnDetail({ m }: { m: EarnMarket }) {
+  const network = useLendingTarget();
   const [amt, setAmt] = useState("");
   const [mode, setMode] = useState<"earn-deposit" | "earn-withdraw">("earn-deposit");
   const a = toAtomic(amt, m.asset.decimals);
@@ -229,7 +235,7 @@ function EarnDetail({ m }: { m: EarnMarket }) {
           <div className="space-y-2 p-3">
             <Segmented label="Operation" value={mode} onChange={setMode} options={[{ value: "earn-deposit", label: "Supply" }, { value: "earn-withdraw", label: "Withdraw" }]} />
             <label className="block text-[11px] text-fg-3">Amount ({m.asset.symbol})<input value={amt} onChange={(e) => setAmt(e.target.value)} inputMode="decimal" className="num mt-0.5 h-8 w-full rounded-md border border-line bg-surface px-2 text-[12px] text-fg" data-testid="earn-amount" /></label>
-            <LendingExecution action={a ? { kind: mode, asset: m.asset.mint, amount: a } : null} ready={!!a} tokens={tokens} />
+            <LendingExecution network={network} action={a ? { kind: mode, asset: m.asset.mint, amount: a } : null} ready={!!a} tokens={tokens} />
           </div>
         </Panel>
       ) : <Panel title="Transaction"><p className="p-3 text-[12px] text-fg-3">Kamino is read-only in this build.</p></Panel>}
@@ -237,9 +243,10 @@ function EarnDetail({ m }: { m: EarnMarket }) {
   );
 }
 
-function ForkActivity() {
-  const receipts = useApp((s) => s.lendingReceipts);
-  if (!receipts.length) return <p className="p-4 text-[12px] text-fg-3">No lending operations yet. Operations executed on the local fork are recorded here (classification FORK).</p>;
+function LendingActivity() {
+  const address = useWallet().publicKey?.toBase58();
+  const receipts = useApp((s) => s.lendingReceipts).filter((r) => address && r.wallet === address);
+  if (!receipts.length) return <p className="p-4 text-[12px] text-fg-3">{address ? "No lending receipts saved for this wallet." : "Connect a wallet to see its saved receipts."}</p>;
   return (
     <table className="w-full min-w-[640px] text-[12px]">
       <thead className="sticky top-0 bg-surface text-fg-3"><tr className="border-b border-line"><th className="px-3 py-2 text-left font-medium">When</th><th className="px-3 py-2 text-left font-medium">Operation</th><th className="px-3 py-2 text-left font-medium">Signature</th><th className="px-3 py-2 text-left font-medium">Class</th></tr></thead>

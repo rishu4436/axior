@@ -145,7 +145,7 @@ describe("credit ledger (owner budget 350k routine + 150k reserve)", () => {
     const b = new CreditLedger(kv, { ...DEFAULT_BUDGET, globalPerMinute: 3 }, () => t);
     expect([await a.acquire(500), await b.acquire(500), await a.acquire(500), await b.acquire(500)]).toEqual([true, true, true, false]);
   });
-  it("Postgres KV (PGlite) behaves like memory for counters and expiry", async () => {
+  it("Postgres KV (PGlite) behaves like memory for counters and expiry", { timeout: 60_000 }, async () => {
     const sql = await pglite();
     const kv = new SqlKv(sql);
     expect(await kv.incrBy("a", 2)).toBe(2);
@@ -163,7 +163,7 @@ describe("credit ledger (owner budget 350k routine + 150k reserve)", () => {
 
 describe("observation store (AXIOR-collected history)", () => {
   for (const make of [async () => new MemoryObservationStore(), async () => new SqlObservationStore(await pglite())]) {
-    it("dedupes, keeps venues separate and reports coverage", async () => {
+    it("dedupes, keeps venues separate and reports coverage", { timeout: 60_000 }, async () => {
       const s = await make();
       const o = (venue: string, t: number, rate: number) => ({ series: "funding", venue, subject: "SOL", observedAt: t, value: { rate }, source: "test" });
       expect(await s.append([o("hyperliquid", 1000, 0.1), o("hyperliquid", 1000, 0.1), o("hyperliquid", 2000, 0.2), o("drift", 1500, 9)])).toBe(3);

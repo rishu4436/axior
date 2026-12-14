@@ -10,7 +10,15 @@ describe("env validation", () => {
     expect(env.MAINNET_BROADCAST_ENABLED).toBe(false);
     expect(resolveCoinGecko(env)).toMatchObject({ plan: "keyless", baseUrl: "https://api.coingecko.com/api/v3" });
   });
-  it("refuses to boot with broadcasting or autonomous execution enabled", () => {
+  it("enables new leveraged positions only with both flags and a configured ticket secret", () => {
+    const live = { MAINNET_BROADCAST_ENABLED: "true", EXECUTION_TICKET_SECRET: "x".repeat(32) };
+    expect(publicFlagsOf({}).livePerpsEnabled).toBe(false);
+    expect(publicFlagsOf(live).livePerpsEnabled).toBe(false);
+    expect(publicFlagsOf({ LIVE_PERPS_ENABLED: "true" }).livePerpsEnabled).toBe(false);
+    expect(publicFlagsOf({ ...live, EXECUTION_TICKET_SECRET: "", LIVE_PERPS_ENABLED: "true" }).livePerpsEnabled).toBe(false);
+    expect(publicFlagsOf({ ...live, LIVE_PERPS_ENABLED: "true" }).livePerpsEnabled).toBe(true);
+  });
+  it("requires a ticket secret for public broadcast and refuses autonomous execution", () => {
     // MAINNET_BROADCAST_ENABLED is now the public kill switch (user-signed only); without a ticket secret it stays off.
     expect(publicFlagsOf({ MAINNET_BROADCAST_ENABLED: "true" }).broadcastEnabled).toBe(false);
     expect(publicFlagsOf({ MAINNET_BROADCAST_ENABLED: "true", EXECUTION_TICKET_SECRET: "x".repeat(32) }).broadcastEnabled).toBe(true);

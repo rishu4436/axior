@@ -15,14 +15,14 @@ export async function GET() {
         source: d.hermes.configured ? "pyth-hermes + coingecko:simple/price + solana-rpc (Token-2022 mints) + jupiter-lend + kamino" : "solana-rpc (Token-2022 mints, Pyth push accounts) + jupiter-lend + kamino",
         fetchedAt: d.fetchedAt,
         hermes: d.hermes,
-        freshnessPolicy: "server cache 60 s; premium only when the Pyth equity reference, mint shares-per-token and the token price are each ≤ 15 min old and within 5 min of each other. Equity quotes older than that outside US regular hours are labelled MARKET_CLOSED; the last close is never used.",
+        freshnessPolicy: "The server caches results for up to 60 seconds within one US equity session. Premiums require an in-session Pyth equity reference, current mint share ratio and token price, each at most 15 minutes old. Prices must be within 5 minutes of each other.",
         notes: [
-          "Preferred reference: Pyth Hermes Equity.US.<T>/USD (Authorization: Bearer, server-side) × the mint ScaledUiAmount multiplier.",
-          "Preferred token price: CoinGecko simple/price of the Solana xStock, falling back to Hermes Crypto.<T>X/USD, then the on-chain push account.",
-          "Without a Hermes key, or when the equity feed is stale/wide-confidence, the premium stays BLOCKED rather than fabricated.",
+          "The reference uses the latest eligible Pyth equity quote multiplied by the mint ScaledUiAmount multiplier.",
+          "The token mark uses the freshest eligible CoinGecko or Pyth quote. CoinGecko wins a tie.",
+          "The premium is withheld outside the scheduled session, including exchange holidays and early closes.",
         ],
       },
-    }, { headers: { "cache-control": "public, s-maxage=30, stale-while-revalidate=60" } });
+    }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     return fail(e);
   }

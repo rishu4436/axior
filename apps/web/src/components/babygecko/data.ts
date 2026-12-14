@@ -50,7 +50,7 @@ export function rwaStatements(d: { assets: RwaIntelAsset[]; fetchedAt: number } 
   ] });
   if (x.underlying) out.push(mk(`It tracks ${x.underlying}${x.onChain?.multiplier != null ? `; the on-chain share multiplier is ${x.onChain.multiplier}` : ""}.`, "solana-rpc", "Token-2022 mint"));
   const so = x.reference.sessionOpen ?? null;
-  if (so != null) out.push(mk(`The underlying US market is ${so ? "open" : "closed"} now (regular session Mon–Fri 09:30–16:00 New York; holidays not modeled).${so ? "" : " The token keeps trading on-chain, so it can drift from the underlying until the next open."}`, "axior", "US equity session clock"));
+  if (so != null) out.push(mk(`The scheduled US equity session is ${so ? "open" : "closed"}.${so ? "" : " The token keeps trading on-chain, so it can drift from the underlying until the next open."}`, "axior", "US equity session clock"));
   if (x.reference.premiumPct != null) out.push(mk(`The token trades ${Number(x.reference.premiumPct) >= 0 ? "at a premium" : "at a discount"} of ${Math.abs(Number(x.reference.premiumPct)).toFixed(2)}% to its Pyth reference value.`, "pyth-hermes", x.reference.source, x.reference.underlying ? new Date(x.reference.underlying.publishTime).toISOString() : at));
   else if (x.reference.reason) out.push(mk(`Premium vs reference is withheld: ${x.reference.reason}`, "pyth-hermes", x.reference.source));
   const venues = [...new Set(x.collateral.map((c) => c.venue))].map((v) => { const cs = x.collateral.filter((c) => c.venue === v); return `${v === "jupiter-lend" ? "Jupiter Lend" : "Kamino"} (${cs.length} market${cs.length === 1 ? "" : "s"}, max LTV up to ${(Math.max(...cs.map((c) => c.maxLtv)) * 100).toFixed(0)}%)`; });

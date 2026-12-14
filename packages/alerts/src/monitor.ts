@@ -59,7 +59,7 @@ export function evaluate(input: MonitorInput, th: Thresholds = DEFAULT_THRESHOLD
 
   for (const p of demo?.perps ?? []) {
     if (p.status !== "OPEN") continue;
-    const link = `/trade/${p.assetId}`;
+    const link = `/futures?market=${encodeURIComponent(p.assetId.toUpperCase())}`;
     const m = needMark(p.assetId, p.symbol);
     const margin = Dec.from(p.collateral).add(Dec.from(p.fundingAccrued));
     if (m) {
@@ -92,7 +92,7 @@ export function evaluate(input: MonitorInput, th: Thresholds = DEFAULT_THRESHOLD
           if (rel != null && Math.abs(rel) >= th.rateChangeRelWarn && absAnnual >= th.rateChangeAbsMin) out.push({ key: `FINANCING_CHANGE:${p.id}`, kind: "FINANCING_CHANGE", severity: rel > 0 ? "warning" : "info", assetId: p.assetId, symbol: p.symbol, positionId: p.id, scope: "held", classification: "PAPER",
             title: `${p.symbol} perp borrow rate ${rel > 0 ? "up" : "down"} ${pct(Math.abs(rel), 0)} since the position was first monitored`,
             detail: `${b.mul("100").toString(5)}%/h → ${hourly.mul("100").toString(5)}%/h (${(b.mul("8760").toNumber() * 100).toFixed(2)}% → ${(hourly.mul("8760").toNumber() * 100).toFixed(2)}% a year, simple).`,
-            evidence: { baselineHourly: base, currentHourly: hourly.toString(), relativeChange: rel }, observedAt: now, link: "/funding" });
+            evidence: { baselineHourly: base, currentHourly: hourly.toString(), relativeChange: rel }, observedAt: now, link });
         }
       }
     }
@@ -160,7 +160,7 @@ export function evaluate(input: MonitorInput, th: Thresholds = DEFAULT_THRESHOLD
       title: `${r.symbol}: shares-per-token multiplier changes ${new Date(r.pendingMultiplier.effectiveAt).toISOString().slice(0, 16).replace("T", " ")} UTC`,
       detail: `ScaledUiAmount multiplier ${r.multiplier ?? "—"} → ${r.pendingMultiplier.value}. Displayed balances and per-token prices change at that time.`, evidence: { multiplier: r.multiplier, next: r.pendingMultiplier.value, effectiveAt: r.pendingMultiplier.effectiveAt } });
     if (scope === "held" && r.referenceStatus === "BLOCKED") out.push({ ...base, key: `RWA_REFERENCE:${r.assetId}`, kind: "RWA_REFERENCE", severity: "info", title: `${r.symbol}: no fresh underlying reference, premium/discount unknown`, detail: r.referenceReason ?? "Reference price unavailable.", evidence: { status: r.referenceStatus } });
-    if (r.isEquity && scope !== "investigated" && !usEquitySessionOpen(now)) out.push({ ...base, key: `RWA_MARKET_HOURS:${r.assetId}`, kind: "RWA_MARKET_HOURS", severity: "info", title: `${r.symbol}: underlying US market is closed`, detail: "On-chain trading continues while the underlying is closed. Prices can gap at the next open. Exchange holidays are not modeled.", evidence: { sessionOpen: false } });
+    if (r.isEquity && scope !== "investigated" && !usEquitySessionOpen(now)) out.push({ ...base, key: `RWA_MARKET_HOURS:${r.assetId}`, kind: "RWA_MARKET_HOURS", severity: "info", title: `${r.symbol}: underlying US market is closed`, detail: "On-chain trading continues while the underlying is closed. Prices can gap at the next open.", evidence: { sessionOpen: false } });
   }
   if (input.levels?.length) out.push(...levelTriggers(input.levels, input.marks, now, th, (id) => scopeOf(id, input.scope)));
   return out.sort((a, b) => (b.severity === a.severity ? a.key.localeCompare(b.key) : ({ critical: 2, warning: 1, info: 0 }[b.severity] - { critical: 2, warning: 1, info: 0 }[a.severity])));

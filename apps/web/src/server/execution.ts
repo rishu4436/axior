@@ -102,8 +102,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
   if (!inspection.ok) reasons.push(...inspection.findings.filter((f) => f.severity === "block").map((f) => f.message));
   if (!sim.ok) reasons.push(`Simulation failed: ${JSON.stringify(sim.err)}`);
   if (sim.ok && outDiff !== null && BigInt(outDiff) < BigInt(build.otherAmountThreshold)) reasons.push(`Simulated output ${outDiff} is below the minimum ${build.otherAmountThreshold}`);
-  // Mainnet is simulate-only unless the restricted QA gate (default OFF, never on public production) is enabled and
-  // evaluates this exact transaction as eligible. Evaluation only; nothing is reserved or signed here.
+  // Restricted local QA and public user-signed execution are mutually exclusive.
   let qa: QaPrepared | undefined;
   let live: LivePrepared | undefined;
   if (req.target === "mainnet") {
@@ -141,7 +140,7 @@ export async function prepareSwap(req: { target: ExecTarget; inputMint: string; 
     live,
     unreviewed: tokens.map((t) => ({ mint: t.mint, symbol: t.record.symbol, warnings: t.warnings })),
     preparedAt: now,
-    expiresAt: now + PREPARED_TTL_MS,
+    expiresAt: Math.min(now + PREPARED_TTL_MS, live?.ticketExpiresAt ?? Infinity, qa?.referenceExpiresAt ?? Infinity),
   };
   putPrepared(p);
   return p;

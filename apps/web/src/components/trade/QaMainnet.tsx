@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { VersionedTransaction } from "@solana/web3.js";
 import { AlertTriangle, CheckCircle2, OctagonX } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
+import { useSigningGuard } from "./ExecutionGuard";
 import { Badge } from "@/components/ui";
 
 /**
@@ -32,13 +33,17 @@ type Outcome =
 const b64ToBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const bytesToB64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 
-export function QaMainnet({ prepared, signTx, walletName, expired }: { prepared: { id: string; unsignedTx: string; wallet: string; policy: { canSign: boolean }; qa?: QaPreparedInfo }; signTx?: (tx: VersionedTransaction) => Promise<VersionedTransaction>; walletName?: string; expired: boolean }) {
+export function QaMainnet({ prepared, signTx, walletName, expired }: { prepared: { id: string; expiresAt: number; unsignedTx: string; wallet: string; policy: { canSign: boolean }; qa?: QaPreparedInfo }; signTx?: (tx: VersionedTransaction) => Promise<VersionedTransaction>; walletName?: string; expired: boolean }) {
   const [ack, setAck] = useState(false);
+  const checkSigning = useSigningGuard(ack ? prepared.id : undefined);
   const status = useQuery({ queryKey: ["qa-status", prepared.wallet], queryFn: () => api<QaStatus>(`/api/v1/qa/status?wallet=${prepared.wallet}`), refetchInterval: 10_000 });
   const send = useMutation({
     mutationFn: async () => {
+      if (!ack || !prepared.policy.canSign || !prepared.qa?.eligible) throw new Error("Review this transaction again.");
+      checkSigning(prepared.wallet, prepared.expiresAt);
       if (!signTx) throw new Error("This wallet cannot sign transactions");
       const signed = await signTx(VersionedTransaction.deserialize(b64ToBytes(prepared.unsignedTx)));
+      checkSigning(prepared.wallet, prepared.expiresAt);
       const res = await fetch("/api/v1/qa/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: prepared.id, signedTx: bytesToB64(signed.serialize()) }) });
       const j = (await res.json()) as { data?: Outcome; error?: { message: string } };
       if (!j.data) throw new Error(j.error?.message ?? `QA submit failed (${res.status})`);

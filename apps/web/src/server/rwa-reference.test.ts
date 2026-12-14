@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Dec } from "@axior/financial-engine";
-import { buildReference, usEquitySessionOpen, type Quote } from "./rwa-reference";
+import { buildReference, pickQuote, usEquitySessionOpen, type Quote } from "./rwa-reference";
 
 const T_OPEN = Date.UTC(2026, 11, 4, 15, 0); // Fri 10:00 America/New_York (EST)
 const T_CLOSED = Date.UTC(2026, 11, 5, 15, 0); // Sat 10:00 America/New_York
@@ -9,6 +9,25 @@ const token = (t: number, src = "coingecko:simple/price"): Quote => ({ price: De
 const shares = { value: Dec.from("1.001"), timestamp: T_OPEN };
 
 describe("RWA reference policy", () => {
+  it("selects the freshest acceptable observation, preserving source preference for ties", () => {
+    const first = equity(T_OPEN, "primary");
+    const newer = equity(T_OPEN + 1000, "fallback");
+    expect(pickQuote(first, newer)).toBe(newer);
+    expect(pickQuote(first, { ...newer, confBps: 201 })).toBe(first);
+    expect(pickQuote(first, equity(T_OPEN, "fallback"))).toBe(first);
+  });
+  it.each(["2026-12-04T21:00Z", "2026-12-04T21:02Z", "2026-12-04T21:14Z", "2026-11-27T18:02Z", "2026-12-25T15:00Z"])("withholds a premium even when every feed is fresh outside the session at %s", (iso) => {
+    const now = Date.parse(iso);
+    const r = buildReference({ underlyingId: "NASDAQ:NVDA", now, hermesConfigured: true, hermesError: null, equity: equity(now - 120_000), token: token(now), shares: { ...shares, timestamp: now }, redemption: null });
+    expect(r).toMatchObject({ sessionOpen: false, status: "BLOCKED", premiumPct: null, referencePerToken: null });
+    expect(r.reason).toMatch(/^MARKET_CLOSED:/);
+  });
+  it("waits for an in-session equity observation after the opening bell", () => {
+    const now = Date.parse("2026-12-04T14:30Z");
+    const r = buildReference({ underlyingId: "NASDAQ:NVDA", now, hermesConfigured: true, hermesError: null, equity: equity(now - 10_000), token: token(now), shares: { ...shares, timestamp: now }, redemption: null });
+    expect(r).toMatchObject({ sessionOpen: true, status: "BLOCKED", premiumPct: null });
+    expect(r.reason).toMatch(/^STALE_REFERENCE:/);
+  });
   it("computes premium from CoinGecko token vs Pyth equity × mint multiplier when all are fresh", () => {
     const r = buildReference({ underlyingId: "NASDAQ:NVDA", now: T_OPEN, hermesConfigured: true, hermesError: null, equity: equity(T_OPEN - 30_000), token: token(T_OPEN - 20_000), shares, redemption: null });
     expect(r.status).toBe("AVAILABLE");

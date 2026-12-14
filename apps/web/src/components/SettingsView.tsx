@@ -21,7 +21,7 @@ export function SettingsView() {
         <Row label="Density" desc="Compact tightens tables and panels for large screens"><Segmented label="Density" value={s.density} onChange={s.setDensity} options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} /></Row>
       </Panel>
       <Panel title="Workspace">
-        <Row label="Default trading mode" desc="Live mode reads real quotes and simulates; it never signs or broadcasts in this build"><Segmented label="Mode" value={s.mode} onChange={s.setMode} options={[{ value: "demo", label: "Demo" }, { value: "live", label: "Live" }]} /></Row>
+        <Row label="Trading mode" desc={`Demo uses virtual funds. Live can submit real mainnet transactions after your wallet signs, when enabled on this server. Reloading starts in ${process.env.NEXT_PUBLIC_DEFAULT_TRADING_MODE === "live" ? "Live" : "Demo"} mode.`}><Segmented label="Mode" value={s.mode} onChange={s.setMode} options={[{ value: "demo", label: "Demo" }, { value: "live", label: "Live" }]} /></Row>
         <Row label="Terminal layout" desc="Restores panels, chart type, timeframe and indicators"><button onClick={() => { s.resetWorkspace(); setDone("Layout reset"); }} className="rounded-md border border-line px-3 py-1.5 text-[12px] hover:bg-hover">Reset layout</button></Row>
         <Row label="Demo account" desc="Archives the current ledger and starts fresh with virtual USDC">
           <div className="flex gap-1">{["10000", "50000", "100000"].map((b) => <button key={b} onClick={() => { s.resetDemo(b); setDone(`Demo reset to ${Number(b).toLocaleString()} USDC`); }} className="num rounded-md border border-line px-2.5 py-1.5 text-[12px] hover:bg-hover">{Number(b) / 1000}k</button>)}</div>

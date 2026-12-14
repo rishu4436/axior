@@ -67,6 +67,7 @@ describe("True Cost Engine V2", () => {
     expect(r90[2]!.deltaVsBestUsd.toString(2)).toBe("31.10");
     const missing = base({ id: "m", entry: [{ key: "a", label: "A", phase: "ENTRY", usd: null, kind: "UNAVAILABLE", source: "-" }] });
     expect(rankAlternatives([projectStrategy(missing), ...ps], 1).at(-1)!.id).toBe("m");
+    expect(rankAlternatives([projectStrategy(missing), projectStrategy({ ...missing, id: "m2" })], 1)).toEqual([]);
     expect(rankAlternatives([projectStrategy(base({ id: "no", feasible: false })), ...ps], 1).some((r) => r.id === "no")).toBe(false);
   });
 
