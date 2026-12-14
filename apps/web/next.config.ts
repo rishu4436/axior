@@ -38,6 +38,7 @@ const config: NextConfig = {
     NEXT_PUBLIC_BUILD_REF: BUILD.ref,
     NEXT_PUBLIC_BUILD_ENV: BUILD.env,
     NEXT_PUBLIC_BUILT_AT: BUILD.builtAt,
+    NEXT_PUBLIC_DEFAULT_TRADING_MODE: process.env.DEFAULT_TRADING_MODE === "live" ? "live" : "demo",
   },
   transpilePackages: ["@axior/alerts", "@axior/asset-registry", "@axior/babygecko", "@axior/coingecko", "@axior/config", "@axior/financial-engine", "@axior/intelligence", "@axior/lending", "@axior/perps", "@axior/paper-trading", "@axior/solana", "@axior/strategy"],
   serverExternalPackages: ["@jup-ag/lend", "@anchor-lang/core"],

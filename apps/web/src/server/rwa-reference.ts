@@ -35,11 +35,16 @@ function asQuote(p: HermesPrice | undefined, source: string): Quote | null {
 }
 
 /**
- * Pick the freshest acceptable quote from preferred sources (first wins if present and not wide-conf).
- * A wide-confidence Hermes quote is dropped, not used.
+ * Prefer the newest acceptable quote. Source preference breaks timestamp ties.
  */
 export function pickQuote(...cands: (Quote | null | undefined)[]): Quote | null {
-  return cands.find((c): c is Quote => !!c && c.price.isPositive() && c.timestamp > 0 && (c.confBps == null || c.confBps <= MAX_CONF_BPS)) ?? null;
+  let best: Quote | null = null;
+  for (const c of cands) {
+    if (!c || !c.price.isPositive() || !Number.isFinite(c.timestamp) || c.timestamp <= 0) continue;
+    if (c.confBps != null && !(c.confBps >= 0 && c.confBps <= MAX_CONF_BPS)) continue;
+    if (!best || c.timestamp > best.timestamp) best = c;
+  }
+  return best;
 }
 
 export function hermesQuote(p: HermesPrice | undefined, label: string): Quote | null {
@@ -74,14 +79,20 @@ export function buildReference(input: {
       reason = `MISSING_PRICE: Hermes unavailable (${input.hermesError}); no usable on-chain fallback`;
     } else if (input.hermesNotEntitled) {
       reason = "NOT_ENTITLED: the configured Pyth Hermes API key is not granted access to this equity feed. Crypto feeds work; TSLA and QQQ are the entitled US equity feeds today. Any on-chain push quote is shown only as context and is not used as a reference when stale.";
-    } else if (assess.reason === "STALE_REFERENCE" && !sessionOpen) {
-      reason = `MARKET_CLOSED: ${assess.detail}. US regular session is Mon–Fri 09:30–16:00 America/New_York (holidays not modeled). The last close is not used as a reference.`;
     } else if (input.equity === null && input.hermesConfigured) {
       reason = assess.reason === "MISSING_PRICE"
         ? "MISSING_PRICE: no acceptable Pyth equity quote (missing or confidence wider than 2%)"
         : reason;
     }
   }
+  // Freshness alone cannot authorize a premium immediately after the close.
+  // A premarket print must also wait for an in-session equity observation.
+  if (!sessionOpen && (assess.ok || (assess.reason === "STALE_REFERENCE" && !input.hermesNotEntitled))) {
+    reason = "MARKET_CLOSED: Outside the scheduled US equity session. The last close is not used as a reference.";
+  } else if (assess.ok && input.equity && !usEquitySessionOpen(input.equity.timestamp)) {
+    reason = "STALE_REFERENCE: Waiting for the first equity quote of the regular session.";
+  }
+  const available = assess.ok && sessionOpen && reason === null;
   const eq = input.equity;
   return {
     source: sources.join(" + "),
@@ -91,9 +102,9 @@ export function buildReference(input: {
     multiplierCheck: input.shares && input.redemption
       ? { onChain: Number(input.shares.value.toString()), oracle: input.redemption.value, diffBps: Math.round(((input.redemption.value - Number(input.shares.value.toString())) / Number(input.shares.value.toString())) * 10_000) }
       : null,
-    status: assess.ok ? "AVAILABLE" : "BLOCKED",
-    premiumPct: assess.ok ? assess.premiumPct.toString(4) : null,
-    referencePerToken: assess.ok ? assess.referencePerToken.toString(4) : null,
+    status: available ? "AVAILABLE" : "BLOCKED",
+    premiumPct: available ? assess.premiumPct.toString(4) : null,
+    referencePerToken: available ? assess.referencePerToken.toString(4) : null,
     reason,
     sessionOpen,
   };

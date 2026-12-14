@@ -148,17 +148,19 @@ export async function buildCostComparison(req: CostRequest) {
   {
     const capital = N.div(L);
     const debt = N.sub(capital);
-    const ltv = N.isPositive() ? debt.div(N) : Dec.ZERO;
+    // A swap can deliver less collateral than the input notional implies.
+    const collateralUsd = qtyBought?.mul(mark, "FLOOR") ?? null;
+    const ltv = collateralUsd?.isPositive() ? debt.div(collateralUsd, "CEIL") : null;
     let feasible = req.side === "long" && !!vault && !!spotAsset;
     let reason: string | undefined;
     if (req.side === "short") reason = "Short via lending (borrow the asset against USDC) is not modelled in this comparison.";
     else if (!vault) reason = `No Jupiter Lend ${req.asset}/USDC vault in the live market list.`;
     else if (!spotAsset) reason = `${req.asset} is not in the verified registry.`;
-    else if (ltv.gt(Dec.fromNumberUnsafe(vault.maxLtv))) {
+    else if (ltv && ltv.gt(Dec.fromNumberUnsafe(vault.maxLtv))) {
       feasible = false;
       reason = `Leverage ${L.toString(2)}× needs LTV ${ltv.mul("100").toString(1)}% > vault max ${(vault.maxLtv * 100).toFixed(1)}%.`;
     }
-    const liq = vault && qtyBought && vault.liquidationThreshold && debt.isPositive() ? debt.div(qtyBought.mul(Dec.fromNumberUnsafe(vault.liquidationThreshold))) : null;
+    const liq = vault && qtyBought?.isPositive() && vault.liquidationThreshold && debt.isPositive() ? debt.div(qtyBought.mul(Dec.fromNumberUnsafe(vault.liquidationThreshold))) : null;
     specs.push({
       id: "lend",
       label: `Leveraged spot ${req.asset} (Jupiter Lend vault${vault ? ` #${vault.id}` : ""})`,
@@ -171,7 +173,7 @@ export async function buildCostComparison(req: CostRequest) {
         ? [
             { key: "borrow", label: "USDC borrow interest", direction: "COST", principalUsd: debt, rate: vault.borrowRate === null ? null : Dec.fromNumberUnsafe(vault.borrowRate), period: { per: "YEAR" }, kind: "ESTIMATE", source: `Jupiter Lend vault #${vault.id} borrowRate (APR, variable)` },
             ...(vault.collateralSupplyApr !== null && vault.collateralSupplyApr > 0
-              ? [{ key: "yield", label: `${req.asset} collateral yield`, direction: "INCOME" as const, principalUsd: N, rate: Dec.fromNumberUnsafe(vault.collateralSupplyApr), period: { per: "YEAR" as const }, kind: "ESTIMATE" as const, source: `Jupiter Lend vault #${vault.id} supplyRate (APR, variable)` }]
+              ? [{ key: "yield", label: `${req.asset} collateral yield`, direction: "INCOME" as const, principalUsd: collateralUsd ?? N, rate: collateralUsd ? Dec.fromNumberUnsafe(vault.collateralSupplyApr) : null, period: { per: "YEAR" as const }, kind: "ESTIMATE" as const, source: `Jupiter Lend vault #${vault.id} supplyRate (APR, variable)` }]
               : []),
           ]
         : [],
@@ -180,7 +182,8 @@ export async function buildCostComparison(req: CostRequest) {
       infeasibleReason: feasible ? undefined : reason,
       notes: [
         "Costed as one swap of the full notional (equivalent to a flash-loop); a manual borrow→swap→resupply loop takes several transactions and more impact.",
-        vault?.liquidationThreshold ? `Liquidation price = debt / (qty × liquidation threshold ${(vault.liquidationThreshold * 100).toFixed(0)}%), interest accrual not included.` : "Liquidation threshold unavailable.",
+        !ltv ? "The swap quote is unavailable, so opening LTV and liquidation price cannot be estimated."
+          : vault?.liquidationThreshold ? `Liquidation price = debt / (qty × liquidation threshold ${(vault.liquidationThreshold * 100).toFixed(0)}%), interest accrual not included.` : "Liquidation threshold unavailable.",
       ],
     });
   }
@@ -239,7 +242,7 @@ export async function buildCostComparison(req: CostRequest) {
 
   const horizons = DEFAULT_HORIZONS_DAYS;
   const projections = specs.map((s) => projectStrategy(s, horizons));
-  const ranking = Object.fromEntries(horizons.map((d) => [d, rankAlternatives(projections, d).map((r) => ({ ...r, totalUsd: serDec(r.totalUsd), deltaVsBestUsd: serDec(r.deltaVsBestUsd) }))]));
+  const ranking = Object.fromEntries(horizons.map((d) => [d, rankAlternatives(projections, d).filter((r) => r.complete).map((r) => ({ ...r, totalUsd: serDec(r.totalUsd), deltaVsBestUsd: serDec(r.deltaVsBestUsd) }))]));
   const spotSpec = specs.find((s) => s.id === "spot" && s.feasible);
   const perpSpec = specs.find((s) => s.id === "perp" && s.feasible);
   const lendSpec = specs.find((s) => s.id === "lend" && s.feasible);

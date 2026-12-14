@@ -5,18 +5,24 @@ import { api } from "@/lib/api";
 import type { PriceMap } from "@/lib/types";
 import { TRADABLE } from "@/lib/assets";
 
-const IDS = [...new Set(TRADABLE.map((a) => a.coingeckoId).filter((x): x is string => !!x))].sort().join(",");
+import { FUTURES_CONTRACTS } from "@/components/futures/contracts";
+
+// Perps use CoinGecko marks without adding unverified spot assets to the swap registry.
+export const PRICE_ASSETS = [...TRADABLE, ...FUTURES_CONTRACTS.filter((c) => !TRADABLE.some((a) => a.id === c.id))];
+const IDS = [...new Set(PRICE_ASSETS.map((a) => a.coingeckoId).filter((x): x is string => !!x))].sort().join(",");
+
+export const TRADABLE_PRICES_KEY = ["prices", IDS] as const;
 
 /** One shared price poll for every tradable asset (CoinGecko simple/price, server-cached 30s). */
 export function useTradablePrices() {
-  return useQuery({ queryKey: ["prices", IDS], queryFn: () => api<PriceMap>(`/api/v1/prices?ids=${IDS}`), refetchInterval: 30_000 });
+  return useQuery({ queryKey: TRADABLE_PRICES_KEY, queryFn: () => api<PriceMap>(`/api/v1/prices?ids=${IDS}`), refetchInterval: 30_000 });
 }
 
 /** Marks keyed by AXIOR asset id, as decimal strings (for the demo engine). */
 export function marksFrom(prices: PriceMap | undefined): Record<string, string | undefined> {
   const m: Record<string, string | undefined> = {};
   if (!prices) return m;
-  for (const a of TRADABLE) {
+  for (const a of PRICE_ASSETS) {
     const p = a.coingeckoId ? prices[a.coingeckoId]?.usd : null;
     if (p != null && Number.isFinite(p) && p > 0) m[a.id] = String(p);
   }

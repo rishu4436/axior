@@ -25,6 +25,8 @@ export const serverEnvSchema = z.object({
   FORK_RPC_URL: optionalUrl,
   DEVNET_RPC_URL: optionalUrl,
   MAINNET_BROADCAST_ENABLED: boolFlag,
+  /** Additional opt-in for opening or increasing leveraged positions. Closing uses the global gate. */
+  LIVE_PERPS_ENABLED: boolFlag,
   AUTONOMOUS_EXECUTION_ENABLED: boolFlag,
   // Public user-signed mainnet execution (docs/SECURITY.md "Live mainnet execution"). MAINNET_BROADCAST_ENABLED is the
   // kill switch; it only takes effect together with a ticket secret. Guardrails default conservative.
@@ -185,6 +187,7 @@ export const LIVE_HARD_MAX_SLIPPAGE_BPS = 500;
 export interface LiveConfig {
   /** Effective: the flag is on AND a ticket secret of >= 32 characters is configured. */
   enabled: boolean;
+  perpsEnabled: boolean;
   reason: string;
   maxTxUsd: string;
   maxSlippageBps: number;
@@ -198,13 +201,14 @@ export interface LiveConfig {
 export function resolveLive(env: ServerEnv): LiveConfig {
   const maxTx = env.LIVE_MAX_TX_USD ?? LIVE_DEFAULT_MAX_TX_USD;
   const base = {
+    perpsEnabled: false,
     maxTxUsd: Number(maxTx) > 0 && Number(maxTx) <= LIVE_HARD_MAX_TX_USD ? maxTx : LIVE_DEFAULT_MAX_TX_USD,
     maxSlippageBps: Math.min(env.LIVE_MAX_SLIPPAGE_BPS ?? 300, LIVE_HARD_MAX_SLIPPAGE_BPS),
     submitPerMin: Math.min(env.LIVE_SUBMIT_PER_MIN ?? 6, 60),
   };
   if (!env.MAINNET_BROADCAST_ENABLED) return { enabled: false, reason: "Mainnet broadcast is switched off (MAINNET_BROADCAST_ENABLED is not true).", ...base };
   if (!env.EXECUTION_TICKET_SECRET || env.EXECUTION_TICKET_SECRET.length < 32) return { enabled: false, reason: "Mainnet broadcast is off: EXECUTION_TICKET_SECRET (>= 32 chars) is not configured.", ...base };
-  return { enabled: true, reason: "User-signed mainnet execution is on: every transaction is built, inspected and simulated by AXIOR and signed in the user's own wallet.", ...base };
+  return { ...base, enabled: true, perpsEnabled: env.LIVE_PERPS_ENABLED, reason: "Mainnet execution requires an inspected, simulated transaction signed in your wallet." };
 }
 
 /** Public, browser-safe runtime flags. Never include secrets here. */
@@ -213,6 +217,7 @@ export function publicFlags(env: ServerEnv) {
     appEnv: env.APP_ENV,
     defaultTradingMode: env.DEFAULT_TRADING_MODE,
     broadcastEnabled: resolveLive(env).enabled,
+    livePerpsEnabled: resolveLive(env).perpsEnabled,
     liveMaxTxUsd: resolveLive(env).maxTxUsd,
     qaMode: env.QA_MODE,
     coingeckoPlan: resolveCoinGecko(env).plan,

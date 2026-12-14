@@ -47,8 +47,10 @@ async function submitMainnet(req: NextRequest, b: { ticket: string; signedTx?: s
     return NextResponse.json({ ok: false, error: { code, message: msg.slice(0, 500) }, data: { timeline: [{ stage: "FAILED", at: Date.now(), note: msg.slice(0, 200) }] } }, { status: code === "REFUSED" ? 422 : 502, headers: noStore });
   }
   timeline.push({ stage: "SIGNED", at: Date.now(), note: "signature verified over the inspected message" }, { stage: "SUBMITTED", at: Date.now(), note: signature });
-  const conf = await waitForConfirmation(c.rpcUrl, signature, { timeoutMs: 45_000 });
-  timeline.push({ stage: conf.status === "failed" ? "FAILED" : conf.status === "timeout" ? "UNKNOWN" : "CONFIRMED", at: Date.now(), note: conf.err ? JSON.stringify(conf.err) : undefined });
+  // A failure to look up a broadcast is ambiguous. Keep the public signature available for reconciliation.
+  const conf = await waitForConfirmation(c.rpcUrl, signature, { timeoutMs: 45_000 })
+    .catch(() => ({ status: "unknown" as const, slot: null, err: "RPC confirmation unavailable" }));
+  timeline.push({ stage: conf.status === "failed" ? "FAILED" : conf.status === "confirmed" || conf.status === "finalized" ? "CONFIRMED" : "UNKNOWN", at: Date.now(), note: conf.err ? JSON.stringify(conf.err) : undefined });
   if (conf.status !== "confirmed" && conf.status !== "finalized") return NextResponse.json({ ok: true, data: { signature, cluster: "mainnet-beta", confirmation: conf, timeline, receipt: null } }, { headers: noStore });
   let meta = null;
   for (let i = 0; i < 5 && !meta; i++) {

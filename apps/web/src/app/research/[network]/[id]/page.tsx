@@ -4,13 +4,14 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { coinResearch, solanaResearch, type CoinResearch, type SolanaResearch } from "@/server/discovery";
 import { ResearchChart } from "@/components/research/ResearchChart";
+import { PoolEvidence, TokenEvidence } from "@/components/research/PoolEvidence";
 import { NotReviewedBadge, UnreviewedSwap } from "@/components/research/UnreviewedSwap";
 import type { Capability } from "@axior/intelligence";
 
 /** Dynamic research route for any resolved asset (§6.1): /research/coin/{coingeckoId} (global) and /research/solana/{mint}. Research only. */
 export const dynamic = "force-dynamic";
 
-type P = { params: Promise<{ network: string; id: string }> };
+type P = { params: Promise<{ network: string; id: string }>; searchParams: Promise<{ pool?: string | string[]; source?: string | string[] }> };
 export async function generateMetadata({ params }: P): Promise<Metadata> {
   const { network, id } = await params;
   return { title: network === "solana" ? `Token ${id.slice(0, 4)}…${id.slice(-4)} research` : `${id} research` };
@@ -25,7 +26,7 @@ function Caps({ caps }: { caps: Capability[] }) {
     <section className="rounded-lg border border-line bg-surface p-3" data-testid="research-capabilities">
       <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">Capabilities</h2>
       <ul className="space-y-1">{caps.map((c) => (
-        <li key={c.capability} className="flex gap-2 text-[12px]" data-cap={c.capability} data-state={c.state}>
+        <li key={c.capability} className="flex flex-wrap gap-2 text-[12px] sm:flex-nowrap" data-cap={c.capability} data-state={c.state}>
           <span className="w-40 shrink-0 font-mono text-fg-2">{c.capability}</span>
           <span className={`w-24 shrink-0 font-semibold ${c.state === "YES" ? (c.capability === "RESTRICTED" ? "text-neg" : "text-pos") : "text-fg-3"}`}>{c.state.replace("_", " ")}</span>
           <span className="text-fg-2">{c.reason}</span>
@@ -34,9 +35,15 @@ function Caps({ caps }: { caps: Capability[] }) {
   );
 }
 
-export default async function Page({ params }: P) {
+export default async function Page({ params, searchParams }: P) {
   const { network, id } = await params;
-  if (network === "solana") { const r = await solanaResearch(id); if (!r) notFound(); return <Solana r={r} />; }
+  if (network === "solana") {
+    const { pool, source } = await searchParams;
+    if (Array.isArray(pool)) notFound();
+    const r = await solanaResearch(id, pool);
+    if (!r) notFound();
+    return <Solana r={r} source={source === "megafilter" || source === "new" ? source : "trending"} />;
+  }
   if (network === "coin") {
     let r: CoinResearch | null;
     try { r = await coinResearch(id); } catch (e) {
@@ -52,9 +59,9 @@ export default async function Page({ params }: P) {
 function Header({ title, sub, registry, tradable }: { title: string; sub: string; registry: { id: string; verified: boolean } | null; tradable?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-3">
-      <h1 className="text-xl font-semibold text-fg" data-testid="research-title">{title}</h1>
+      <h1 className="break-all text-xl font-semibold text-fg" data-testid="research-title">{title}</h1>
       <span className="text-fg-3">{sub}</span>
-      {registry?.verified ? <Link href={`/trade/${registry.id}`} className="rounded bg-brand px-2 py-0.5 text-[12px] font-medium text-white" data-testid="research-trade-link">Open AXIOR market</Link>
+      {registry?.verified ? <Link href={`/trade/${registry.id}`} className="rounded-md bg-brand-soft px-3 py-1.5 text-[12px] font-medium text-brand-fg hover:underline" data-testid="research-trade-link">Open AXIOR market</Link>
         : tradable ? <NotReviewedBadge />
         : <span className="rounded bg-raised px-2 py-0.5 text-[12px] text-fg-2" data-testid="research-only">Research only — not an AXIOR market</span>}
     </div>
@@ -81,12 +88,12 @@ function Coin({ r }: { r: CoinResearch }) {
       <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.symbol} 4h candles`} />
       {r.solanaMint && <p className="text-[13px] text-fg-2">Solana mint per CoinGecko: <Link className="font-mono text-brand-fg hover:underline" href={`/research/solana/${r.solanaMint}`} data-testid="research-mint-link">{r.solanaMint}</Link> (verify on-chain identity on the token page).</p>}
       <Caps caps={r.capabilities} />
-      <p className="text-[11px] text-fg-3">Research covers global crypto; trading in AXIOR is Solana-only and limited to reviewed markets. Nothing here is a recommendation.</p>
+      <p className="text-[11px] text-fg-3">Global research uses <a href="https://www.coingecko.com/" className="text-brand-fg hover:underline" target="_blank" rel="noopener noreferrer">CoinGecko</a>. Trading in AXIOR is limited to eligible Solana mints.</p>
     </div>
   );
 }
 
-function Solana({ r }: { r: SolanaResearch }) {
+function Solana({ r, source }: { r: SolanaResearch; source: string }) {
   const oc = "error" in r.onchain ? null : r.onchain;
   const j = r.jupiter;
   const unreviewedTradable = !r.registry?.verified && r.capabilities.some((c) => c.capability === "LIVE_ELIGIBLE" && c.state === "YES");
@@ -95,10 +102,21 @@ function Solana({ r }: { r: SolanaResearch }) {
     ["Decimals (on-chain)", oc ? String(oc.decimals) : "—"], ["Mint authority", oc ? oc.mintAuthority ?? "None (disabled)" : "—"], ["Freeze authority", oc ? oc.freezeAuthority ?? "None (disabled)" : "—"],
     ["Token-2022 extensions", oc ? (oc.extensions.length ? oc.extensions.join(", ") : "None") : "—"],
   ];
+  const chart = <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.identity.symbol ?? "Token"} ${r.pool ? "hourly pool" : "daily"} candles`} />;
   return (
-    <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page">
+    <div className="mx-auto max-w-6xl space-y-3 p-3 sm:p-5" data-testid="research-page">
+      <nav className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <Link href={`/markets?tab=longtail&source=${source}`} className="text-fg-2 hover:text-brand-fg">← Long-tail pools</Link>
+        <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by CoinGecko ↗</a>
+      </nav>
       <Header title={`${r.identity.name ?? "Unknown token"}${r.identity.symbol ? ` (${r.identity.symbol})` : ""}`} sub={`Solana token · identity from ${r.identity.source}`} registry={r.registry} tradable={unreviewedTradable} />
-      {unreviewedTradable && <UnreviewedSwap mint={r.mint} />}
+      <p className="break-all font-mono text-xs text-fg-2">Mint <a href={`https://solscan.io/token/${r.mint}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{r.mint} ↗</a></p>
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        {r.pool ? <PoolEvidence pool={r.pool}>{chart}</PoolEvidence>
+          : r.poolError ? <p role="alert" className="rounded-lg border border-warn/30 bg-warn-soft p-4 text-sm text-warn">{r.poolError} <Link href={`/research/solana/${r.mint}`} prefetch={false} className="underline">Open token history</Link></p> : chart}
+        <TokenEvidence r={r} />
+      </div>
+      {unreviewedTradable && <UnreviewedSwap mint={r.mint} pool={r.pool} />}
       <section className="rounded-lg border border-line bg-surface p-3 text-[13px]" data-testid="research-onchain">
         <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">On-chain mint account (Solana RPC)</h2>
         {oc ? <dl className="grid grid-cols-1 gap-1 sm:grid-cols-[220px_1fr]">{rows.map(([k, v]) => <Fragment key={k}><dt className="text-fg-3">{k}</dt><dd className="break-all font-mono text-fg">{v}</dd></Fragment>)}</dl> : <p className="text-fg-3">{(r.onchain as { error: string }).error}</p>}
@@ -111,7 +129,6 @@ function Solana({ r }: { r: SolanaResearch }) {
         </div> : <p className="text-fg-3">{r.jupiterError}</p>}
       </section>
       {r.mismatches.length > 0 && <section className="rounded-lg border border-neg/40 bg-surface p-3 text-[13px] text-neg" data-testid="research-mismatch">{r.mismatches.map((m) => <p key={m}>{m}</p>)}</section>}
-      <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.identity.symbol ?? "token"} daily candles`} />
       {r.coingeckoCoinId && <p className="text-[13px] text-fg-2">CoinGecko listing: <Link className="text-brand-fg hover:underline" href={`/research/coin/${r.coingeckoCoinId}`}>{r.coingeckoCoinId}</Link></p>}
       <Caps caps={r.capabilities} />
       <p className="text-[11px] text-fg-3">Symbols are display labels only; AXIOR identifies tokens by mint. Tokens outside AXIOR's reviewed registry can be swapped only against USDC or SOL, with the warnings above; nothing here is a recommendation.</p>

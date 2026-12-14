@@ -1,48 +1,49 @@
-# Jupiter Perps adapter (Milestone 2 §6)
+# Futures · Jupiter Perps
 
-Package `@axior/perps` + `apps/web/src/server/perps.ts`. Classification: **LIVE_DATA / READ_ONLY**.
-Execution is **IMPLEMENTED_UNVERIFIED (beta)** since 2026-12-10: the user signs, AXIOR sends the signed request to Jupiter's execute endpoint (ticket-gated, `apps/web/src/server/live/perps-send.ts`), Jupiter's executor co-signs and its keeper executes. No AXIOR-observed mainnet fill yet.
+Open `/futures` for SOL, ETH and BTC perpetual contracts. These contracts have no expiry date. **Demo** supports paper longs and shorts with optional take profit and stop loss. **Live** supports wallet-signed market increases and full closes into USDC, subject to server and venue checks.
 
-## Sources
+**Live execution is an unverified beta.** The adapter supports preparation, inspection, simulation, signing, submission and status tracking. The repository contains no confirmed AXIOR-originated mainnet perpetual open and close. The [historical QA record](evidence/mainnet/SUMMARY.md) covers spot and Earn. A local fork cannot reproduce Jupiter’s executor and keeper.
 
-| Data | Source | Unit |
-|---|---|---|
-| Custody parameters (base fee bps, impact scalar, jump-rate curve, utilization, permissions, max leverage) | Custody accounts owned by `PERPHjGBqRHArX4DySjwM6UJHiR3sWAatqfdBS2qQJu`, decoded by hand from the published Anchor IDL layout | raw program units |
-| Pool info (borrow %/h, utilization, open fee, keeper deadline, liquidity) | `perps-api.jup.ag/v1/pool-info?mint=` | percent; borrow is **% per hour** (docs: "Borrow Rate … (% / hr)") |
-| Mark price, 24h stats | `/v1/market-stats?mint=` | USD |
-| Quote + transaction | `POST /v2/positions/increase` | USD × 1e6, token atomic |
-| Executed fills | `/v1/trades?walletAddress=[&txid=]` | USD, 2 dp |
-| Open positions | `/v1/positions?walletAddress=` | — |
+## Which price matters?
 
-Custodies: SOL `7xS2gz2b…`, ETH `AQCGyheW…`, BTC `5Pv3gM9J…`, USDC `G18jKKXQ…`.
+| Data | Source and use |
+|---|---|
+| Spot chart, 24-hour spot change and paper marks | CoinGecko candles and timestamped prices for `solana`, `ethereum` and `bitcoin`. [Demo](DEMO.md) requires a fresh reference to enter or close. |
+| Venue mark and 24-hour volume | Jupiter Perps market stats. The venue mark can diverge from CoinGecko spot. |
+| Long and short borrow | Jupiter custody accounts on Solana. Longs use the asset custody and shorts use USDC. AXIOR checks the derived hourly rates against Jupiter pool info when available. |
+| Live costs and liquidation | Jupiter’s v2 position quote supplies the transaction estimates. Costs can change before execution. The ticket shows gross exposure before fees separately from posted collateral. |
 
-## Math (all from docs.jup.ag, verified against live data)
+## Live prerequisites and blockers
 
-- Base fee: `increasePositionBps` = `decreasePositionBps` = 6 (0.06%) on size, at open and close.
-- Linear price impact fee bps = `ceil(size_usd×1e6 × 10_000 / tradeImpactFeeScalar)`. The additive impact fee is only charged when a trade pushes the recent long/short imbalance above a threshold. It is not modelled; Jupiter's v2 quote shows the real figure.
-- Borrow: utilization = `(locked + debt) / (owned + debt)`. Then a jump-rate curve gives the yearly bps rate, and `hourly = yearly / 8760`. Longs use the asset custody; shorts use the USDC custody. The USDC custody's `debt` (JLP Loans) is stored with 1e9 extra precision. With that, the derived rate reproduces the API's short utilization (54.94%).
-- Liquidation price (long) = `price − (collateral − closeFee − borrowFee − size/500) × price / size`. 500 is the protocol maximum used for the maintenance margin; opening is capped at 250×.
-- There is **no funding** on JLP markets, so no funding interval is ever assumed.
+Check `GET /api/v1/execution/targets`. The `data.mainnet.perps` object reports whether the server permits opens and closes, its limits and the reason for a pause. Wallet and venue eligibility still apply.
 
-## Verification (unit tests, captured mainnet data in `packages/perps/src/__fixtures__`)
+- **For preparation**, connect a compatible Solana wallet in Live mode. Jupiter needs the wallet to hold the requested USDC for an increase. Keep SOL available for fees and any account rent. Closing requires an open position belonging to that wallet. Preparation depends on working mainnet RPC, Jupiter services and venue permissions.
+- **For submission**, the server needs `MAINNET_BROADCAST_ENABLED=true` and a private, random `EXECUTION_TICKET_SECRET` of at least 32 characters. The global flag enables other eligible mainnet flows too. A user must explicitly approve the transaction in their wallet.
+- **For new exposure**, the server also needs `LIVE_PERPS_ENABLED=true`. Both switches default to off in the [environment template](../.env.example). Pausing only the perpetuals switch leaves eligible closes available. Disabling global broadcast blocks closes through AXIOR as well.
+- **Limits** apply to each increase. USDC collateral starts at $10 and tops out at `LIVE_MAX_TX_USD` ($100 by default). The Live ticket starts at 2× and offers presets from 1.5× to 20×. A $100 increase at 20× adds about $2,000 of gross exposure before fees. The collateral cap does not limit cumulative exposure. The default server slippage ceiling is 300 basis points.
 
-- All three custodies decode (mint, decimals, 6 bps fees, 500× protocol limit, permissions).
-- The derived long/short hourly borrow rates match `pool-info` within its display precision.
-- Real keeper fill `3BkTSiKe…` (SOL long, $770,048.68): base fee $462.03 and linear impact fee $231.01 (3 bps) reproduced to the cent. The tx is confirmed on-chain with err null, signed by the owner, Jupiter's executor and the keeper `perpSnt3…`.
-- The same position's liquidation `4nvqsrPG…` (2.0 h later): the implied borrow rate matches the live hourly rate within 0.0001%/h. The docs formula gives a liquidation trigger at or above the actual $64.32 fill, within $0.15.
-- A v2 quote's liquidation price is reproduced by the formula within $0.01.
+Leverage can consume all posted margin. Borrow charges accrue on the full position. Live brackets, partial closes and dated futures are outside the current ticket. Demo stops have no effect on a live position.
 
-## Request preparation and keeper limitations
+## From preparation to confirmation
 
-`POST /api/v1/perps/prepare` calls Jupiter's v2 builder. Jupiter only builds for a wallet that holds the input on mainnet. The server then:
-1. inspects the transaction (program allowlist, signers);
-2. simulates it on mainnet with sigVerify off. A real build for a public trader wallet simulated with err null at 233,323 CU (read-only preview).
+1. `POST /api/v1/perps/prepare` or `/api/v1/perps/close` asks Jupiter to build the transaction. AXIOR inspects the programs and signers and simulates on mainnet. The result is `PREPARED_NOT_SUBMITTED`. Only eligible requests receive a short-lived HMAC ticket bound to the wallet and transaction message.
+2. The wallet signs the reviewed message. `POST /api/v1/perps/submit` checks the current switches, ticket, exact message, fee payer, wallet signature and keeper pre-signature. [The submission handler](../apps/web/src/server/live/perps-send.ts) forwards the request to Jupiter’s executor for co-signing and broadcast.
+3. The browser retains the public request identifiers locally so the same wallet can resume tracking after a reload. `GET /api/v1/perps/status` checks Solana and Jupiter. A transaction ID alone cannot establish a fill.
 
-The transaction has **three required signers**: the user, Jupiter's executor (`Ag28fGtw…`) and the keeper (`perpSnt3…`). The keeper's signature is already present. The executor's signature is added only inside Jupiter's own `/transaction/execute`. So:
+| Status | Interpretation |
+|---|---|
+| `SUBMITTED_WAITING_FOR_KEEPER` | No confirmed result yet. Wait for the original request. |
+| `AWAITING_INDEX` | Solana confirmed the transaction with the expected signers. A matching Jupiter market trade is still missing. |
+| `FILLED` | Successful on-chain confirmation with the wallet and keeper signatures, plus a positive-size Jupiter trade matching transaction, owner, position and action. |
+| `FAILED` | Solana reported an error on the confirmed transaction. |
+| `EXPIRED_UNSEEN` or `UNKNOWN` | The observation window elapsed without a recorded transaction, or evidence is incomplete. Check the original signature and position before retrying. |
 
-- A prepared request is **never** a completed trade. AXIOR reports it as `PREPARED_NOT_SUBMITTED`.
-- Since 2026-12-10 AXIOR calls `/v2/transaction/execute` from exactly one file (`server/live/perps-send.ts`), only with a user-signed transaction whose message hash matches an HMAC ticket issued after inspection, simulation and the live gates (kill switch, $10 minimum and per-tx cap on USDC collateral, 20× beta limit, keeper pre-signature). A security test pins this. The UI status is "Position request submitted — waiting for keeper" until the keeper-signed transaction is confirmed on-chain.
-- On a local Surfpool fork the transaction cannot be completed (the executor signature is missing), and no keeper watches a fork. Fork execution of perps is therefore **not reproducible locally**. This is documented as `BLOCKED_EXTERNAL_DEPENDENCY` rather than simulated with fake fills.
-- The keeper deadline (`maxRequestExecutionSec`, currently 45 s) is shown to the user.
+Use **Recheck** after an outage. **Dismiss** removes local tracking only. `GET /api/v1/perps/reconcile?wallet=…&tx=…` compares an indexed trade with on-chain evidence and modeled fees.
 
-Settlement reconciliation (`GET /api/v1/perps/reconcile?wallet=&tx=`) compares an executed fill with the on-chain transaction status/signers and with AXIOR's fee model, line by line.
+## Model and evidence
+
+The [fee model](../packages/perps/src/math.ts) applies the custody base rate to size. The captured examples use 6 basis points on opening and closing. Linear impact in basis points is `ceil(sizeUsd × 10⁶ × 10,000 / tradeImpactFeeScalar)`. The model omits any additional imbalance fee. Hourly borrow is approximated as position value × hourly rate × elapsed hours. JLP markets have no periodic funding payment.
+
+For the venue liquidation estimate, the model subtracts close fees, accrued borrow and maintenance margin from collateral. It divides the remainder by position value and multiplies by entry price. Subtract that move for a long or add it for a short. The model uses size ÷ 500 for venue maintenance margin. The separate Demo model uses 0.5%.
+
+[Adapter tests](../packages/perps/src/perps.test.ts) replay [captured Jupiter data](../packages/perps/src/__fixtures__/) to check custody decoding, borrow, fees and liquidation math. The captured keeper trade came from another trader. [Submission tests](../apps/web/src/server/live/perps-live.test.ts) and [status tests](../apps/web/src/server/live/perps-status.test.ts) cover the controls and evidence checks. Live verification still requires an authorized real-funds open and close with independently checked Solana transactions and matching Jupiter trades.

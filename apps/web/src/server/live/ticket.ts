@@ -47,6 +47,6 @@ export function verifyTicket(ticket: string, secret: string, now = Date.now()): 
     throw new TicketError("malformed execution ticket");
   }
   if (body.v !== 1 || (body.kind !== "swap" && body.kind !== "lending" && body.kind !== "perps")) throw new TicketError("unsupported execution ticket");
-  if (!Number.isFinite(body.exp) || now > body.exp) throw new TicketError("execution ticket expired: prepare again (quotes and blockhashes are short-lived)");
+  if (!Number.isFinite(body.exp) || now >= body.exp) throw new TicketError("execution ticket expired: prepare again (quotes and blockhashes are short-lived)");
   return body;
 }

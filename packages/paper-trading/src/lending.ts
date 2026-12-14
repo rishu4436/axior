@@ -1,4 +1,4 @@
-import { Dec, applyBuy } from "@axior/financial-engine";
+import { Dec, applyBuy, simulatedFillPrice } from "@axior/financial-engine";
 import { __internal, DemoValidationError, InsufficientBalanceError, spotMarketOrder, type DemoAccount, type LedgerEntry, type PriceTick } from "./engine";
 
 const { addLedger, nextId, markProcessed } = __internal;
@@ -40,6 +40,9 @@ export interface DemoLoan {
   /** Cost basis carried with the collateral (returned to the spot lot on close). */
   collateralCostBasis: string;
   debtUsd: string;
+  /** Unpaid principal, excluding accrued interest. Optional for persisted v1 accounts. */
+  principalUsd?: string;
+  principalSince?: number;
   interestAccrued: string;
   yieldAccruedQty: string;
   market: LoanMarketSnapshot;
@@ -108,13 +111,25 @@ export function openLoan(acct: DemoAccount, o: OpenLoanOrder, now: number): Demo
   return putLoan(a, { id, clientOrderId: o.clientOrderId, collateralAssetId: o.collateralAssetId, collateralSymbol: o.collateralSymbol, collateralQty: qty.toString(), collateralCostBasis: basisShare.toString(), debtUsd: borrow.toString(), interestAccrued: "0", yieldAccruedQty: "0", market: o.market, openedAt: now, accruedAt: now, status: "OPEN" });
 }
 
-/** Accrue borrow interest (debt grows) and collateral yield (collateral grows) since the last accrual. */
+// A v1 account without an explicit principal already tracks cumulative interest.
+const principalOf = (l: DemoLoan) => l.principalUsd != null
+  ? D(l.principalUsd)
+  : Dec.max(Dec.ZERO, D(l.debtUsd).sub(l.interestAccrued));
+
+/** Difference of cumulative simple accruals. Rounding the two endpoints, rather
+ * than each update interval, makes the result independent of polling frequency. */
+function accrualDelta(principal: Dec, apr: string, start: number, last: number, now: number) {
+  const annual = principal.mul(apr);
+  const through = (at: number) => annual.mul(Dec.from(BigInt(at - start))).div("31536000000");
+  return through(now).sub(through(last));
+}
+
 export function accrueLoan(acct: DemoAccount, loanId: string, now: number): DemoAccount {
   const l = loanOf(acct, loanId);
   if (now <= l.accruedAt) return acct;
-  const years = Dec.from(BigInt(now - l.accruedAt)).div("31536000000");
-  const interest = D(l.debtUsd).mul(D(l.market.borrowApr)).mul(years);
-  const yieldQty = l.market.supplyApr ? D(l.collateralQty).mul(D(l.market.supplyApr)).mul(years) : Dec.ZERO;
+  const interest = accrualDelta(principalOf(l), l.market.borrowApr, l.principalSince ?? l.openedAt, l.accruedAt, now);
+  const collateral = D(l.collateralQty).sub(l.yieldAccruedQty);
+  const yieldQty = l.market.supplyApr ? accrualDelta(collateral, l.market.supplyApr, l.openedAt, l.accruedAt, now) : Dec.ZERO;
   let a = note(acct, now, "LOAN_INTEREST", l.id, `Interest ${interest.toString(6)} USDC added to debt`);
   if (yieldQty.isPositive()) a = note(a, now, "COLLATERAL_YIELD", l.id, `Collateral yield ${yieldQty.toString(9)} ${l.collateralSymbol}`);
   return putLoan(a, { ...l, debtUsd: D(l.debtUsd).add(interest).toString(), interestAccrued: D(l.interestAccrued).add(interest).toString(), collateralQty: D(l.collateralQty).add(yieldQty).toString(), yieldAccruedQty: D(l.yieldAccruedQty).add(yieldQty).toString(), accruedAt: now });
@@ -126,7 +141,10 @@ export function repayLoan(acct: DemoAccount, loanId: string, amountUsd: string, 
   const amt = Dec.min(D(amountUsd), D(l.debtUsd));
   if (!amt.isPositive()) throw new DemoValidationError("Repay amount must be positive");
   a = addLedger(a, now, "LOAN_REPAY", amt.neg(), l.id, `Repay ${amt.toString(6)} USDC`);
-  return putLoan(a, { ...l, debtUsd: D(l.debtUsd).sub(amt).toString() });
+  // Repay interest first. Only the remaining principal earns new interest.
+  const debt = D(l.debtUsd).sub(amt);
+  const principal = Dec.min(principalOf(l), debt);
+  return putLoan(a, { ...l, debtUsd: debt.toString(), principalUsd: principal.toString(), principalSince: l.accruedAt });
 }
 
 /** Repay all debt from cash and return the collateral (with accrued yield) to the spot lot. */
@@ -135,7 +153,7 @@ export function closeLoan(acct: DemoAccount, loanId: string, now: number): DemoA
   let l = loanOf(a, loanId);
   if (D(l.debtUsd).isPositive()) {
     a = addLedger(a, now, "LOAN_REPAY", D(l.debtUsd).neg(), l.id, `Repay ${D(l.debtUsd).toString(6)} USDC (close)`);
-    l = { ...l, debtUsd: "0" };
+    l = { ...l, debtUsd: "0", principalUsd: "0" };
   }
   const h = a.spot[l.collateralAssetId] ?? { assetId: l.collateralAssetId, symbol: l.collateralSymbol, quantity: "0", costBasis: "0", reservedQty: "0" };
   const lot = applyBuy({ quantity: D(h.quantity), costBasis: D(h.costBasis) }, D(l.collateralQty), D(l.collateralCostBasis));
@@ -168,7 +186,13 @@ export function leveragedBuy(acct: DemoAccount, o: LeveragedBuyOrder, now: numbe
   if (!eq.isPositive() || lev.lt("1")) throw new DemoValidationError("Equity must be positive and leverage ≥ 1");
   const notional = eq.mul(lev);
   const debt = notional.sub(eq);
-  if (debt.div(notional).gt(D(o.market.maxLtv))) throw new DemoValidationError(`Leverage ${lev.toString()}× needs LTV above the market max ${D(o.market.maxLtv).mul("100").toString(2)}%`);
+  const mark = D(o.tick.price);
+  if (o.tick.assetId !== o.assetId || !mark.isPositive()) throw new DemoValidationError("Need a valid price for the collateral asset");
+  const px = simulatedFillPrice("BUY", mark, o.slippageBps);
+  const qty = notional.div(px, "FLOOR").round(9, "FLOOR");
+  const collateralValue = qty.mul(mark, "FLOOR");
+  if (!collateralValue.isPositive()) throw new DemoValidationError("Trade too small for the collateral precision");
+  if (debt.gt(collateralValue.mul(o.market.maxLtv, "FLOOR"))) throw new DemoValidationError(`Leverage ${lev.toString()}× exceeds the market max LTV of ${D(o.market.maxLtv).mul("100").toString(2)}% after slippage`);
   let a = markProcessed(acct, o.clientOrderId);
   let id: string;
   [a, id] = nextId(a, "loan");
@@ -176,8 +200,6 @@ export function leveragedBuy(acct: DemoAccount, o: LeveragedBuyOrder, now: numbe
   const before = a.spot[o.assetId];
   const qtyBefore = before ? D(before.quantity) : Dec.ZERO;
   const basisBefore = before ? D(before.costBasis) : Dec.ZERO;
-  const px = D(o.tick.price).mul(Dec.ONE.add(Dec.from(BigInt(o.slippageBps)).div("10000")), "CEIL");
-  const qty = notional.div(px, "FLOOR").round(9, "FLOOR");
   a = spotMarketOrder(a, { clientOrderId: `${o.clientOrderId}:buy`, side: "BUY", assetId: o.assetId, symbol: o.symbol, quantity: qty.toString(), tick: o.tick, feeBps: o.feeBps, slippageBps: o.slippageBps }, now);
   const h = a.spot[o.assetId]!;
   const basis = D(h.costBasis).sub(basisBefore);

@@ -3,13 +3,17 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { Dec, perpPnl } from "@axior/financial-engine";
-import { cancelOrder, closePerp, perpLiquidationPrice, type DemoAccount } from "@axior/paper-trading";
-import { api } from "@/lib/api";
+import { cancelOrder, perpLiquidationPrice, type DemoAccount } from "@axior/paper-trading";
+import { api, type ApiOk } from "@/lib/api";
 import { useApp } from "@/store/app";
 import { fmtUsd, shortAddr } from "@/lib/format";
-import { DEMO_ASSUMPTIONS } from "@/lib/assets";
+import { useNow } from "@/lib/hooks";
+import type { PriceMap } from "@/lib/types";
+import { FUTURES_CONTRACTS, type PerpSnapshot } from "@/components/futures/contracts";
+import { paperMarkets, paperPrices, paperTick } from "@/components/futures/paper";
+import { usePaperExit } from "@/components/futures/usePaperExit";
 import { EmptyState, Badge, ErrorNote } from "@/components/ui";
-import type { PriceInfo } from "./OrderPanel";
+import { PaperReport } from "./ExecutionReport";
 
 const TABS = ["Positions", "Open orders", "Fills", "Ledger"] as const;
 const th = "px-3 py-1.5 text-left font-medium text-fg-3";
@@ -44,8 +48,13 @@ export function LiveWalletTable() {
   );
 }
 
-function Positions({ demo, marks, prices }: { demo: DemoAccount; marks: Record<string, string | undefined>; prices: Record<string, PriceInfo> }) {
-  const updateDemo = useApp((s) => s.updateDemo);
+function Positions({ demo, marks, prices }: { demo: DemoAccount; marks: Record<string, string | undefined>; prices?: ApiOk<PriceMap> }) {
+  const closePaper = usePaperExit();
+  const now = useNow(5_000);
+  const quotes = paperPrices(prices);
+  // DemoPriceEngine owns the poll. Observe the same cache without starting another network request.
+  const venue = useQuery({ queryKey: ["perps-markets"], queryFn: () => api<PerpSnapshot>("/api/v1/perps/markets"), enabled: false });
+  const markets = paperMarkets(venue.data, now);
   const [err, setErr] = useState<string | null>(null);
   const spot = Object.values(demo.spot).filter((h) => !Dec.from(h.quantity).isZero());
   const perps = demo.perps.filter((p) => p.status === "OPEN");
@@ -75,10 +84,16 @@ function Positions({ demo, marks, prices }: { demo: DemoAccount; marks: Record<s
             );
           })}
           {perps.map((p) => {
-            const m = marks[p.assetId];
-            const pnl = m ? perpPnl(p.side, Dec.from(p.size), Dec.from(p.entryPrice), Dec.from(m)) : null;
+            const contract = FUTURES_CONTRACTS.find((c) => c.id === p.assetId);
+            const m = contract && paperTick(contract, quotes?.[contract.coingeckoId], now)?.price;
+            const market = markets.find((v) => v.asset === contract?.symbol);
+            const pnl = m ? perpPnl(p.side, Dec.from(p.size), Dec.from(p.entryPrice), Dec.from(m)).add(p.fundingAccrued).sub(p.feesPaid) : null;
             const liq = perpLiquidationPrice(p);
-            const pi = prices[p.assetId];
+            const close = () => {
+              if (!contract) return;
+              setErr(null);
+              try { closePaper(p.id, contract); } catch (e) { setErr((e as Error).message); }
+            };
             return (
               <tr key={p.id} className="border-b border-line/60">
                 <td className={td}>{p.symbol}-PERP <Badge tone={p.side === "LONG" ? "pos" : "neg"}>{p.side} {Dec.from(p.leverage).toString(0)}x</Badge>{p.takeProfit && <span className="ml-1 text-[10px] text-fg-3">TP {fmtUsd(Number(p.takeProfit))}</span>}{p.stopLoss && <span className="ml-1 text-[10px] text-fg-3">SL {fmtUsd(Number(p.stopLoss))}</span>}</td>
@@ -89,7 +104,8 @@ function Positions({ demo, marks, prices }: { demo: DemoAccount; marks: Record<s
                 <td className={`${td} num text-right ${pnl == null ? "" : pnl.isNegative() ? "text-neg" : "text-pos"}`}>{pnl ? fmtUsd(pnl.toNumber()) : "—"}</td>
                 <td className={`${td} num text-right text-warn`}>{liq ? fmtUsd(liq.toNumber()) : "—"}</td>
                 <td className={`${td} text-right`}>
-                  <button disabled={!m || !pi?.lastUpdatedAt} onClick={() => { setErr(null); try { updateDemo((a) => closePerp(a, p.id, { assetId: p.assetId, price: m!, observedAt: pi!.lastUpdatedAt!, source: "coingecko:simple/price" }, DEMO_ASSUMPTIONS.perpFeeBps, DEMO_ASSUMPTIONS.perpSlippageBps)); } catch (e) { setErr((e as Error).message); } }} className="rounded border border-line px-2 py-0.5 text-[11px] hover:bg-hover disabled:opacity-40">Close</button>
+                  <button disabled={!m} onClick={close} className="rounded border border-line px-2 py-0.5 text-[11px] hover:bg-hover disabled:opacity-40">Close</button>
+                  {!m ? <p className="text-[10px] text-warn">Waiting for a fresh mark</p> : !market && <p className="text-[10px] text-warn">Borrow rate unavailable</p>}
                 </td>
               </tr>
             );
@@ -100,7 +116,7 @@ function Positions({ demo, marks, prices }: { demo: DemoAccount; marks: Record<s
   );
 }
 
-export function BottomDrawer({ marks, prices }: { marks: Record<string, string | undefined>; prices: Record<string, PriceInfo> }) {
+export function BottomDrawer({ marks, prices }: { marks: Record<string, string | undefined>; prices?: ApiOk<PriceMap> }) {
   const mode = useApp((s) => s.mode);
   const demo = useApp((s) => s.demo);
   const updateDemo = useApp((s) => s.updateDemo);
@@ -134,10 +150,13 @@ export function BottomDrawer({ marks, prices }: { marks: Record<string, string |
           )
         ) : tab === "Fills" ? (
           demo.fills.length === 0 ? <EmptyState title="No demo fills yet" /> : (
+            <>
+            <PaperReport fill={demo.fills[demo.fills.length - 1]!} />
             <table className="w-full min-w-[760px] text-[12px]"><thead><tr className="border-b border-line"><th className={th}>Time</th><th className={th}>Market</th><th className={th}>Side</th><th className={`${th} text-right`}>Qty</th><th className={`${th} text-right`}>Ref. price</th><th className={`${th} text-right`}>Fill price</th><th className={`${th} text-right`}>Fee</th><th className={`${th} text-right`}>Realized</th><th className={th}>Price source</th></tr></thead>
               <tbody>{[...demo.fills].reverse().map((f) => (
                 <tr key={f.id} className="border-b border-line/60"><td className={`${td} num text-fg-3`}>{t(f.at)}</td><td className={td}>{f.symbol}{f.instrument === "PERP" ? "-PERP" : "/USDC"}</td><td className={`${td} ${f.side === "BUY" || f.side === "LONG" ? "text-pos" : "text-neg"}`}>{f.side}</td><td className={`${td} num text-right`}>{n(f.quantity, 6)}</td><td className={`${td} num text-right`}>{fmtUsd(Number(f.referencePrice))}</td><td className={`${td} num text-right`}>{fmtUsd(Number(f.fillPrice))}</td><td className={`${td} num text-right`}>{fmtUsd(Number(f.fee), { dp: 4 })}</td><td className={`${td} num text-right ${f.realizedPnl ? (Number(f.realizedPnl) < 0 ? "text-neg" : "text-pos") : ""}`}>{f.realizedPnl ? fmtUsd(Number(f.realizedPnl)) : "—"}</td><td className={`${td} text-[11px] text-fg-3`} title={`Observed ${t(f.priceObservedAt)}`}>{f.priceSource}</td></tr>
               ))}</tbody></table>
+            </>
           )
         ) : (
           <table className="w-full min-w-[640px] text-[12px]"><thead><tr className="border-b border-line"><th className={th}>#</th><th className={th}>Time</th><th className={th}>Type</th><th className={`${th} text-right`}>Cash change</th><th className={`${th} text-right`}>Cash after</th><th className={th}>Note</th></tr></thead>

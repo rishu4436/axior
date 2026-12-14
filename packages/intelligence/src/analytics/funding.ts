@@ -88,9 +88,10 @@ export function backtestFundingCarry(coin: string, pts: FundingPoint[], p: Fundi
       if (!inPos && apr >= p.entryThresholdApr) { inPos = true; fees += legFee; trades++; }
       else if (inPos && apr <= p.exitThresholdApr) { inPos = false; fees += legFee; trades++; }
     }
+    // Include both legs of the forced close in the final point shown to users.
+    if (i === pts.length - 1 && inPos) { fees += legFee; trades++; }
     equity.push([pts[i]!.t, funding - fees]);
   }
-  if (inPos) { fees += legFee; trades++; }
   const hours = pts.length, net = funding - fees;
   return {
     venue: "hyperliquid", coin, from: pts.length ? new Date(pts[0]!.t).toISOString() : "", to: pts.length ? new Date(pts[pts.length - 1]!.t).toISOString() : "", hours, hoursInPosition: hoursIn, trades,

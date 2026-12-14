@@ -4,7 +4,7 @@ import { Dec } from "@axior/financial-engine";
 import { decodeMint, decodePriceUpdateV2, fetchHermesLatest, getMultipleAccounts, HermesError, type HermesPrice, type MintInfo, type PythPrice } from "@axior/solana";
 import { ctx } from "./context";
 import { getLendingMarkets } from "./lending";
-import { buildReference, hermesQuote, pickQuote, type Quote, type ReferenceView } from "./rwa-reference";
+import { buildReference, hermesQuote, pickQuote, usEquitySessionOpen, type Quote, type ReferenceView } from "./rwa-reference";
 
 export interface RwaCollateral { venue: "jupiter-lend" | "kamino"; marketId: string; debt: string; maxLtv: number; liquidationThreshold: number | null; borrowRate: number | null; rateKind: "APR" | "APY"; borrowableAtomic: string | null; debtDecimals: number | null }
 export interface RwaIntel {
@@ -26,7 +26,9 @@ function onChainQuote(p: PythPrice | null, label: string, account: string): Quot
 }
 
 export async function getRwaIntelligence() {
-  if (g.__axiorRwaIntel && Date.now() - g.__axiorRwaIntel.at < 60_000) return g.__axiorRwaIntel.data;
+  const cached = g.__axiorRwaIntel;
+  const requestedAt = Date.now();
+  if (cached && requestedAt - cached.at < 60_000 && usEquitySessionOpen(cached.data.fetchedAt) === usEquitySessionOpen(requestedAt)) return cached.data;
   const xs = verifiedAssets().filter((a) => a.categories.includes("TOKENIZED_SECURITY"));
   const rpc = ctx().rpcUrl;
   const hermesKey = ctx().env.PYTH_HERMES_API_KEY;

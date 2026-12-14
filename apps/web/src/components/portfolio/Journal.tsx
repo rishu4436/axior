@@ -1,5 +1,7 @@
 "use client";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
+import { X } from "lucide-react";
+import { SwapReport, PaperReport } from "../trade/ExecutionReport";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { filterJournal, journalCsv, journalEntries, journalJson, journalReport, parseTags, JOURNAL_MIN_SAMPLE, type JournalEntry, type Mark, type ReceiptLabel } from "@axior/babygecko";
 import { useApp } from "@/store/app";
@@ -44,6 +46,8 @@ export function Journal() {
   const [win, setWin] = useState<(typeof WINDOWS)[number]["k"]>("7d");
   const [label, setLabel] = useState<ReceiptLabel>("PAPER");
   const [symbol, setSymbol] = useState(""), [tag, setTag] = useState(""), [text, setText] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
   const [now] = useState(() => Date.now());
@@ -64,6 +68,8 @@ export function Journal() {
   const symbols = [...new Set(all.filter((e) => e.label === label).map((e) => e.symbol))];
   const tags = [...new Set(all.flatMap((e) => e.tags))];
   const paper = label === "PAPER";
+  const selectedFill = paper && selected ? demo?.fills.find((f) => f.id === selected) : null;
+  const selectedReceipt = selected && wallet ? receipts.find((r) => r.signature === selected && r.classification === label && r.wallet === wallet) : null;
 
   return (
     <Panel title={<span className="flex items-center gap-2">Journal <Badge tone="neutral">On demand · this browser</Badge></span>} className="mt-3">
@@ -129,7 +135,14 @@ export function Journal() {
                   <Fragment key={e.id}>
                     <tr className="border-t border-line align-top" data-testid="journal-row" data-label={e.label}>
                       <td className="px-3 py-1.5 num text-fg-3">{ist(e.at)}</td>
-                      <td>{e.detail} <Badge tone={e.label === "PAPER" ? "mint" : "brand"}>{e.label}</Badge></td>
+                      <td>
+                        {e.detail} <Badge tone={e.label === "PAPER" ? "mint" : "brand"}>{e.label}</Badge>
+                        {e.instrument !== "PERP" && (
+                          <button data-testid="journal-execution" className="ml-1 text-[11px] text-brand-fg hover:underline" onClick={() => { setSelected(e.id); dialog.current?.showModal(); }}>
+                            View execution
+                          </button>
+                        )}
+                      </td>
                       <td className="num text-right">{px(e.fillPrice)}</td>
                       <td className="num text-right">{bps(e.shortfallBps)}</td>
                       <td className="num text-right">{e.fee != null ? fmtUsd(e.fee, { dp: 2 }) : e.feeSol != null ? `${e.feeSol.toFixed(6)} SOL` : "—"}</td>
@@ -148,6 +161,13 @@ export function Journal() {
             </table>
           </div>
         )}
+        <dialog ref={dialog} aria-label="Execution details" className="m-auto max-h-[85dvh] w-[min(420px,92vw)] rounded-xl border border-line bg-surface p-3 text-fg backdrop:bg-black/60" onClose={() => setSelected(null)}>
+          <div className="mb-2 flex items-center justify-between font-medium">
+            <span>Trade details</span>
+            <button className="rounded-md p-1.5 text-fg-2 hover:bg-hover" aria-label="Close execution details" onClick={() => dialog.current?.close()}><X size={17} /></button>
+          </div>
+          {selectedFill ? <PaperReport fill={selectedFill} /> : selectedReceipt ? <SwapReport receipt={selectedReceipt} /> : <p className="text-fg-3">No matching receipt in this account.</p>}
+        </dialog>
         <p className="text-[11px] text-fg-3">To reset demo trades themselves, use Settings → Demo account. Clearing here removes only your notes and tags.</p>
       </div>
     </Panel>

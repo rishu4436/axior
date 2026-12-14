@@ -55,6 +55,7 @@ const usd = (s: string | null | undefined, dp = 2) => (s == null ? "—" : signe
 function StrategyRow({ s, days }: { s: Strategy; days: number }) {
   const [open, setOpen] = useState(false);
   const h = s.horizons.find((x) => x.days === days);
+  const noLiquidation = s.id === "spot" || (s.id === "lend" && Number(s.capitalUsd) === Number(s.notionalUsd));
   const carryNet = h ? Number(h.carryCostUsd) - Number(h.carryIncomeUsd) : null;
   return (
     <>
@@ -71,7 +72,7 @@ function StrategyRow({ s, days }: { s: Strategy; days: number }) {
         <td className="num px-2 py-1.5 text-right">{s.feasible && carryNet != null ? signedUsd(carryNet) : "—"}</td>
         <td className="num px-2 py-1.5 text-right font-medium text-fg" data-testid={`cost-total-${s.id}`}>{s.feasible && h ? usd(h.totalUsd) : "—"}{s.feasible && h?.missing.length ? "+" : ""}</td>
         <td className="num px-2 py-1.5 text-right text-fg-3">{s.feasible && h?.totalBps ? `${Number(h.totalBps).toFixed(1)}` : "—"}</td>
-        <td className="num px-2 py-1.5 text-right">{s.liquidationPrice ? fmtUsd(Number(s.liquidationPrice)) : "None"}</td>
+        <td className="num px-2 py-1.5 text-right">{!s.feasible ? "—" : s.liquidationPrice ? fmtUsd(Number(s.liquidationPrice)) : noLiquidation ? "None" : "Unavailable"}</td>
       </tr>
       {open && (
         <tr className="border-b border-line/70 bg-bg/60">
@@ -125,7 +126,9 @@ export function TrueCostPanel({ asset, defaultNotional = "1000", defaultSide = "
   const qs = `asset=${asset}&side=${side}&notionalUsd=${notional}&leverage=${lev}`;
   const q = useQuery({ queryKey: ["cost", req], queryFn: () => api<CostCompare>(`/api/v1/cost/compare?${req}`), enabled: !!req, staleTime: 30_000, retry: false });
   const d = q.data?.data;
-  const best = d?.ranking[String(days)]?.[0];
+  const ranked = d?.ranking[String(days)]?.filter((r) => r.complete) ?? [];
+  const best = ranked[0];
+  const partial = d?.strategies.some((s) => s.feasible && s.horizons.find((h) => h.days === days)?.missing.length);
   return (
     <div className="space-y-2 text-[12px]" data-testid="true-cost-panel">
       <div className={`grid gap-2 ${compact ? "grid-cols-2" : "grid-cols-2 md:grid-cols-4"}`}>
@@ -148,7 +151,8 @@ export function TrueCostPanel({ asset, defaultNotional = "1000", defaultSide = "
               <tbody>{d.strategies.map((s) => <StrategyRow key={s.id} s={s} days={days} />)}</tbody>
             </table>
           </div>
-          {best && <p className="text-[11px] text-fg-2" data-testid="cost-best">Lowest estimated {days}-day cost: <span className="font-medium text-fg">{best.label}</span> ({usd(best.totalUsd)}).{d.ranking[String(days)]!.slice(1).map((r) => ` ${r.label}: +${usd(r.deltaVsBestUsd)}.`).join("")}</p>}
+          {best && <p className="text-[11px] text-fg-2" data-testid="cost-best">Lowest estimated {days}-day cost{partial ? " among complete estimates" : ""} is <span className="font-medium text-fg">{best.label}</span> ({usd(best.totalUsd)}).{ranked.slice(1).map((r) => ` ${r.label} costs ${usd(r.deltaVsBestUsd)} more.`).join("")}</p>}
+          {partial && <p className="text-[11px] text-warn" data-testid="cost-partial">{!best && "No complete estimate is available for comparison. "}A + marks a partial total. Expand the route to see missing costs.</p>}
           {(d.breakEvenHours.perpVsSpot || d.breakEvenHours.lendVsSpot) && (
             <p className="text-[11px] text-fg-3">Break-even holding time{d.breakEvenHours.perpVsSpot ? ` · perps vs spot ${(n(d.breakEvenHours.perpVsSpot)! / 24).toFixed(1)} days` : ""}{d.breakEvenHours.lendVsSpot ? ` · lend vs spot ${(n(d.breakEvenHours.lendVsSpot)! / 24).toFixed(1)} days` : ""}.</p>
           )}

@@ -7,7 +7,7 @@ import type { Finding } from "@/components/intel/types";
 import type { BorrowMarket } from "@axior/lending";
 import { api } from "@/lib/api";
 import { TRADABLE, isRwa } from "@/lib/assets";
-import { useTradablePrices } from "@/lib/hooks";
+import { PRICE_ASSETS, useTradablePrices } from "@/lib/hooks";
 import { useApp } from "@/store/app";
 import { useAlerts } from "@/store/alerts";
 import { useRwaIntel } from "@/components/RwaIntel";
@@ -56,7 +56,7 @@ export function useMonitorScope() {
     for (const p of demo?.perps ?? []) if (p.status === "OPEN") held.add(p.assetId);
     for (const l of demo?.loans ?? []) if (l.status === "OPEN") held.add(l.collateralAssetId);
     for (const h of wallet.data?.data.holdings ?? []) if (h.assetId && h.verified && Number(h.uiAmountString) > 0) held.add(h.assetId);
-    const watched = TRADABLE.filter((a) => a.coingeckoId && watchlist.includes(a.coingeckoId)).map((a) => a.id);
+    const watched = PRICE_ASSETS.filter((a) => a.coingeckoId && watchlist.includes(a.coingeckoId)).map((a) => a.id);
     return { held: [...held], watched, investigated, walletConnected: !!addr };
   }, [demo, watchlist, investigated, wallet.data, addr]);
 }
@@ -81,9 +81,19 @@ export function AlertEngine() {
       const st = useAlerts.getState();
       const now = Date.now();
       const marks: Record<string, Mark | undefined> = {};
-      for (const a of TRADABLE) { const p = a.coingeckoId ? prices.data?.data[a.coingeckoId] : undefined; if (p?.usd && p.lastUpdatedAt) marks[a.id] = { price: p.usd, observedAt: p.lastUpdatedAt }; }
+      if (!prices.data?.meta?.cacheStatus?.includes("STALE")) {
+        for (const a of PRICE_ASSETS) {
+          const p = a.coingeckoId ? prices.data?.data[a.coingeckoId] : undefined;
+          if (p?.usd && Number.isFinite(p.usd) && p.usd > 0 && p.lastUpdatedAt && p.lastUpdatedAt <= now + 10_000) {
+            marks[a.id] = { price: p.usd, observedAt: p.lastUpdatedAt };
+          }
+        }
+      }
       const perpRates: Parameters<typeof evaluate>[0]["perpRates"] = {};
-      for (const m of perps.data?.data.markets ?? []) { const id = TRADABLE.find((a) => a.symbol.toUpperCase() === m.asset)?.id; if (id) perpRates[id] = { long: m.longBorrowRatePerHour, short: m.shortBorrowRatePerHour, observedAt: perps.data!.meta.fetchedAt }; }
+      for (const m of perps.data?.data.markets ?? []) {
+        const id = PRICE_ASSETS.find((a) => a.symbol.toUpperCase() === m.asset)?.id;
+        if (id) perpRates[id] = { long: m.longBorrowRatePerHour, short: m.shortBorrowRatePerHour, observedAt: perps.data!.meta.fetchedAt };
+      }
       const baseline = { ...st.perpRateBaseline };
       for (const p of demo?.perps ?? []) { const r = perpRates[p.assetId]; if (p.status === "OPEN" && r && !baseline[p.id]) baseline[p.id] = p.side === "LONG" ? r.long : r.short; }
       const loanLiveApr: Parameters<typeof evaluate>[0]["loanLiveApr"] = {};

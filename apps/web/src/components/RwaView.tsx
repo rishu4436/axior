@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { Clock, ShieldCheck } from "lucide-react";
+import { usEquitySession } from "@axior/alerts";
 import { api } from "@/lib/api";
 import type { RwaRow } from "@/lib/types";
 import { changeClass, fmtPct, fmtUsd, shortAddr } from "@/lib/format";
@@ -11,19 +12,6 @@ import { useHydrated, useNow } from "@/lib/hooks";
 import { Badge, ErrorNote, Panel, Segmented, SourceTag, Sparkline, StatusBadge } from "@/components/ui";
 import { AxiorLoader } from "@/components/Brand";
 import { RwaInstrumentIntel, useRwaIntel } from "@/components/RwaIntel";
-
-/** US equity regular session (09:30–16:00 America/New_York, Mon–Fri). Exchange holidays are NOT modeled. */
-function usSession(now: number) {
-  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date(now));
-  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
-  const wd = g("weekday");
-  const mins = Number(g("hour")) * 60 + Number(g("minute"));
-  const weekday = !["Sat", "Sun"].includes(wd);
-  if (weekday && mins >= 570 && mins < 960) return { open: true, label: "US regular session open" };
-  if (weekday && mins >= 240 && mins < 570) return { open: false, label: "US pre-market" };
-  if (weekday && mins >= 960 && mins < 1200) return { open: false, label: "US after-hours" };
-  return { open: false, label: "US market closed" };
-}
 
 export function RwaView() {
   const [type, setType] = useState<"all" | "stock" | "etf" | "commodity">("all");
@@ -34,7 +22,7 @@ export function RwaView() {
   const selected = rows.find((r) => r.id === sel) ?? rows.find((r) => r.solanaInstruments.length > 0) ?? rows[0];
   // The page is prerendered at build time: compute the session only after hydration so server and client HTML match.
   const hydrated = useHydrated();
-  const session = hydrated ? usSession(now) : { open: false, label: "US session…" };
+  const session = hydrated ? usEquitySession(now) : { open: false, label: "US session…" };
   const onSolana = rows.filter((r) => r.solanaInstruments.length).length;
   const intel = useRwaIntel();
   const intelBy = new Map((intel.data?.data.assets ?? []).map((a) => [a.assetId, a]));
@@ -48,7 +36,7 @@ export function RwaView() {
             <p className="text-[12px] text-fg-3">Tokenized equities, ETFs and commodities. {onSolana} of {rows.length} listed here have a verified Solana instrument in the AXIOR registry.</p>
           </div>
           <div className="flex items-center gap-2">
-            <span className={`inline-flex items-center gap-1 text-[11px] ${session.open ? "text-pos" : "text-fg-3"}`} title="Holidays are not modeled"><Clock size={12} />{session.label}</span>
+            <span className={`inline-flex items-center gap-1 text-[11px] ${session.open ? "text-pos" : "text-fg-3"}`} title="Scheduled US equity hours include holidays and early closes. Unexpected halts may differ."><Clock size={12} />{session.label}</span>
             <Segmented label="Asset type" value={type} onChange={setType} options={[{ value: "all", label: "All" }, { value: "stock", label: "Stocks" }, { value: "etf", label: "ETFs" }, { value: "commodity", label: "Commodities" }]} />
           </div>
         </div>

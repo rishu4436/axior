@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { assessPool } from "@axior/coingecko";
+import { assessPool, CoinGeckoError } from "@axior/coingecko";
 import { ctx } from "@/server/context";
 import { fail, fromCg } from "@/server/respond";
 
@@ -15,11 +15,11 @@ export async function GET(req: NextRequest) {
   const c = ctx();
   const notes: string[] = [];
   const keyed = c.flags.coingeckoPlan !== "keyless";
-  if (source === "megafilter" && !keyed) {
-    notes.push("Pool Megafilter requires a CoinGecko paid key (keyless returns 401). Request trending or new pools instead.");
+  if (source === "megafilter" && c.flags.coingeckoPlan !== "pro") {
+    return fail(new CoinGeckoError("Megafilter is not available on the current plan. Choose Trending or New pools.", 401, "PLAN_RESTRICTED", "/onchain/pools/megafilter"));
   }
   if (source === "megafilter") {
-    notes.push("Honeypot / GT-score checks on Megafilter are not supported for Solana (CoinGecko docs). Quality flags below are AXIOR heuristics, not a safety rating.");
+    notes.push("CoinGecko ranks pools by six-hour trends. Solana pools lack a honeypot exclusion filter.");
   }
   try {
     const env =

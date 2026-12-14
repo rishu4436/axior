@@ -8,6 +8,20 @@ const d = (n: string) => (fixture(n) as { data: any }).data;
 const h = (p: Partial<ValuedHolding>): ValuedHolding => ({ mint: "m", assetId: null, symbol: null, category: "crypto", issuerId: null, issuerName: null, amount: 1, priceUsd: 1, ...p });
 
 describe("portfolio intelligence (P4)", () => {
+  it("keeps concentration invariant when the same asset spans multiple accounts", () => {
+    const sol = h({ mint: "wrapped", symbol: "SOL", assetId: "sol", priceUsd: 50 });
+    const split = walletComposition("w", [sol, sol], [S]);
+    const combined = walletComposition("w", [{ ...sol, amount: 2 }], [S]);
+    expect(split.value).toEqual(combined.value);
+    expect(split.value).toMatchObject({ valuedHoldings: 1, totalUsd: 100, hhi: 10000, top1Pct: 100 });
+    expect(split.table!.rows).toEqual(combined.table!.rows);
+    expect(sol.amount).toBe(1);
+    const other = h({ mint: "other", symbol: "SOL", category: "unverified", priceUsd: null });
+    const mixed = walletComposition("w", [sol, other, other], [S]);
+    expect(mixed.value).toMatchObject({ totalUsd: 50, valuedHoldings: 1, unpricedHoldings: 1 });
+    expect(mixed.table!.rows.at(-1)![5]).toBeNull();
+  });
+
   it("composition: weights, HHI, category and issuer exposure; unpriced tokens listed but never valued", () => {
     const f = walletComposition("w", [
       h({ mint: "a", symbol: "SOL", amount: 10, priceUsd: 60 }),

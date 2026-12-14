@@ -24,6 +24,18 @@ describe("perp monitoring", () => {
     expect(a.evidence.liquidationPrice).toMatch(/^90\.452/);
   });
 
+  it.each(["BTC", "ETH", "SOL"])("links all %s position warnings to the matching futures market", (symbol) => {
+    const id = symbol.toLowerCase();
+    const account = perpAcct();
+    account.perps[0] = { ...account.perps[0]!, assetId: id, symbol };
+    const alerts = evaluate(base({
+      demo: account, marks: { [id]: { price: 95, observedAt: T0 } },
+      perpRates: { [id]: { long: "0.0002", short: "0.0001", observedAt: T0 } }, perpRateBaseline: { pos_1: "0.000015" },
+    }));
+    expect(alerts.map((a) => a.kind).sort()).toEqual(["BORROW_COST", "FINANCING_CHANGE", "LIQUIDATION_RISK"]);
+    expect(alerts.every((a) => a.link === `/futures?market=${symbol}`)).toBe(true);
+  });
+
   it("borrow cost as a share of margin uses the live hourly rate; rate change versus baseline", () => {
     const ev = (rate: string, baseline?: string) => evaluate(base({ demo: perpAcct(), marks: mark(120), perpRates: { sol: { long: rate, short: rate, observedAt: T0 } }, perpRateBaseline: baseline ? { pos_1: baseline } : {} }));
     expect(ev("0.000015").filter((a) => a.kind === "BORROW_COST")).toEqual([]); // 1200 × 0.000015 × 24 = 0.432 → 0.43% of 100
@@ -77,6 +89,20 @@ describe("RWA monitoring is personalised by scope", () => {
     expect(usEquitySessionOpen(Date.UTC(2026, 6, 1, 13, 29))).toBe(false); // 09:29 EDT
     expect(usEquitySessionOpen(Date.UTC(2026, 6, 1, 13, 30))).toBe(true); // 09:30 EDT
     expect(ev({ held: [], watched: ["nvdax"], investigated: [] }, Date.UTC(2026, 11, 5, 15, 0)).map((a) => a.kind)).toContain("RWA_MARKET_HOURS");
+  });
+  it("observes exchange holidays and short trading days in New York time", () => {
+    const open = (iso: string) => usEquitySessionOpen(Date.parse(iso));
+    expect(open("2026-04-03T15:00Z")).toBe(false); // Good Friday
+    expect(open("2026-07-03T15:00Z")).toBe(false); // Saturday July 4 observed Friday
+    expect(open("2027-07-05T15:00Z")).toBe(false); // Sunday July 4 observed Monday
+    expect(open("2026-11-26T16:00Z")).toBe(false); // Thanksgiving
+    expect(open("2026-11-27T17:59Z")).toBe(true);
+    expect(open("2026-11-27T18:00Z")).toBe(false);
+    expect(open("2026-12-24T18:00Z")).toBe(false);
+    expect(open("2026-12-25T15:00Z")).toBe(false);
+    expect(open("2027-12-31T15:00Z")).toBe(true); // Saturday New Year exception
+    expect(open("2025-07-03T16:59Z")).toBe(true);
+    expect(open("2025-07-03T17:00Z")).toBe(false);
   });
 });
 

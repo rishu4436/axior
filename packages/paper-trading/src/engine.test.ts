@@ -122,6 +122,13 @@ describe("perpetuals (simulated)", () => {
     expect(a.cash).toBe("1019.772");
     invariant(a);
   });
+  it("records the manual close time separately from the mark timestamp", () => {
+    const opened = openPerp(createDemoAccount("d", "1000", T0), { ...base, clientOrderId: "p", side: "LONG", collateral: "100", leverage: "2", tick: tick("100") }, T0 + 1);
+    const closed = closePerp(opened, opened.perps[0]!.id, tick("100", T0), 6, 0, "MANUAL", T0 + 2);
+    expect(closed.fills.at(-1)).toMatchObject({ at: T0 + 2, priceObservedAt: T0 });
+    expect(closed.perps[0]!.closedAt).toBe(T0 + 2);
+    expect(closed.ledger.at(-1)!.at).toBe(T0 + 2);
+  });
   it("leverage limits and TP/SL validation", () => {
     const a = createDemoAccount("d", "1000", T0);
     expect(() => openPerp(a, { ...base, clientOrderId: "x", side: "LONG", collateral: "10", leverage: "25", tick: tick("100") }, T0)).toThrow(/Leverage/);

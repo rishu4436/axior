@@ -20,8 +20,26 @@ export interface ValuedHolding {
 
 const pct = (x: number, t: number) => (t > 0 ? (x / t) * 100 : null);
 
+/** Token accounts of one mint share a registry identity and a single price.
+ * Native SOL is already mapped to the wrapped SOL mint by the RPC adapter. */
+function byMint(accounts: ValuedHolding[]): ValuedHolding[] {
+  const grouped = new Map<string, ValuedHolding>();
+  for (const h of accounts) {
+    if (!(h.amount > 0) || !Number.isFinite(h.amount)) continue;
+    const asset = grouped.get(h.mint);
+    if (!asset) grouped.set(h.mint, { ...h });
+    else {
+      asset.amount += h.amount;
+      // Never extend a verified valuation to an inconsistent or unpriced input.
+      if (asset.priceUsd !== h.priceUsd || asset.category !== h.category) asset.priceUsd = null;
+    }
+  }
+  return [...grouped.values()];
+}
+
 /** Wallet composition: valued weights, concentration (HHI, top-1, top-3), category and RWA issuer exposure. */
-export function walletComposition(subject: string, holdings: ValuedHolding[], sources: SourceRef[]): Finding {
+export function walletComposition(subject: string, accounts: ValuedHolding[], sources: SourceRef[]): Finding {
+  const holdings = byMint(accounts);
   if (!holdings.length) return unavailable("portfolio.composition", subject, "Wallet composition", "EMPTY", "Solana RPC balances", "The wallet holds no SOL or SPL / Token-2022 balances.", sources);
   const valued = holdings.filter((h) => h.priceUsd != null && h.category !== "unverified").map((h) => ({ ...h, usd: h.amount * h.priceUsd! })).sort((a, b) => b.usd - a.usd);
   const unpriced = holdings.filter((h) => h.priceUsd == null || h.category === "unverified");
@@ -40,7 +58,7 @@ export function walletComposition(subject: string, holdings: ValuedHolding[], so
   const band = hhi >= 5000 ? "highly concentrated" : hhi >= 2500 ? "concentrated" : hhi >= 1500 ? "moderately concentrated" : "diversified";
   return finding({
     kind: "portfolio.composition", subject, title: "Wallet composition", value, availability: unpriced.length ? "PARTIAL" : "AVAILABLE", sources,
-    method: "Balances from Solana RPC (getBalance + getTokenAccountsByOwner, confirmed). Verified registry assets are valued at CoinGecko USD prices. HHI = Σ(weight²) × 10,000 over valued holdings. Bands: <1,500 diversified, 1,500–2,500 moderate, 2,500–5,000 concentrated, ≥5,000 highly concentrated.",
+    method: "Solana RPC balances are grouped by mint, including native and wrapped SOL together. Verified assets use CoinGecko USD prices. HHI = Σ(weight²) × 10,000 across priced assets. Below 1,500 is diversified, 1,500–2,500 moderate, 2,500–5,000 concentrated, and 5,000 or higher highly concentrated.",
     caveats: [
       ...(unpriced.length ? [`${unpriced.length} holding(s) are unverified or unpriced. They are listed but not valued, so weights cover verified holdings only.`] : []),
       "Wallet balances only. Positions held in lending, perps or LP programs are not included.",

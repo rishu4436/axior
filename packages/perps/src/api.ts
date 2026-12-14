@@ -111,7 +111,7 @@ export async function fetchTrades(walletAddress: string, fetchImpl: Fetch = fetc
 }
 export async function fetchTradeByTx(txid: string, walletAddress: string, fetchImpl: Fetch = fetch): Promise<PerpTrade | null> {
   const d = z.object({ dataList: z.array(tradeSchema) }).parse(await getJson(fetchImpl, `${PERPS_API}/v1/trades?walletAddress=${walletAddress}&txid=${txid}`));
-  return d.dataList[0] ?? null;
+  return d.dataList.find((trade) => trade.txHash === txid && trade.owner === walletAddress) ?? null;
 }
 export async function fetchPositions(walletAddress: string, fetchImpl: Fetch = fetch): Promise<unknown[]> {
   const d = z.object({ dataList: z.array(z.unknown()) }).parse(await getJson(fetchImpl, `${PERPS_API}/v1/positions?walletAddress=${walletAddress}`));
