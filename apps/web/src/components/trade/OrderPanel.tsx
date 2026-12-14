@@ -313,7 +313,7 @@ function LiveSpot({ asset, price, solPrice }: { asset: AssetRecord; price: Price
             <Row key={l.label} k={<span>{l.label} <span className="text-[10px] text-fg-3">{l.kind === "UNAVAILABLE" ? "" : l.kind.toLowerCase()}</span></span>} v={l.usd ? fmtUsd(l.usd.toNumber(), { dp: 4 }) : <span className="text-fg-3">{l.label.startsWith("Route") ? "Included in quote" : l.label.startsWith("Priority") ? "After prepare" : "Unavailable"}</span>} />
           ))}
           <div className="mt-1 border-t border-line pt-1"><Row k="Total (known + estimated)" v={<span className="text-fg">{fmtUsd(cost.totalKnownAndEstimatedUsd.toNumber(), { dp: 4 })}{cost.totalBps ? ` · ${cost.totalBps.toString(1)} bps` : ""}</span>} /></div>
-          <p className="mt-1 text-[11px] text-fg-3">Slippage tolerance sets the minimum received and is excluded from cost. The CoinGecko reference can lag on-chain prices.</p>
+          <p className="mt-1 text-[11px] text-fg-3">Slippage tolerance sets the output floor. It adds no fee. CoinGecko prices can lag on-chain trades.</p>
         </div>
       )}
 

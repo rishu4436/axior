@@ -232,7 +232,9 @@ export function MarketsView() {
           ) : tab === "longtail" ? (
             <>
               <div className="border-b border-line px-3 py-2 text-[12px] text-fg-2">
-                Open a pool to inspect its base mint, candles and trades. <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by CoinGecko ↗</a>
+                Open a pool to inspect its base mint, candles and trades. {meta?.plan === "keyless"
+                  ? <a href="https://www.geckoterminal.com/solana/pools" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by GeckoTerminal ↗</a>
+                  : <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by CoinGecko ↗</a>}
                 <p className="mt-1 text-[11px] text-fg-3">Quality score is a transparent heuristic based on liquidity, turnover, volatility, age and buy/sell balance. A high score cannot establish token safety.</p>
               </div>
               <DataTable rows={lt.data?.data ?? []} cols={longtailCols(ltSource)} rowKey={(r) => r.poolAddress} filter={filter} onRow={(r) => { const href = poolLink(r, ltSource); if (href) router.push(href); }} />
