@@ -1,7 +1,11 @@
 import "server-only";
+import { USDC_MINT } from "@axior/asset-registry";
 import { Dec } from "@axior/financial-engine";
 import {
   JLP_ASSETS,
+  JLP_POOL,
+  JUPITER_PERPS_PROGRAM,
+  PerpsApiError,
   JUPITER_PERPS_KEEPER_SIGNER,
   USDC_CUSTODY,
   buildClose,
@@ -22,11 +26,12 @@ import {
   type IncreaseRequest,
   type PoolInfo,
 } from "@axior/perps";
-import { VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { PERPS_ALLOWLIST, getMultipleAccounts, inspectTransaction, messageHashOf, simulateTransaction, rpc } from "@axior/solana";
 import { ctx } from "./context";
+import type { PerpRequest, PerpStatus } from "../lib/perp-request";
 import { liveConfig } from "./live/policy";
-import { decidePerpLive } from "./live/perps-policy";
+import { decidePerpLive, PERPS_MAX_LEVERAGE } from "./live/perps-policy";
 import { issueTicket } from "./live/ticket";
 
 export type PerpAsset = "SOL" | "ETH" | "BTC";
@@ -132,6 +137,18 @@ export function estimatePerpOpen(m: PerpMarket, side: "long" | "short", sizeUsd:
 
 export interface PerpPrepareRequest extends IncreaseRequest {}
 
+/** Jupiter's position address binds the wallet, market, collateral custody and side.
+ * AXIOR increases use market collateral for longs and USDC collateral for shorts. */
+function increasePositionAddress(req: PerpPrepareRequest) {
+  const custody = JLP_ASSETS.find((m) => m.asset === req.asset)!.custody;
+  const collateral = req.side === "long" ? custody : USDC_CUSTODY;
+  const keys = [req.walletAddress, JLP_POOL, custody, collateral].map((key) => new PublicKey(key).toBuffer());
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("position"), ...keys, Buffer.from([req.side === "long" ? 1 : 2])],
+    new PublicKey(JUPITER_PERPS_PROGRAM),
+  )[0].toBase58();
+}
+
 const TICKET_TTL_MS = 60_000;
 
 /** Which required signers already carry a (non-zero) signature in Jupiter's built transaction. */
@@ -169,7 +186,9 @@ async function inspectSimulateEvaluate(tx: string | null, wallet: string, gate: 
     simulation,
     messageHash,
     keeper: { jupiterSigners, presigned, keeperPresigned: presigned.includes(JUPITER_PERPS_KEEPER_SIGNER) },
-    live: { enabled: cfg.enabled, eligible: d.eligible && !!ticket, maxCollateralUsd: cfg.maxTxUsd, reasons: d.reasons, ticket, ticketExpiresAt },
+    wallet,
+    slippageBps: gate.slippageBps,
+    live: { enabled: cfg.enabled && (gate.action === "decrease-position" || cfg.perpsEnabled), eligible: d.eligible && !!ticket, maxCollateralUsd: cfg.maxTxUsd, reasons: d.reasons, ticket, ticketExpiresAt },
   };
 }
 
@@ -181,9 +200,15 @@ async function inspectSimulateEvaluate(tx: string | null, wallet: string, gate: 
 export async function preparePerpIncrease(req: PerpPrepareRequest) {
   const built = await buildIncrease(req);
   const q = built.quote;
+  if (q.side !== req.side || built.positionPubkey !== increasePositionAddress(req)) {
+    throw new PerpsApiError(422, "POSITION_MISMATCH", "Jupiter's position does not match this wallet, market and side. Refresh the quote.");
+  }
+  if (!(Number(q.leverage) > 0) || !(Number(q.leverage) <= PERPS_MAX_LEVERAGE) || !/^[1-9]\d*$/.test(q.sizeUsdDelta)) {
+    throw new PerpsApiError(422, "INVALID_EXPOSURE", "The resulting leverage or exposure is outside AXIOR's beta limits.");
+  }
   const u = (x: string) => Dec.fromAtomic(BigInt(x), 6).toString(6);
   const collateralUsd = req.inputToken === "USDC" ? Number(req.inputTokenAmount) / 1e6 : null;
-  const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "increase-position", collateralUsd, leverage: Number(req.leverage), inputToken: req.inputToken }, (h, jupiterSigners, presigned) => ({
+  const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "increase-position", slippageBps: Number(req.maxSlippageBps), collateralUsd, leverage: Number(req.leverage), inputToken: req.inputToken }, (h, jupiterSigners, presigned) => ({
     v: 1, kind: "perps", wallet: req.walletAddress, messageHash: h, notionalUsd: (collateralUsd ?? 0).toFixed(2), exp: Date.now() + TICKET_TTL_MS,
     perps: { action: "increase-position", positionPubkey: built.positionPubkey, asset: req.asset, side: req.side, collateralUsd: (collateralUsd ?? 0).toFixed(2), sizeUsd: u(q.positionSizeUsd), leverage: q.leverage, jupiterSigners, presigned },
   }));
@@ -207,20 +232,29 @@ export async function preparePerpIncrease(req: PerpPrepareRequest) {
     },
     txMetadata: built.txMetadata ?? null,
     ...ev,
-    keeper: { ...ev.keeper, submission: "Signed by you, then sent to Jupiter's execute endpoint, where Jupiter's executor co-signs and its keeper executes. Until that transaction is observed confirmed on-chain, the status is \"waiting for keeper\"." },
+    keeper: { ...ev.keeper, submission: "You sign and Jupiter co-signs. A fill requires on-chain keeper confirmation and a matching trade in the Jupiter index." },
   };
 }
 
 /** Prepare closing an ENTIRE open position (proceeds in USDC). Same inspection, simulation and ticket gates. */
 export async function preparePerpClose(req: { walletAddress: string; positionPubkey: string; maxSlippageBps: string }) {
   const open = await fetchOpenPositions(req.walletAddress);
-  const pos = open.find((p) => p.positionPubkey === req.positionPubkey);
+  const pos = open.positions.find((p) => p.positionPubkey === req.positionPubkey);
+  if (!pos && open.unreadableCount) {
+    throw new PerpsApiError(422, "INCOMPLETE_POSITIONS", "Some Jupiter positions could not be read. Check your positions on Jupiter before continuing.");
+  }
   if (!pos) throw Object.assign(new Error("Position not found among this wallet's open Jupiter Perps positions"), { status: 404 });
   const built = await buildClose({ positionPubkey: req.positionPubkey, receiveToken: "USDC", maxSlippageBps: req.maxSlippageBps });
   const q = built.quote;
   const u = (x: string) => Dec.fromAtomic(BigInt(x), 6).toString(6);
-  const asset = JLP_ASSETS.find((a) => a.mint === pos.marketMint)?.asset ?? "?";
-  const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "decrease-position", collateralUsd: null, leverage: null }, (h, jupiterSigners, presigned) => ({
+  const asset = JLP_ASSETS.find((a) => a.mint === pos.marketMint)?.asset;
+  if (!asset || built.positionPubkey !== pos.positionPubkey || q.side !== pos.side) {
+    throw new PerpsApiError(422, "POSITION_MISMATCH", "Jupiter's close quote does not match the selected position. Refresh your positions.");
+  }
+  if (q.transferTokenMint !== USDC_MINT || !/^\d+$/.test(q.transferAmountToken)) {
+    throw new PerpsApiError(422, "PAYOUT_MISMATCH", "Unable to verify the USDC payout. Review the position on Jupiter.");
+  }
+  const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "decrease-position", slippageBps: Number(req.maxSlippageBps), collateralUsd: null, leverage: null }, (h, jupiterSigners, presigned) => ({
     v: 1, kind: "perps", wallet: req.walletAddress, messageHash: h, notionalUsd: u(q.transferAmountUsd), exp: Date.now() + TICKET_TTL_MS,
     perps: { action: "decrease-position", positionPubkey: req.positionPubkey, asset, side: q.side, collateralUsd: pos.collateral, sizeUsd: u(q.sizeUsdDelta), leverage: pos.leverage, jupiterSigners, presigned },
   }));
@@ -230,29 +264,42 @@ export async function preparePerpClose(req: { walletAddress: string; positionPub
     action: "decrease-position" as const,
     positionPubkey: built.positionPubkey,
     unsignedTx: built.serializedTxBase64,
-    quote: { side: q.side, sizeUsd: u(q.sizeUsdDelta), closeFeeUsd: u(q.closeFeeUsd), borrowFeeUsd: u(q.outstandingBorrowFeeUsd), priceImpactFeeUsd: u(q.priceImpactFeeUsd), totalFeeUsd: u(q.totalFeeUsd), pnlAfterFeesUsd: u(q.pnlAfterFeesUsd.replace(/^-/, "")), pnlNegative: q.pnlAfterFeesUsd.startsWith("-"), pnlAfterFeesPercent: q.pnlAfterFeesPercent, receiveUsdc: u(q.transferAmountUsd) },
+    quote: { side: q.side, sizeUsd: u(q.sizeUsdDelta), closeFeeUsd: u(q.closeFeeUsd), borrowFeeUsd: u(q.outstandingBorrowFeeUsd), priceImpactFeeUsd: u(q.priceImpactFeeUsd), totalFeeUsd: u(q.totalFeeUsd), pnlAfterFeesUsd: u(q.pnlAfterFeesUsd.replace(/^-/, "")), pnlNegative: q.pnlAfterFeesUsd.startsWith("-"), pnlAfterFeesPercent: q.pnlAfterFeesPercent, receiveUsdc: u(q.transferAmountToken) },
     txMetadata: built.txMetadata ?? null,
     ...ev,
   };
 }
 
-/**
- * Honest request status. SUBMITTED_WAITING_FOR_KEEPER until the transaction is observed on-chain:
- * FILLED only when the confirmed transaction (err null) carries Jupiter's keeper signature; FAILED on an on-chain
- * error; EXPIRED_UNSEEN once the keeper deadline plus a grace period passes without the transaction appearing.
- */
-export async function perpRequestStatus(txid: string, submittedAt: number) {
-  const st = await rpc<{ value: ({ slot: number; err: unknown; confirmationStatus: string } | null)[] }>(ctx().rpcUrl, "getSignatureStatuses", [[txid], { searchTransactionHistory: true }]).catch(() => null);
-  const s = st?.value[0] ?? null;
+/** Keep confirmation separate from execution. An index delay or RPC outage never proves a fill or a failure. */
+export async function perpRequestStatus(request: PerpRequest): Promise<PerpStatus & { txid: string; checkedAt: number }> {
+  const { txid, wallet, action, positionPubkey, submittedAt } = request;
+  const url = ctx().rpcUrl;
+  const result = (status: PerpStatus["status"], slot: number | null = null, keeperSigned: boolean | null = null, err: unknown = null) =>
+    ({ txid, status, slot, err, keeperSigned, checkedAt: Date.now() });
+  const st = await rpc<{ value: ({ slot: number; err: unknown; confirmationStatus: string } | null)[] }>(
+    url, "getSignatureStatuses", [[txid], { searchTransactionHistory: true }],
+  ).catch(() => null);
+  if (!st?.value) return result("UNKNOWN");
+  const s = st.value[0];
   if (!s || (s.confirmationStatus !== "confirmed" && s.confirmationStatus !== "finalized")) {
-    const deadline = Number((await getPerpMarkets().catch(() => null))?.markets[0]?.maxRequestExecutionSec ?? 45);
-    const expired = Number.isFinite(submittedAt) && Date.now() > submittedAt + (deadline + 90) * 1000;
-    return { txid, status: expired ? ("EXPIRED_UNSEEN" as const) : ("SUBMITTED_WAITING_FOR_KEEPER" as const), slot: s?.slot ?? null, err: s?.err ?? null, keeperSigned: null, checkedAt: Date.now() };
+    const deadline = Number(g.__axiorPerps?.data.markets[0]?.maxRequestExecutionSec ?? 45);
+    const expired = !s && Date.now() > submittedAt + (deadline + 90) * 1000;
+    return result(expired ? "EXPIRED_UNSEEN" : "SUBMITTED_WAITING_FOR_KEEPER", s?.slot ?? null);
   }
-  if (s.err) return { txid, status: "FAILED" as const, slot: s.slot, err: s.err, keeperSigned: null, checkedAt: Date.now() };
-  const tx = await rpc<{ meta: { err: unknown }; transaction: { message: { accountKeys: { pubkey: string; signer: boolean }[] } } } | null>(ctx().rpcUrl, "getTransaction", [txid, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }]).catch(() => null);
-  const keeperSigned = !!tx?.transaction.message.accountKeys.some((k) => k.signer && k.pubkey === JUPITER_PERPS_KEEPER_SIGNER);
-  return { txid, status: tx && !tx.meta.err && keeperSigned ? ("FILLED" as const) : ("SUBMITTED_WAITING_FOR_KEEPER" as const), slot: s.slot, err: null, keeperSigned: tx ? keeperSigned : null, checkedAt: Date.now() };
+  if (s.err) return result("FAILED", s.slot, null, s.err);
+  const tx = await rpc<{ meta: { err: unknown } | null; transaction: { message: { accountKeys: { pubkey: string; signer: boolean }[] } } } | null>(
+    url, "getTransaction", [txid, { encoding: "jsonParsed", maxSupportedTransactionVersion: 0, commitment: "confirmed" }],
+  ).catch(() => null);
+  if (!tx?.meta) return result("UNKNOWN", s.slot);
+  if (tx.meta.err) return result("FAILED", s.slot, null, tx.meta.err);
+  const keys = tx.transaction.message.accountKeys;
+  const keeperSigned = keys.some((k) => k.signer && k.pubkey === JUPITER_PERPS_KEEPER_SIGNER);
+  if (!keeperSigned || !keys[0]?.signer || keys[0].pubkey !== wallet) return result("UNKNOWN", s.slot, keeperSigned);
+  const trade = await fetchTradeByTx(txid, wallet).catch(() => null);
+  const expected = action === "increase-position" ? "Increase" : "Decrease";
+  const matched = trade && trade.txHash === txid && trade.owner === wallet && trade.positionPubkey === positionPubkey
+    && trade.action === expected && trade.orderType === "Market" && Number.isFinite(Number(trade.size)) && Number(trade.size) > 0;
+  return result(matched ? "FILLED" : "AWAITING_INDEX", s.slot, true);
 }
 
 export async function getPerpPositions(wallet: string) {

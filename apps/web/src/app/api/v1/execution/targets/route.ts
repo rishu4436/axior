@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { assertForkTarget } from "@axior/solana";
 import { resolveLive } from "@axior/config";
 import { ctx } from "@/server/context";
+import { perpReadiness } from "@/server/live/perps-policy";
 
 export const dynamic = "force-dynamic";
 
@@ -18,5 +19,9 @@ export async function GET() {
       fork = { available: false, reason: (e as Error).message };
     }
   }
-  return NextResponse.json({ ok: true, data: { mainnet: { simulate: true, sign: live.enabled, broadcast: live.enabled, reason: live.reason, maxTxUsd: live.maxTxUsd, maxSlippageBps: live.maxSlippageBps, flows: live.enabled ? ["jupiter-spot", "jupiter-lend-earn", "jupiter-lend-borrow"] : [] }, fork } }, { headers: { "cache-control": "no-store" } });
+  const perps = perpReadiness(live);
+  const flows = live.enabled ? ["jupiter-spot", "jupiter-lend-earn", "jupiter-lend-borrow", "jupiter-perps-close"] : [];
+  if (perps.open) flows.push("jupiter-perps-open");
+  const mainnet = { simulate: true, sign: live.enabled, broadcast: live.enabled, reason: live.reason, maxTxUsd: live.maxTxUsd, maxSlippageBps: live.maxSlippageBps, flows, perps };
+  return NextResponse.json({ ok: true, data: { mainnet, fork } }, { headers: { "cache-control": "no-store" } });
 }

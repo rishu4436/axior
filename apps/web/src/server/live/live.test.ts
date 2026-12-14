@@ -13,7 +13,7 @@ const { liveBroadcastMainnet, LiveRefused } = await import("./send");
 
 const SECRET = "s".repeat(40);
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
-const on: LiveConfig = { enabled: true, reason: "on", maxTxUsd: "100", maxSlippageBps: 300, submitPerMin: 6 };
+const on: LiveConfig = { enabled: true, perpsEnabled: true, reason: "on", maxTxUsd: "100", maxSlippageBps: 300, submitPerMin: 6 };
 const off: LiveConfig = { ...on, enabled: false, reason: "Mainnet broadcast is switched off" };
 
 function tx(payer: Keypair, extraSigner?: Keypair) {
@@ -68,7 +68,7 @@ describe("execution tickets", () => {
     expect(() => verifyTicket(`${forged}.${s}`, SECRET)).toThrow(TicketError);
     expect(() => verifyTicket(`${p}.${s}x`, SECRET)).toThrow(TicketError);
     expect(() => verifyTicket(t, "t".repeat(40))).toThrow(TicketError);
-    expect(() => verifyTicket(t, SECRET, body.exp + 1)).toThrow(/expired/);
+    expect(() => verifyTicket(t, SECRET, body.exp)).toThrow(/expired/);
     expect(() => verifyTicket("garbage", SECRET)).toThrow(TicketError);
     expect(() => issueTicket(body, "short")).toThrow();
   });

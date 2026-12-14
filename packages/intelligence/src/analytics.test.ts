@@ -153,6 +153,12 @@ describe("derivatives and funding", () => {
     expect((f.value as any).annualizedPct).toBeCloseTo(Number(ctxs[i].funding) * 876000, 6);
     expect(hlCurrent("x", undefined, AT).availability).toBe("ASSET_UNSUPPORTED");
   });
+  it("funding carry chart closes at net P&L even when the final fee changes its sign", () => {
+    const rates = Array.from({ length: 48 }, (_, i) => ({ t: i * 3_600_000, rate: 0.00005, premium: null }));
+    const r = backtestFundingCarry("SOL", rates, { notionalUsd: 10_000, entryThresholdApr: 10, exitThresholdApr: 0, lookbackHours: 24, feeBpsPerSide: 4.5 });
+    expect(r).toMatchObject({ trades: 2, fundingPnlUsd: 12, feesUsd: 18, netPnlUsd: -6 });
+    expect(r.equity.at(-1)).toEqual([rates.at(-1)!.t, r.netPnlUsd]);
+  });
   it("funding carry backtest has no look-ahead and charges fees", () => {
     const flat = Array.from({ length: 100 }, (_, i) => ({ t: i * 3600_000, rate: 0.0001, premium: null }));
     const r = backtestFundingCarry("SOL", flat, { notionalUsd: 10_000, entryThresholdApr: 10, exitThresholdApr: 0, lookbackHours: 24, feeBpsPerSide: 5 });

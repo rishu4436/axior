@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
-import { Star, ArrowUpDown, ShieldAlert } from "lucide-react";
+import { Star, ArrowUpDown, ArrowUpRight, ShieldAlert } from "lucide-react";
 import { api } from "@/lib/api";
 import type { FundingRow, LongTailRow, MarketRow, RwaRow } from "@/lib/types";
 import { changeClass, fmtCompact, fmtPct, fmtUsd, shortAddr } from "@/lib/format";
@@ -135,9 +135,22 @@ function rwaCols(): Col<RwaRow>[] {
   ];
 }
 
-function longtailCols(): Col<LongTailRow>[] {
+function poolLink(r: LongTailRow, source: string) {
+  if (!r.baseTokenAddress || !r.poolAddress) return null;
+  return `/research/solana/${encodeURIComponent(r.baseTokenAddress)}?pool=${encodeURIComponent(r.poolAddress)}&source=${source}`;
+}
+
+function longtailCols(source: string): Col<LongTailRow>[] {
   return [
-    { key: "pool", label: "Pool", sort: (r) => r.name, render: (r) => <div><div className="font-medium text-fg">{r.name}</div><div className="num text-[11px] text-fg-3">{r.dex} · {shortAddr(r.poolAddress)}</div></div> },
+    { key: "pool", label: "Pool", sort: (r) => r.name, render: (r) => {
+      const href = poolLink(r, source);
+      return <div className="min-w-36">
+        {href ? <Link href={href} prefetch={false} onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1 font-medium text-fg hover:text-brand-fg" data-testid="longtail-pool-link">
+          {r.name} <ArrowUpRight size={13} className="shrink-0 text-brand-fg" aria-hidden />
+        </Link> : <span>{r.name} · Mint unavailable</span>}
+        <div className="num text-[11px] text-fg-3">{r.dex} · {shortAddr(r.poolAddress)}</div>
+      </div>;
+    } },
     { key: "price", label: "Price", align: "right", sort: (r) => r.priceUsd, render: (r) => fmtUsd(r.priceUsd) },
     { key: "24h", label: "24h", align: "right", sort: (r) => r.change24hPct, render: (r) => <span className={changeClass(r.change24hPct)}>{fmtPct(r.change24hPct)}</span> },
     { key: "liq", label: "Liquidity", align: "right", sort: (r) => r.liquidityUsd, render: (r) => fmtUsd(r.liquidityUsd, { compact: true }) },
@@ -172,7 +185,8 @@ export function MarketsView() {
   const watch = useMarkets("crypto", tab === "watchlist" && watchlist.length > 0, watchlist.join(","));
   const rwaType = tab === "equities" ? "stock" : tab === "etfs" ? "etf" : tab === "commodities" ? "commodity" : null;
   const rwa = useQuery({ queryKey: ["rwa", rwaType], queryFn: () => api<RwaRow[]>(`/api/v1/rwa?asset_type=${rwaType}`), enabled: !!rwaType, refetchInterval: 120_000 });
-  const [ltSource, setLtSource] = useState<"megafilter" | "trending" | "new">("megafilter");
+  const source = params.get("source");
+  const ltSource = source === "megafilter" || source === "new" ? source : "trending";
   const lt = useQuery({ queryKey: ["longtail", ltSource], queryFn: () => api<LongTailRow[]>(`/api/v1/markets/longtail?source=${ltSource}`), enabled: tab === "longtail", refetchInterval: 60_000 });
   const perps = useQuery({ queryKey: ["funding"], queryFn: () => api<FundingRow[]>(`/api/v1/funding`), enabled: tab === "perps", refetchInterval: 120_000 });
 
@@ -198,7 +212,7 @@ export function MarketsView() {
       <Panel className="flex min-h-0 flex-1 flex-col" title={TABS.find((t) => t.id === tab)?.label} actions={<>
         {tab === "longtail" && (
           <div className="inline-flex rounded-md border border-line p-0.5 text-[11px]">
-            {([{ id: "megafilter", label: "Megafilter" }, { id: "trending", label: "Trending" }, { id: "new", label: "New pools" }] as const).map((s) => <button key={s.id} onClick={() => setLtSource(s.id)} aria-pressed={ltSource === s.id} className={`rounded px-2 py-0.5 ${ltSource === s.id ? "bg-raised text-fg" : "text-fg-3"}`}>{s.label}</button>)}
+            {([{ id: "trending", label: "Trending" }, { id: "new", label: "New pools" }, { id: "megafilter", label: "Megafilter" }] as const).map((s) => <button key={s.id} onClick={() => router.replace(`/markets?tab=longtail&source=${s.id}`)} aria-pressed={ltSource === s.id} className={`rounded px-2 py-0.5 ${ltSource === s.id ? "bg-brand-soft text-brand-fg" : "text-fg-3"}`}>{s.label}</button>)}
           </div>
         )}
         <SourceTag source={meta?.source} fetchedAt={meta?.fetchedAt} cacheStatus={meta?.cacheStatus} />
@@ -217,8 +231,13 @@ export function MarketsView() {
             <DataTable rows={(rwa.data?.data ?? [])} cols={rwaCols()} rowKey={(r) => r.id} filter={filter} initialSort="mcap" onRow={(r) => r.solanaInstruments[0] && router.push(`/trade/${r.solanaInstruments[0].assetId}`)} />
           ) : tab === "longtail" ? (
             <>
-              <p className="border-b border-line px-3 py-1.5 text-[11px] text-warn">Quality score is a transparent heuristic from liquidity, turnover, volatility, age and buy/sell balance. It is not a safety rating, and CoinGecko indexing does not mean a token is safe. Long-tail pools are discovery-only until their mints are verified.</p>
-              <DataTable rows={lt.data?.data ?? []} cols={longtailCols()} rowKey={(r) => r.poolAddress} filter={filter} />
+              <div className="border-b border-line px-3 py-2 text-[12px] text-fg-2">
+                Open a pool to inspect its base mint, candles and trades. {meta?.plan === "keyless"
+                  ? <a href="https://www.geckoterminal.com/solana/pools" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by GeckoTerminal ↗</a>
+                  : <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by CoinGecko ↗</a>}
+                <p className="mt-1 text-[11px] text-fg-3">Quality score is a transparent heuristic based on liquidity, turnover, volatility, age and buy/sell balance. A high score cannot establish token safety.</p>
+              </div>
+              <DataTable rows={lt.data?.data ?? []} cols={longtailCols(ltSource)} rowKey={(r) => r.poolAddress} filter={filter} onRow={(r) => { const href = poolLink(r, ltSource); if (href) router.push(href); }} />
             </>
           ) : (
             <DataTable rows={perps.data?.data ?? []} cols={perpCols()} rowKey={(r) => r.venueId + r.symbol} filter={filter} initialSort="oi" />

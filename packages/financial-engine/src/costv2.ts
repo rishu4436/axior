@@ -145,7 +145,8 @@ export interface RankedAlternative {
 /**
  * Rank feasible strategies at one horizon, cheapest first. Strategies with
  * missing lines are ranked after complete ones (their totals are lower bounds,
- * so declaring them cheapest would be unsupported).
+ * so declaring them cheapest would be unsupported). If all are partial there
+ * is no baseline for a comparison. The projections still contain every row.
  */
 export function rankAlternatives(projections: StrategyProjection[], days: number): RankedAlternative[] {
   const rows = projections
@@ -156,7 +157,8 @@ export function rankAlternatives(projections: StrategyProjection[], days: number
       return { id: p.spec.id, label: p.spec.label, totalUsd: h.totalUsd, complete: h.missing.length === 0 };
     })
     .sort((a, b) => (a.complete === b.complete ? a.totalUsd.cmp(b.totalUsd) : a.complete ? -1 : 1));
-  const best = rows[0]?.totalUsd ?? Dec.ZERO;
+  if (!rows[0]?.complete) return [];
+  const best = rows[0].totalUsd;
   return rows.map((r) => ({ ...r, deltaVsBestUsd: r.totalUsd.sub(best) }));
 }
 

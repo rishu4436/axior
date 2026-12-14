@@ -1,12 +1,18 @@
 "use client";
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNow, TRADABLE_PRICES_KEY } from "@/lib/hooks";
+import { SwitchToLive, useExecutionTargets, useSigningGuard } from "@/components/trade/ExecutionGuard";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { VersionedTransaction } from "@solana/web3.js";
 import { AlertTriangle, CheckCircle2, Circle, Lock, ShieldCheck, XCircle } from "lucide-react";
 import type { AssetRecord } from "@axior/asset-registry";
 import { Dec } from "@axior/financial-engine";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type ApiOk } from "@/lib/api";
+import { feeEstimateLamports } from "@/lib/network-fee";
+import { captureBenchmark } from "@/lib/spot-quality";
+import type { PriceMap } from "@/lib/types";
+import { SwapReport } from "./ExecutionReport";
 import { shortAddr } from "@/lib/format";
 import { useApp, type StoredReceipt } from "@/store/app";
 import { useWorkspaceCtx } from "@/store/workspace";
@@ -14,7 +20,6 @@ import { Badge, Segmented } from "@/components/ui";
 import { QaMainnet, type QaPreparedInfo } from "./QaMainnet";
 
 type Target = "mainnet" | "fork";
-interface Targets { mainnet: { simulate: boolean; sign: boolean; reason: string; maxTxUsd?: string }; fork: { available: boolean; reason: string; slot?: number } }
 interface Finding { severity: "info" | "warn" | "block"; code: string; message: string }
 interface Prepared {
   id: string;
@@ -26,7 +31,7 @@ interface Prepared {
   inspection: {
     ok: boolean;
     signers: string[];
-    instructions: { index: number; program: string; kind: string; fields: Record<string, string> }[];
+    instructions: { index: number; programId: string; program: string; kind: string; fields: Record<string, string> }[];
     lookupTables: { address: string; verified: boolean; frozen: boolean; entriesUsed: number }[];
     transfers: { instruction: number; asset: string; amountAtomic: string; from: string; to: string }[];
     authorityChanges: { instruction: number; kind: string; account: string; newAuthority: string | null }[];
@@ -53,36 +58,44 @@ const Row = ({ k, v }: { k: React.ReactNode; v: React.ReactNode }) => (
 const b64ToBytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 const bytesToB64 = (u: Uint8Array) => { let s = ""; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 const ui = (atomic: string, dec: number, dp = 6) => Dec.fromAtomic(BigInt(atomic), dec).toString(dp);
-/** Network fee estimate from the inspected instructions: 5,000 lamports per signature + compute-budget priority fee. */
-export function feeEstimateLamports(insp: { signers: string[]; instructions: { kind: string; fields?: Record<string, string> }[] }): bigint {
-  let units = 200_000n, micro = 0n;
-  for (const i of insp.instructions) {
-    const f = i.fields ?? {};
-    if (f.units && /^\d+$/.test(f.units)) units = BigInt(f.units);
-    if (f.microLamports && /^\d+$/.test(f.microLamports)) micro = BigInt(f.microLamports);
-  }
-  return 5000n * BigInt(Math.max(1, insp.signers.length)) + (units * micro + 999_999n) / 1_000_000n;
-}
 export const solscanTx = (sig: string) => `https://solscan.io/tx/${sig}`;
 
 export function LiveExecution({ input, output, atomic, slippage, quoteReady }: { input: AssetRecord; output: AssetRecord; atomic: bigint; slippage: number; quoteReady: boolean }) {
   const { publicKey, connected, signTransaction, wallet } = useWallet();
+  const queryClient = useQueryClient();
   const addReceipt = useApp((s) => s.addReceipt);
-  const targets = useQuery({ queryKey: ["exec-targets"], queryFn: () => api<Targets>("/api/v1/execution/targets"), staleTime: 30_000 });
-  const forkOk = targets.data?.data.fork.available ?? false;
-  const liveOn = targets.data?.data.mainnet.sign ?? false;
+  const mode = useApp((s) => s.mode);
+  const address = publicKey?.toBase58();
+  const targets = useExecutionTargets();
+  const now = useNow();
+  const forkOk = !targets.isError && !!targets.data?.data.fork.available;
+  const liveOn = !targets.isError && !!targets.data?.data.mainnet.sign;
   const [target, setTarget] = useState<Target>("mainnet");
   const [authorized, setAuthorized] = useState(false);
   const [signError, setSignError] = useState<string | null>(null);
   useEffect(() => { if (forkOk) setTarget("fork"); }, [forkOk]);
 
   const prep = useMutation({
-    mutationFn: () => api<Prepared>("/api/v1/execution/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, inputMint: input.mint, outputMint: output.mint, amount: atomic.toString(), slippageBps: slippage, wallet: publicKey?.toBase58() }) }),
+    mutationFn: async () => {
+      // Capture a local comparison before the build. These values never enter a request or signing decision.
+      const display = {
+        inputSymbol: input.symbol, outputSymbol: output.symbol, inputDecimals: input.decimals, outputDecimals: output.decimals,
+        benchmark: captureBenchmark(input, output, queryClient.getQueryData<ApiOk<PriceMap>>(TRADABLE_PRICES_KEY), Date.now()),
+      };
+      const response = await api<Prepared>("/api/v1/execution/prepare", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ target, inputMint: input.mint, outputMint: output.mint, amount: atomic.toString(), slippageBps: slippage, wallet: publicKey?.toBase58() }) });
+      return { ...response, display };
+    },
     onMutate: () => { setAuthorized(false); setSignError(null); submit.reset(); },
   });
+  const checkSigning = useSigningGuard(JSON.stringify([
+    prep.data?.data.id, input.mint, output.mint, atomic.toString(), slippage, target,
+    target === "fork" ? forkOk : liveOn, authorized,
+  ]));
   const submit = useMutation({
     mutationFn: async () => {
-      const p = prep.data!.data;
+      const { data: p, display } = prep.data!;
+      if (!authorized || !p.policy.canSign || p.target !== target || (target === "mainnet" ? !liveOn || !p.live?.ticket : !forkOk)) throw new Error("Review this transaction again.");
+      checkSigning(p.wallet, p.expiresAt);
       if (!signTransaction) throw new Error("This wallet cannot sign transactions");
       const tx = VersionedTransaction.deserialize(b64ToBytes(p.unsignedTx));
       let signed: VersionedTransaction;
@@ -92,22 +105,23 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
         setSignError((e as Error).message || "Signature request rejected");
         throw e;
       }
+      checkSigning(p.wallet, p.expiresAt);
       const body = p.target === "mainnet" ? { ticket: p.live?.ticket, signedTx: bytesToB64(signed.serialize()) } : { id: p.id, signedTx: bytesToB64(signed.serialize()) };
-      return api<SubmitResult>("/api/v1/execution/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const result = await api<SubmitResult>("/api/v1/execution/submit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const rc = result.data.receipt;
+      const record = rc && !rc.err && (rc.classification === "MAINNET_SETTLED" || rc.classification === "FORK") ? { ...rc, ...display } : null;
+      return { ...result, record };
     },
-    onSuccess: (r) => {
-      const rc = r.data.receipt;
-      if (rc) addReceipt({ ...rc, inputSymbol: input.symbol, outputSymbol: output.symbol, inputDecimals: input.decimals, outputDecimals: output.decimals });
-    },
+    onSuccess: ({ record }) => { if (record) addReceipt(record); },
   });
   // UI-only signal: while the wallet is asked to sign, the assistant hides (wallet dialogs have precedence). Does not affect execution.
   useEffect(() => { useWorkspaceCtx.getState().setWalletDialog("tx-pending", submit.isPending); return () => useWorkspaceCtx.getState().setWalletDialog("tx-pending", false); }, [submit.isPending]);
   // Any change to the order invalidates a prepared transaction.
-  useEffect(() => { prep.reset(); submit.reset(); setAuthorized(false); }, [input.mint, output.mint, atomic, slippage, target]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { prep.reset(); submit.reset(); setAuthorized(false); }, [input.mint, output.mint, atomic, slippage, target, address, connected, mode, wallet?.adapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = prep.data?.data;
   const r = submit.data?.data;
-  const expired = p ? Date.now() > p.expiresAt : false;
+  const expired = p ? now >= p.expiresAt : false;
   const done = (s: (typeof STAGES)[number]): "done" | "fail" | "todo" => {
     switch (s) {
       case "Quote": return quoteReady ? "done" : "todo";
@@ -117,12 +131,13 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
       case "Authorize": return authorized && p?.policy.canSign ? "done" : "todo";
       case "Sign": return r ? "done" : signError ? "fail" : "todo";
       case "Submit": return r ? "done" : submit.error && !signError ? "fail" : "todo";
-      case "Confirm": return r ? (r.confirmation.status === "confirmed" || r.confirmation.status === "finalized" ? "done" : "fail") : "todo";
+      case "Confirm": return r?.confirmation.status === "failed" ? "fail" : r?.confirmation.status === "confirmed" || r?.confirmation.status === "finalized" ? "done" : "todo";
       case "Reconcile": return r?.receipt ? "done" : "todo";
       case "Receipt": return r?.receipt ? (r.receipt.minimumRespected ? "done" : "fail") : "todo";
     }
   };
 
+  if (mode !== "live") return <SwitchToLive />;
   if (!connected || !publicKey) return <p className="rounded-md bg-brand-soft p-2.5 text-[12px] text-brand-fg">Connect a Solana wallet to prepare, inspect and simulate this swap against your own account. AXIOR never takes custody.</p>;
 
   return (
@@ -145,7 +160,7 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
         })}
       </ol>
 
-      <button disabled={!quoteReady || prep.isPending} onClick={() => prep.mutate()} className="h-10 w-full rounded-md bg-brand text-[13px] font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
+      <button disabled={!quoteReady || prep.isPending || submit.isPending} onClick={() => prep.mutate()} className="h-10 w-full rounded-md bg-brand text-[13px] font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40">
         {prep.isPending ? "Preparing, inspecting & simulating…" : target === "fork" ? "Prepare & simulate on local fork" : "Prepare & simulate on mainnet"}
       </button>
       {prep.error && <p className="text-[12px] text-neg">{(prep.error as ApiError).message}</p>}
@@ -196,7 +211,7 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
         </div>
       )}
 
-      {p && p.policy.canSign && (p.target === "fork" || !!p.live?.ticket) && !r && (
+      {p && p.wallet === address && p.target === target && p.policy.canSign && (p.target === "fork" ? forkOk : liveOn && !!p.live?.ticket) && !r && (
         <div className="space-y-2 rounded-md border border-brand/40 p-2.5">
           <label className="flex items-start gap-2 text-[12px] text-fg-2">
             <input type="checkbox" className="mt-0.5" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} data-testid="authorize" />
@@ -209,26 +224,18 @@ export function LiveExecution({ input, output, atomic, slippage, quoteReady }: {
       )}
       {submit.error && <p className="text-[12px] text-neg">{signError ?? (submit.error as ApiError).message}</p>}
 
-      {r?.receipt && (
-        <div className="space-y-0.5 rounded-md border border-pos/40 p-2.5 text-[12px]" data-testid="execution-receipt">
-          <div className="mb-1 flex items-center gap-1.5 font-medium"><CheckCircle2 size={14} className="text-pos" />Execution receipt {r.receipt.classification === "MAINNET_SETTLED" ? <Badge tone="pos">MAINNET · settled</Badge> : r.receipt.classification === "FORK" ? <Badge tone="warn">FORK · local Surfpool</Badge> : <Badge tone="neg">{String(r.receipt.classification)}</Badge>}</div>
-          <Row k="Signature" v={r.receipt.classification === "MAINNET_SETTLED" ? <a href={solscanTx(r.receipt.signature)} target="_blank" rel="noreferrer" className="underline" title={r.receipt.signature} data-testid="receipt-signature">{r.receipt.signature.slice(0, 12)}… ↗</a> : <span title={r.receipt.signature} data-testid="receipt-signature">{r.receipt.signature.slice(0, 12)}…</span>} />
-          <Row k="Slot" v={r.receipt.slot.toLocaleString()} />
-          <Row k={`Paid (${input.symbol})`} v={ui(r.receipt.actualInAtomic, input.decimals)} />
-          <Row k={`Received (${output.symbol})`} v={ui(r.receipt.actualOutAtomic, output.decimals)} />
-          <Row k="Quoted / minimum" v={`${ui(r.receipt.quotedOutAtomic, output.decimals)} / ${ui(r.receipt.minimumOutAtomic, output.decimals)}`} />
-          <Row k="Shortfall vs quote" v={`${r.receipt.shortfallBps} bps`} />
-          <Row k="Network fee" v={`${r.receipt.feeLamports} lamports`} />
-          <Row k="Minimum respected" v={r.receipt.minimumRespected ? "Yes" : "No — reconciliation required"} />
-          <p className="pt-1 text-[10px] text-fg-3">{r.receipt.classification === "MAINNET_SETTLED" ? "Reconciled from the confirmed mainnet transaction's pre/post balances." : "Reconciled from the confirmed transaction's pre/post balances on the local fork. Not a mainnet settlement."}</p>
-        </div>
+      {submit.data?.record && <SwapReport receipt={submit.data.record} />}
+      {r?.receipt && !submit.data?.record && (
+        <p className="rounded-lg bg-neg-soft p-3 text-[12px] text-neg" role="alert">
+          Swap failed on-chain. The network recorded a fee of {r.receipt.feeLamports} lamports.
+        </p>
       )}
 
-      {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
+      {p && p.target === "mainnet" && p.qa?.enabled && <QaMainnet key={p.id} prepared={p} signTx={signTransaction} walletName={wallet?.adapter.name} expired={expired} />}
       {r && !r.receipt && <p className="rounded-md bg-warn-soft p-2 text-[12px] text-warn" data-testid="execution-unknown">Submitted {r.signature ? <a className="underline" href={solscanTx(r.signature)} target="_blank" rel="noreferrer">{r.signature.slice(0, 12)}…</a> : null}: status {r.confirmation.status}. Check the explorer before trying again; do not resubmit blindly.</p>}
       {target === "mainnet" && !p?.qa?.enabled && !liveOn && (
         <button disabled className="flex h-10 w-full items-center justify-center gap-2 rounded-md border border-line text-[12px] text-fg-3" title="MAINNET_BROADCAST_ENABLED is off on this server">
-          <Lock size={13} /> Mainnet signing & broadcast are switched off on this server
+          <Lock size={13} /> Mainnet signing & broadcast disabled on this server
         </button>
       )}
     </div>

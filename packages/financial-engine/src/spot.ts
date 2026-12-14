@@ -3,6 +3,24 @@ import { Dec } from "./decimal";
 /** Basis points denominator. */
 export const BPS = 10_000n;
 
+/** Shared by the paper order planner and execution ledger. */
+export function simulatedFillPrice(side: "BUY" | "SELL", reference: Dec, slippageBps: number): Dec {
+  const f = Dec.from(BigInt(slippageBps)).div("10000");
+  return side === "BUY" ? reference.mul(Dec.ONE.add(f), "CEIL") : reference.mul(Dec.ONE.sub(f), "FLOOR");
+}
+
+export function simulatedSpotAmounts(qty: Dec, fillPrice: Dec, feeBps: number) {
+  const gross = qty.mul(fillPrice);
+  const fee = Dec.fromRaw(feeAtomic(gross.raw, feeBps));
+  return { gross, fee };
+}
+
+/** Cap gross spend before converting to units so the rounded-up fee also fits. */
+export function affordableSpotQuantity(budget: Dec, fillPrice: Dec, feeBps: number, decimals: number): Dec {
+  const gross = budget.div(Dec.ONE.add(Dec.from(BigInt(feeBps)).div("10000")), "FLOOR");
+  return gross.div(fillPrice, "FLOOR").round(decimals, "FLOOR");
+}
+
 /**
  * Minimum output given a quoted output (atomic units) and slippage tolerance
  * in bps. Rounds DOWN so the user-protecting threshold is never overstated.

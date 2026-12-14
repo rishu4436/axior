@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Dec } from "@axior/financial-engine";
+import { createDemoAccount, spotMarketOrder, type DemoAccount } from "../../paper-trading/src/engine";
 import { benchmarkFor, buildReport, dailyClosesFromMarketChart, metricsOf, missingDays, planDemoOrders, presets, runBacktest, type Bar, type BacktestInput } from "./index";
 
 const DAY = 86_400_000;
@@ -111,12 +112,35 @@ describe("data normalisation", () => {
 });
 
 describe("demo plan", () => {
+  const fill = (account: DemoAccount, plan: ReturnType<typeof planDemoOrders>, marks: Record<string, number>) =>
+    plan.reduce((a, o, i) => spotMarketOrder(a, {
+      ...o, clientOrderId: `plan-${i}`, assetId: o.asset, symbol: o.asset, feeBps: 10, slippageBps: 10,
+      tick: { assetId: o.asset, price: String(marks[o.asset]), observedAt: T0, source: "test" },
+    }, T0), account);
+
   it("enter respects cash plus fee/slippage headroom; exit sells the holding; target sells before buying", () => {
     const enter = planDemoOrders({ kind: "enter", asset: "A", fraction: 1, reason: "" }, {}, "1000", { A: 100 }, 10, 10);
-    expect(enter).toEqual([{ asset: "A", side: "BUY", quantity: "9.980039", estUsd: "998.00" }]);
+    expect(enter).toEqual([{ asset: "A", side: "BUY", quantity: "9.980029", estUsd: "998.00" }]);
+    const result = fill(createDemoAccount("d", "1000", T0), enter, { A: 100 });
+    expect(Dec.from(result.cash).gte("0")).toBe(true);
+    expect(Dec.from(result.cash).lt("0.000101")).toBe(true);
     expect(planDemoOrders({ kind: "exit", asset: "A", reason: "" }, { A: "2.5" }, "0", { A: 100 }, 0, 0)).toEqual([{ asset: "A", side: "SELL", quantity: "2.500000", estUsd: "250.00" }]);
     const t = planDemoOrders({ kind: "target", weights: { A: 0.5, B: 0.5 }, reason: "" }, { A: "10" }, "0", { A: 100, B: 50 }, 0, 0);
     expect(t.map((o) => `${o.side} ${o.asset} ${o.quantity}`)).toEqual(["SELL A 5.000000", "BUY B 10.000000"]);
     expect(() => planDemoOrders({ kind: "exit", asset: "A", reason: "" }, { A: "1" }, "0", {}, 0, 0)).toThrow(/No current price/);
+  });
+
+  it("executes the full rebalance using only sale proceeds after fees and slippage", () => {
+    const start = spotMarketOrder(createDemoAccount("d", "1000", T0), {
+      clientOrderId: "start", assetId: "A", symbol: "A", side: "BUY", quantity: "10", feeBps: 0, slippageBps: 0,
+      tick: { assetId: "A", price: "100", observedAt: T0, source: "test" },
+    }, T0);
+    const marks = { A: 100, B: 50, C: 25 };
+    const plan = planDemoOrders({ kind: "target", weights: { A: 0, B: 0.5, C: 0.5 }, reason: "" }, { A: "10" }, start.cash, marks, 10, 10);
+    expect(plan.map((o) => o.side)).toEqual(["SELL", "BUY", "BUY"]);
+    const result = fill(start, plan, marks);
+    expect(result.spot.A!.quantity).toBe("0");
+    expect(Dec.from(result.cash).gte("0")).toBe(true);
+    expect(Dec.from(result.cash).lt("0.000026")).toBe(true);
   });
 });

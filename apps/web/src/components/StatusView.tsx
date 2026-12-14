@@ -6,7 +6,7 @@ import { Panel, StatusBadge } from "@/components/ui";
 import { ago } from "@/lib/format";
 
 interface Health {
-  flags: { appEnv: string; coingeckoPlan: string; jupiterKeyConfigured: boolean; customRpcConfigured: boolean; broadcastEnabled: boolean };
+  flags: { appEnv: string; coingeckoPlan: string; jupiterKeyConfigured: boolean; customRpcConfigured: boolean; broadcastEnabled: boolean; livePerpsEnabled: boolean };
   coingecko: { ok: boolean; latencyMs: number; plan: string; restricted: string[]; error?: string };
   solanaRpc: { ok?: boolean; latencyMs?: number; publicEndpoint: boolean; error?: string; at?: number };
   broadcast: { enabled: boolean; reason: string; maxTxUsd?: string };
@@ -47,8 +47,14 @@ export function StatusView() {
         <Panel title={<span className="flex items-center gap-1.5"><Lock size={14} className="text-warn" />Execution safety</span>}>
           <div className="space-y-1 p-3 text-[12px]">
             <div className="flex justify-between"><span className="text-fg-3">Mainnet broadcast</span>{d?.broadcast.enabled ? <span className="text-pos" data-testid="status-broadcast">Enabled · user-signed only</span> : <span className="text-warn" data-testid="status-broadcast">Disabled</span>}</div>
-            {d?.broadcast.enabled && <div className="flex justify-between"><span className="text-fg-3">Live flows</span><span>Jupiter spot (incl. RWA/xStocks) · Jupiter Lend. Off: perps, Kamino</span></div>}
-            {d?.broadcast.enabled && d.broadcast.maxTxUsd && <div className="flex justify-between"><span className="text-fg-3">Per-transaction limit</span><span>${d.broadcast.maxTxUsd}</span></div>}
+            {d?.broadcast.enabled && <div className="flex justify-between gap-3"><span className="text-fg-3">User-signed</span><span className="text-right">Jupiter spot and Lend</span></div>}
+            {d && <div className="flex justify-between gap-3"><span className="text-fg-3">Jupiter Perps (beta)</span><span data-testid="status-perps">{!d.broadcast.enabled ? "Simulation only" : d.flags.livePerpsEnabled ? "Open and close" : "Close only"}</span></div>}
+            {d?.broadcast.enabled && d.broadcast.maxTxUsd && <>
+              <div className="flex justify-between"><span className="text-fg-3">Spot and lending limit</span><span>${d.broadcast.maxTxUsd} per transaction</span></div>
+              {d.flags.livePerpsEnabled && <><div className="flex justify-between"><span className="text-fg-3">Perps collateral limit</span><span>${d.broadcast.maxTxUsd} per increase</span></div>
+              <p className="text-warn">At 20× leverage this collateral represents up to ${(Number(d.broadcast.maxTxUsd) * 20).toLocaleString()} of gross exposure before fees.</p></>}
+            </>}
+            <p className="text-fg-3">Kamino is read-only. Automated trading is disabled.</p>
             <div className="flex justify-between"><span className="text-fg-3">Jupiter API key</span><span>{d ? (d.flags.jupiterKeyConfigured ? "Configured" : "Keyless (0.5 RPS)") : "—"}</span></div>
             <div className="flex justify-between"><span className="text-fg-3">Environment</span><span>{d?.flags.appEnv ?? "—"}</span></div>
             <div className="flex justify-between"><span className="text-fg-3">Deployed commit</span><a className="num text-brand-fg" data-testid="status-build-sha" href={`https://github.com/rishu4436/axior/commit/${process.env.NEXT_PUBLIC_BUILD_SHA}`} target="_blank" rel="noreferrer">{(process.env.NEXT_PUBLIC_BUILD_SHA ?? "unknown").slice(0, 7)}</a></div>

@@ -28,6 +28,14 @@ test("journal (§11): on demand from own PAPER fills, notes + tags, filter, esca
   await expect(j.getByTestId("journal-report")).toContainText("None recorded"); // one buy: no realized result is invented
   await expect(j.getByTestId("journal-patterns")).toContainText("fewer than 10");
 
+  await j.getByTestId("journal-execution").click();
+  const detail = j.getByRole("dialog", { name: "Execution details" });
+  await expect(detail.getByTestId("paper-execution-report")).toContainText("CoinGecko");
+  await expect(detail).toContainText("Simulated shortfall");
+  await expect(detail).toContainText("Paper fee");
+  await detail.getByRole("button", { name: "Close execution details" }).click();
+  await expect(detail).toBeHidden();
+
   await j.getByTestId("journal-edit-note").click();
   await j.getByTestId("journal-note-input").fill("=cmd|' /C calc'!A0 breakout entry");
   await j.getByTestId("journal-tags-input").fill("#Breakout, plan");

@@ -40,18 +40,20 @@ export function Panel({ children, className = "", title, actions }: { children: 
 export function SourceTag({ source, fetchedAt, cacheStatus, className = "" }: { source?: string; fetchedAt?: number; cacheStatus?: string; className?: string }) {
   if (!source) return null;
   const stale = cacheStatus?.includes("STALE");
-  return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] text-fg-3 ${className}`} title={`Source: ${source}${cacheStatus ? ` · cache ${cacheStatus}` : ""}`}>
+  const href = /geckoterminal/i.test(source) ? "https://www.geckoterminal.com/" : /coingecko/i.test(source) ? "https://www.coingecko.com/en/api/" : null;
+  const label = (
+    <span className={`inline-flex min-w-0 items-center gap-1.5 text-[11px] text-fg-3 ${className}`} title={`Source: ${source}${cacheStatus ? ` · cache ${cacheStatus}` : ""}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${stale ? "bg-warn" : "bg-pos"}`} aria-hidden />
       <span className="truncate">{source.replace(/^coingecko:/, "CoinGecko ")}</span>
       <span>· {stale ? "stale, " : ""}{ago(fetchedAt)}</span>
     </span>
   );
+  return href ? <a href={href} target="_blank" rel="noreferrer" className="inline-flex min-w-0 hover:underline">{label}</a> : label;
 }
 
 export function EmptyState({ title, body, action, icon }: { title: string; body?: ReactNode; action?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+    <div className="empty-state flex flex-col items-center justify-center gap-2 px-6 py-8 text-center">
       {icon && <div className="text-fg-3">{icon}</div>}
       <p className="text-[13px] font-medium text-fg">{title}</p>
       {body && <div className="max-w-md text-[12px] text-fg-3">{body}</div>}

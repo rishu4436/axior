@@ -53,7 +53,7 @@ export const increaseResponseSchema = z.object({
   quote: quoteSchema,
   serializedTxBase64: z.string().nullable(),
   txMetadata: z.object({ blockhash: z.string(), lastValidBlockHeight: z.string(), transactionFeeLamports: z.string(), accountRentLamports: z.string() }).partial().nullable().optional(),
-  requireKeeperSignature: z.boolean().optional(),
+  requireKeeperSignature: z.boolean().nullish(),
 });
 export type IncreaseResponse = z.infer<typeof increaseResponseSchema>;
 
@@ -111,7 +111,7 @@ export async function fetchTrades(walletAddress: string, fetchImpl: Fetch = fetc
 }
 export async function fetchTradeByTx(txid: string, walletAddress: string, fetchImpl: Fetch = fetch): Promise<PerpTrade | null> {
   const d = z.object({ dataList: z.array(tradeSchema) }).parse(await getJson(fetchImpl, `${PERPS_API}/v1/trades?walletAddress=${walletAddress}&txid=${txid}`));
-  return d.dataList[0] ?? null;
+  return d.dataList.find((trade) => trade.txHash === txid && trade.owner === walletAddress) ?? null;
 }
 export async function fetchPositions(walletAddress: string, fetchImpl: Fetch = fetch): Promise<unknown[]> {
   const d = z.object({ dataList: z.array(z.unknown()) }).parse(await getJson(fetchImpl, `${PERPS_API}/v1/positions?walletAddress=${walletAddress}`));
@@ -175,19 +175,21 @@ export async function buildClose(req: { positionPubkey: string; receiveToken: "U
   return decreaseResponseSchema.parse(body);
 }
 
+const positionNumber = z.string().refine((s) => s.trim() !== "" && Number.isFinite(Number(s)));
+const positionKey = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
 /** v1 /positions row (formatted decimal strings, verified live 2026-12-10). */
 export const openPositionSchema = z.object({
-  positionPubkey: z.string(),
+  positionPubkey: positionKey,
   side: z.enum(["long", "short"]),
-  marketMint: z.string(),
+  marketMint: positionKey,
   collateralMint: z.string().optional(),
-  size: z.string(),
-  collateral: z.string(),
-  entryPrice: z.string(),
-  markPrice: z.string(),
-  liquidationPrice: z.string(),
-  leverage: z.string(),
-  pnlAfterFeesUsd: z.string(),
+  size: positionNumber,
+  collateral: positionNumber,
+  entryPrice: positionNumber,
+  markPrice: positionNumber,
+  liquidationPrice: positionNumber,
+  leverage: positionNumber,
+  pnlAfterFeesUsd: positionNumber,
   value: z.string().optional(),
   borrowFeesUsd: z.string().optional(),
   createdTime: z.number(),
@@ -197,8 +199,15 @@ export type OpenPosition = z.infer<typeof openPositionSchema>;
 
 export const executeResponseSchema = z.object({ action: z.string(), txid: z.string() });
 
-/** Open positions, schema-checked; rows that do not match are dropped rather than guessed. */
-export async function fetchOpenPositions(walletAddress: string, fetchImpl: Fetch = fetch): Promise<OpenPosition[]> {
+/** Preserve readable positions for closing, and distinguish missing data from an empty wallet. */
+export async function fetchOpenPositions(walletAddress: string, fetchImpl: Fetch = fetch) {
   const rows = await fetchPositions(walletAddress, fetchImpl);
-  return rows.map((r) => openPositionSchema.safeParse(r)).filter((r) => r.success).map((r) => r.data!);
+  const positions: OpenPosition[] = [];
+  for (const row of rows) {
+    const parsed = openPositionSchema.safeParse(row);
+    if (parsed.success && (parsed.data.owner === undefined || parsed.data.owner === walletAddress)) {
+      positions.push(parsed.data);
+    }
+  }
+  return { positions, unreadableCount: rows.length - positions.length };
 }

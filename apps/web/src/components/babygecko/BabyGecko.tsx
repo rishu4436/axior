@@ -1,13 +1,16 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { ArrowUpRight, ChevronDown, Maximize2, Minimize2, Minus, Settings2, X } from "lucide-react";
 import { BG_PROFILE_LABEL, detectAlerts, type BgAlert } from "@axior/intelligence/babygecko";
 import { chartIntervalFor, PAGE_LABEL, pageOf, pickInsight, suggestionsFor, LEVELS_TIMEFRAME, type Insight, type PageKind } from "@axior/babygecko";
-import { useTradablePrices } from "@/lib/hooks";
+import { futuresContract, type PerpSnapshot } from "../futures/contracts";
+import { borrowRate } from "../futures/paper";
+import { useNow, useTradablePrices } from "@/lib/hooks";
 import { fmtPct } from "@/lib/format";
 import type { FundingRow, MarketRow } from "@/lib/types";
 import type { EarnMarket } from "@axior/lending";
@@ -73,7 +76,15 @@ export function BabyGecko() {
   // Unpinned: leaving a ticker page folds the panel back to the launcher.
   useEffect(() => { if (hydrated && !routed && !useBabyGecko.getState().pinned && useBabyGecko.getState().mode !== "mini") useBabyGecko.getState().set({ mode: "mini" }); }, [hydrated, routed]);
 
-  const brief = useQuery(tabQuery(assetId, "brief", hydrated));
+  // Give the chart and prices the first requests. A closed, muted assistant needs no brief.
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    setIdle(false);
+    const timer = setTimeout(() => setIdle(true), 2400);
+    return () => clearTimeout(timer);
+  }, [assetId, pathname]);
+  const wantBrief = st.mode !== "mini" || (desktop && idle && !!routed && !st.muted && !st.bubbleClosed);
+  const brief = useQuery(tabQuery(assetId, "brief", hydrated && wantBrief));
   const alerts = useAlertsFor(assetId, brief.data?.data);
   if (!hydrated) return null;
   const mode = st.mode;
@@ -87,7 +98,7 @@ export function BabyGecko() {
     const width = mode === "deep" ? Math.max(st.width, 460) : st.width;
     return (
       <aside aria-label="BabyGecko" data-testid="babygecko" data-mode={mode} style={{ width }}
-        className={`flex min-h-0 shrink-0 flex-col border-l border-line bg-surface ${docked ? "relative" : "fixed bottom-0 right-0 top-12 z-40 shadow-2xl"}`}
+        className={`gecko-panel flex min-h-0 shrink-0 flex-col border-l border-line bg-surface ${docked ? "relative" : "fixed bottom-0 right-0 top-[60px] z-40 shadow-2xl"}`}
         data-docked={docked ? "true" : "false"}>
         <ResizeHandle />
         <Panel assetId={assetId} routed={!!routed} page={page} mode={mode} setView={setView} alerts={alerts} />
@@ -217,18 +228,17 @@ function Launcher({ page, assetId, routed, data, alerts, busy, onOpen, mobile }:
   const cand = useInsight(page, assetId, routed, data, alerts);
   const [shown, setShown] = useState<string | null>(null);
   useEffect(() => {
-    if (!cand || st.muted || st.bubbleClosed) return;
+    if (mobile || !cand || st.muted || st.bubbleClosed) return;
     if (shown === cand.id) return;
     const pick = pickInsight([cand], st.seen, st.dismissed, Date.now());
     if (pick) { setShown(pick.id); st.markSeen(pick.id, Date.now()); }
-  }, [cand, st, shown]);
-  // Mobile: the bubble folds back to the logo after 8 s so it never sits over order controls while scrolling.
-  const [expired, setExpired] = useState<string | null>(null);
-  useEffect(() => { if (!mobile || !shown) return; const t = setTimeout(() => setExpired(shown), 8000); return () => clearTimeout(t); }, [mobile, shown]);
-  const show = cand && shown === cand.id && expired !== cand.id && !st.muted && !st.bubbleClosed && !st.dismissed.includes(cand.id) ? cand : null;
+  }, [cand, st, shown, mobile]);
+  const show = !mobile && cand && shown === cand.id && !st.muted && !st.bubbleClosed && !st.dismissed.includes(cand.id) ? cand : null;
   const a = ASSETS.find((x) => x.id === assetId);
-  return (
-    <div className="pointer-events-none fixed right-3 z-40 flex items-end gap-2 lg:right-4" style={{ bottom: mobile ? "calc(64px + env(safe-area-inset-bottom))" : "16px" }} data-testid="babygecko-launcher">
+  // Render in the header on touch screens so the launcher never covers a ticket.
+  const slot = mobile ? document.getElementById("gecko-mobile-slot") : null;
+  const launcher = (
+    <div className={slot ? "flex" : "pointer-events-none fixed bottom-4 right-4 z-40 flex items-end gap-2"} data-testid="babygecko-launcher">
       {show && (
         <div role="status" aria-live="polite" data-testid="babygecko-bubble" data-insight={show.id}
           className="pointer-events-auto flex max-w-[calc(100vw-88px)] items-start gap-1 rounded-xl border border-line bg-surface/95 py-1.5 pl-2.5 pr-1 text-[12px] shadow-lg backdrop-blur sm:w-[260px]">
@@ -242,16 +252,42 @@ function Launcher({ page, assetId, routed, data, alerts, busy, onOpen, mobile }:
       <button onClick={onOpen} data-testid="babygecko-mini" aria-label={`Open BabyGecko${a && routed ? ` for ${a.symbol}` : ""}${alerts.length ? `, ${alerts.length} alert${alerts.length === 1 ? "" : "s"}` : ""}`} title="BabyGecko · Your financial companion"
         className={`pointer-events-auto relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-line bg-surface shadow-lg hover:border-brand lg:h-[52px] lg:w-[52px]`}>
         <span className={`absolute inset-0 rounded-2xl ring-2 ring-brand/0 ${busy ? "animate-pulse ring-brand/50 motion-reduce:animate-none" : ""}`} aria-hidden />
-        <GeckoMark size={30} />
+        <GeckoMark size={44} />
         {alerts.length > 0 && <span className="absolute -right-1 -top-1 rounded-full bg-brand px-1.5 text-[10px] font-semibold text-white">{alerts.length}</span>}
         {busy && <span className="sr-only" role="status">BabyGecko is loading data</span>}
       </button>
     </div>
   );
+  return slot ? createPortal(launcher, slot) : launcher;
 }
 
 function IconBtn({ label, onClick, children, pressed, testId }: { label: string; onClick: () => void; children: ReactNode; pressed?: boolean; testId?: string }) {
   return <button onClick={onClick} aria-label={label} title={label} aria-pressed={pressed} data-testid={testId} className={`rounded p-1 hover:bg-hover hover:text-fg ${pressed ? "text-brand-fg" : "text-fg-3"}`}>{children}</button>;
+}
+
+/** A futures contract and the spot research selector have distinct universes. */
+function FuturesCarry() {
+  const contract = futuresContract(useSearchParams().get("market"));
+  const now = useNow(5_000);
+  const { data } = useQuery({
+    queryKey: ["perps-markets"],
+    queryFn: () => api<PerpSnapshot>("/api/v1/perps/markets"),
+    staleTime: 60_000,
+  });
+  const snapshot = data?.data;
+  const market = snapshot && Math.abs(now - snapshot.fetchedAt) <= 120_000
+    ? snapshot.markets.find((m) => m.asset === contract.symbol) : undefined;
+  const cost = (side: "LONG" | "SHORT") => {
+    const rate = borrowRate(market, side);
+    return rate ? "$" + rate.mul("1000").toNumber().toFixed(4) : "unavailable";
+  };
+  return (
+    <section className="border-b border-line bg-brand-soft px-3 py-2 text-[12px] text-fg-2">
+      <strong className="text-fg">{contract.symbol}-PERP · hourly borrow</strong>
+      <p>{market ? `For $1,000 of exposure, current rates imply ${cost("LONG")} long or ${cost("SHORT")} short per hour. Rates vary.` : "Waiting for fresh Jupiter rates."}</p>
+      {market && <span className="text-[10px] text-fg-3">Jupiter Perps · {when(snapshot?.fetchedAt)}</span>}
+    </section>
+  );
 }
 
 function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { assetId: string; routed: boolean; page: PageKind; mode: BgMode; setView: (m: BgMode) => void; alerts: BgAlert[]; mobile?: boolean }) {
@@ -273,13 +309,14 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
   const dispatch = useDispatch();
   const version = useWorkspaceCtx((s) => s.version);
   const status = cur.isFetching && !d ? `Loading ${API_TAB[tab]} data` : cur.error ? ((cur.error as { status?: number }).status === 429 ? "Rate-limited" : "Data unavailable") : d ? (d.findings.some((f) => f.availability === "STALE") ? "Ready · some data stale" : d.findings.some((f) => !["AVAILABLE", "PARTIAL", "STALE", "NOT_APPLICABLE"].includes(f.availability)) ? "Ready · partial data" : "Ready") : "Idle";
-  const chip = routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days, hourly)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
+  const futures = usePathname() === "/futures";
+  const chip = futures ? "Futures · Spot research" : routed && a ? `${a.symbol} / USDC${page === "trade" ? ` · ${chartIntervalFor(days, hourly)}` : ""}` : a ? `${PAGE_LABEL[page]} · following ${a.symbol}` : PAGE_LABEL[page];
   return (
     <>
-      <header className="flex items-start gap-2 border-b border-line px-3 py-2">
-        <GeckoMark size={26} className="mt-0.5 shrink-0" />
+      <header className="gecko-header flex items-center gap-2 border-b border-line px-3 py-3">
+        <GeckoMark size={42} className="mt-0.5 shrink-0" />
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold leading-tight text-fg">BabyGecko</p>
+          <p className="mb-1 text-[16px] font-semibold leading-tight tracking-tight text-fg">BabyGecko</p>
           <p className="flex items-center gap-1.5 text-[11px] leading-tight text-fg-3">
             <span className="truncate rounded bg-raised px-1 py-px text-fg-2" data-testid="babygecko-context">{chip}</span>
             <span role="status" aria-live="polite" data-testid="babygecko-status" className={status === "Ready" ? "text-pos" : status.startsWith("Ready") ? "text-warn" : status === "Idle" ? "" : status.startsWith("Loading") ? "text-fg-2" : "text-warn"}>{status}</span>
@@ -303,7 +340,9 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
         <IconBtn label="Minimize BabyGecko" onClick={() => setView("mini")} testId="babygecko-minimize">{mobile ? <ChevronDown size={15} /> : <Minus size={14} />}</IconBtn>
         <IconBtn label="Close BabyGecko" onClick={() => { st.set({ mode: "mini", bubbleClosed: true }); }} testId="babygecko-collapse"><X size={14} /></IconBtn>
       </header>
+      {futures && <Suspense fallback={null}><FuturesCarry /></Suspense>}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-1.5 text-[11px]">
+        {!routed && <span className="text-fg-3">Spot research</span>}
         {a?.icon && <img src={a.icon} alt="" width={16} height={16} className="rounded-full" />}
         {routed ? <span className="font-semibold text-fg" data-testid="babygecko-asset">{a?.symbol ?? assetId}</span> : (
           <select aria-label="Asset BabyGecko follows" value={assetId} onChange={(e) => st.set({ assetId: e.target.value })} data-testid="babygecko-asset-select" className="rounded border border-line bg-raised px-1 py-0.5 text-fg">
@@ -339,7 +378,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
       {tab === "chat" ? <ChatTab page={page} assetId={routed ? assetId : null} suggestions={suggestionsFor(page, routed ? a?.symbol ?? null : null)} /> : (
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-3 text-[12px]" data-testid="babygecko-body" data-tab={tab}>
           {cur.isLoading && <p className="text-fg-3" data-testid="babygecko-loading">Reading {BG_UI_TAB_LABEL[tab].toLowerCase()} data for {a?.symbol}…</p>}
-          {cur.error && <p className="text-warn" data-testid="babygecko-error">Unavailable right now: {(cur.error as Error).message}. Nothing is shown rather than guessing.</p>}
+          {cur.error && <p className="text-warn" data-testid="babygecko-error">Unavailable right now: {(cur.error as Error).message}. Try again when the source is available.</p>}
           {d && tab === "brief" && <BriefTab d={d} rwa={rwa.statements} />}
           {d && tab === "levels" && (
             <>
@@ -370,7 +409,7 @@ function Panel({ assetId, routed, page, mode, setView, alerts, mobile }: { asset
         </div>
       )}
       <footer className="border-t border-line px-3 py-1.5 text-[10px] text-fg-3" data-testid="babygecko-footer">
-        Powered by CoinGecko &amp; AXIOR Intelligence{deep && <span className="block">Your edge in every market. · Market intelligence by AXIOR · Powered by CoinGecko data</span>}
+        <a href="https://www.coingecko.com/en/api/" target="_blank" rel="noreferrer" className="hover:underline">Powered by CoinGecko</a> &amp; AXIOR Intelligence{deep && <span className="block">Your edge in every market. · Market intelligence by AXIOR · Powered by CoinGecko data</span>}
       </footer>
     </>
   );

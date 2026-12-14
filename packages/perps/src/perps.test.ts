@@ -12,6 +12,7 @@ import {
   borrowFeeUsd,
   custodyUtilization,
   decodeCustody,
+  fetchOpenPositions,
   hourlyBorrowRate,
   impliedHourlyBorrowRate,
   jupiterLiquidationPrice,
@@ -22,6 +23,32 @@ import {
 
 const raw = (k: string) => Buffer.from((custodiesFx.custodies as Record<string, { dataBase64: string; owner: string }>)[k]!.dataBase64, "base64");
 const sol = JLP_ASSETS[0]!;
+
+describe("open position completeness", () => {
+  const wallet = tradesFx.trader;
+  const position = {
+    positionPubkey: tradesFx.increase.positionPubkey, marketMint: sol.mint, side: "long",
+    size: "20", collateral: "10", leverage: "2", entryPrice: "100", markPrice: "95",
+    liquidationPrice: "51", pnlAfterFeesUsd: "-1.01", createdTime: 1, updatedTime: 2,
+  };
+  const read = (dataList: unknown[]) => fetchOpenPositions(wallet, async () => Response.json({ dataList }));
+
+  it("distinguishes a verified empty wallet from an entirely unreadable list", async () => {
+    expect(await read([])).toEqual({ positions: [], unreadableCount: 0 });
+    expect(await read([null, { side: "long" }])).toEqual({ positions: [], unreadableCount: 2 });
+  });
+
+  it("keeps a valid position available to close even when other rows cannot be verified", async () => {
+    const valid = { ...position, owner: wallet };
+    expect(await read([{ ...position, size: "" }, valid, { ...position, owner: sol.mint }, { ...position, markPrice: "NaN" }]))
+      .toEqual({ positions: [valid], unreadableCount: 3 });
+    expect(await read([position])).toEqual({ positions: [position], unreadableCount: 0 });
+  });
+
+  it("does not report an empty wallet if Jupiter changes its response envelope", async () => {
+    await expect(fetchOpenPositions(wallet, async () => Response.json({}))).rejects.toThrow();
+  });
+});
 
 describe("Jupiter Perps custody decoding (captured mainnet accounts)", () => {
   it("decodes mint, decimals, fees, permissions for every JLP custody", () => {

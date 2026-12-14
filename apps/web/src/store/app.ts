@@ -1,5 +1,6 @@
 "use client";
 import { create } from "zustand";
+import type { PerpRequest } from "../lib/perp-request";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { createDemoAccount, resetDemoAccount, type DemoAccount } from "@axior/paper-trading";
 
@@ -15,6 +16,9 @@ export interface StoredReceipt {
   outputSymbol: string;
   inputDecimals: number;
   outputDecimals: number;
+  /** Legacy records may predate local reference capture. */
+  benchmark?: import("../lib/spot-quality").SpotBenchmark;
+  quotedInAtomic?: string;
   quotedOutAtomic: string;
   minimumOutAtomic: string;
   actualInAtomic: string;
@@ -27,7 +31,7 @@ export interface StoredReceipt {
   messageHash: string;
   reconciledAt: number;
 }
-/** A settled lending operation on the local fork (classification FORK); wallet deltas come from the confirmed tx. */
+/** Settled lending operation. Wallet deltas come from the confirmed transaction on the indicated cluster. */
 export interface LendingReceipt {
   classification: "FORK" | "MAINNET_SETTLED";
   cluster: string;
@@ -75,6 +79,9 @@ interface AppState {
   workspace: Workspace;
   demo: DemoAccount | null;
   paletteOpen: boolean;
+  perpRequests: PerpRequest[];
+  rememberPerp: (request: PerpRequest) => void;
+  dismissPerp: (txid: string) => void;
   receipts: StoredReceipt[];
   addReceipt: (r: StoredReceipt) => void;
   lendingReceipts: LendingReceipt[];
@@ -95,7 +102,7 @@ interface AppState {
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
-      mode: "demo",
+      mode: process.env.NEXT_PUBLIC_DEFAULT_TRADING_MODE === "live" ? "live" : "demo",
       theme: "dark",
       density: "comfortable",
       railCollapsed: false,
@@ -103,6 +110,10 @@ export const useApp = create<AppState>()(
       workspace: DEFAULT_WORKSPACE,
       demo: null,
       paletteOpen: false,
+      // Retain only public request identifiers. Never persist tickets, signed bytes or approval state.
+      perpRequests: [],
+      rememberPerp: (request) => set((s) => ({ perpRequests: [request, ...s.perpRequests.filter((r) => r.txid !== request.txid)] })),
+      dismissPerp: (txid) => set((s) => ({ perpRequests: s.perpRequests.filter((r) => r.txid !== txid) })),
       receipts: [],
       lendingReceipts: [],
       addLendingReceipt: (r) => set({ lendingReceipts: [r, ...get().lendingReceipts.filter((x) => x.signature !== r.signature)].slice(0, 200) }),
@@ -134,7 +145,9 @@ export const useApp = create<AppState>()(
     {
       name: "axior:v1",
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ mode: s.mode, theme: s.theme, density: s.density, railCollapsed: s.railCollapsed, watchlist: s.watchlist, workspace: s.workspace, demo: s.demo, receipts: s.receipts, lendingReceipts: s.lendingReceipts }),
+      // A saved Live selection must never opt a new session into signing, including saves from older builds.
+      merge: (saved, current) => ({ ...current, ...(saved as Partial<AppState>), mode: current.mode }),
+      partialize: (s) => ({ theme: s.theme, density: s.density, railCollapsed: s.railCollapsed, watchlist: s.watchlist, workspace: s.workspace, demo: s.demo, perpRequests: s.perpRequests, receipts: s.receipts, lendingReceipts: s.lendingReceipts }),
     },
   ),
 );

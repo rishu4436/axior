@@ -1,4 +1,5 @@
 "use client";
+import { GeckoMark } from "./GeckoMark";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -118,7 +119,14 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="babygecko-chat">
       <ul ref={list} onScroll={(e) => { const el = e.currentTarget; pinnedBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40; }} className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3 py-3 text-[12px]" aria-live="polite" aria-label="BabyGecko conversation">
-        {chat.length === 0 && <li className="text-fg-3">Ask about any verified asset: levels, trend, news, events, token health, comparisons, scans or your demo portfolio. BabyGecko answers from AXIOR&apos;s computed data with sources. It is read-only and can&apos;t trade.</li>}
+        {chat.length === 0 && (
+          <li className="gecko-welcome">
+            <GeckoMark size={74} />
+            <h3>What are you watching?</h3>
+            <p>Explore {curTopic && curTopic !== "General" ? curTopic : "market"} risk, compare liquidity or check your demo portfolio.</p>
+            <div className="grid gap-2 text-left">{suggestions.slice(0, 3).map((s) => <button key={s} type="button" disabled={!!busy} onClick={() => void send(s)}>{s}<span aria-hidden>↗</span></button>)}</div>
+          </li>
+        )}
         {chat.map((m) => <Msg key={m.id} m={m} current={m.ctxKey === ctxKey} onButton={onButton} onChip={(c) => void send(c)} />)}
         {busy && <li className="flex items-center gap-2 text-fg-3" data-testid="bg-chat-busy" role="status"><span className="h-2 w-2 animate-pulse rounded-full bg-brand motion-reduce:animate-none" />{busy}…</li>}
       </ul>
@@ -130,7 +138,7 @@ export function ChatTab({ page, assetId, suggestions }: { page: PageKind; assetI
           {!listening && <button type="button" onClick={() => setVoice("idle")} className="ml-auto text-fg-3 hover:text-fg" aria-label="Dismiss voice status">×</button>}
         </div>
       )}
-      <div className="flex gap-1 overflow-x-auto border-t border-line px-3 py-1.5">{suggestions.slice(0, 4).map((s) => <button key={s} onClick={() => void send(s)} className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] text-fg-2 hover:text-fg" data-testid="bg-chat-suggestion">{s}</button>)}</div>
+      <div className={chat.length ? "flex gap-1 overflow-x-auto border-t border-line px-3 py-1.5" : "hidden"}>{suggestions.slice(0, 4).map((s) => <button key={s} onClick={() => void send(s)} className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[11px] text-fg-2 hover:text-fg" data-testid="bg-chat-suggestion">{s}</button>)}</div>
       <form onSubmit={(e) => { e.preventDefault(); void send(text); }} className="flex items-end gap-1.5 border-t border-line px-3 py-2">
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={32768} aria-label="Message BabyGecko" placeholder={`e.g. draw ${curTopic && curTopic !== "General" ? curTopic : "SOL"} support and resistance, then show RSI`} data-testid="bg-chat-input"
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(text); } }}

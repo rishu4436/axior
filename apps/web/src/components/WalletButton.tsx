@@ -75,7 +75,7 @@ export function WalletButton() {
               </DropdownMenu.Item>
             ))
           )}
-          <p className="mt-2 px-1 text-[11px] leading-snug text-fg-3">AXIOR is non-custodial. Connecting shares only your public address. AXIOR never asks for a seed phrase. It requests a signature only for a local-fork execution you explicitly authorize; mainnet signing is disabled in this release.</p>
+          <p className="mt-2 px-1 text-[11px] leading-snug text-fg-3">Connecting shares your public address. AXIOR never asks for a seed phrase. In Live mode, a transaction you review and sign can move real funds on Solana mainnet. Check the network and amounts in your wallet.</p>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

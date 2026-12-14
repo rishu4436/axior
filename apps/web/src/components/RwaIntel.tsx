@@ -2,9 +2,11 @@
 import Link from "next/link";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { usEquitySessionOpen } from "@axior/alerts";
 import { useAlerts } from "@/store/alerts";
 import { api } from "@/lib/api";
 import { fmtUsd, shortAddr } from "@/lib/format";
+import { useNow } from "@/lib/hooks";
 import { Badge, StatusBadge } from "@/components/ui";
 
 export interface RwaIntelAsset {
@@ -15,7 +17,19 @@ export interface RwaIntelAsset {
   collateral: { venue: "jupiter-lend" | "kamino"; marketId: string; debt: string; maxLtv: number; liquidationThreshold: number | null; borrowRate: number | null; rateKind: "APR" | "APY" }[];
 }
 
-export const useRwaIntel = () => useQuery({ queryKey: ["rwa-intel"], queryFn: () => api<{ assets: RwaIntelAsset[]; fetchedAt: number; feedsGeneratedAt: string }>("/api/v1/rwa/intelligence"), refetchInterval: 120_000 });
+export const useRwaIntel = () => useQuery({
+  queryKey: ["rwa-intel"],
+  queryFn: () => api<{ assets: RwaIntelAsset[]; fetchedAt: number; feedsGeneratedAt: string }>("/api/v1/rwa/intelligence"),
+  refetchInterval: () => {
+    const now = Date.now();
+    // Session boundaries are on minute marks. Refresh just after the bell.
+    const nextMinute = 60_000 - now % 60_000;
+    for (const delay of [nextMinute, nextMinute + 60_000]) {
+      if (usEquitySessionOpen(now) !== usEquitySessionOpen(now + delay)) return delay + 100;
+    }
+    return 120_000;
+  },
+});
 
 const R = ({ k, v, title }: { k: string; v: React.ReactNode; title?: string }) => <div className="flex justify-between gap-2 py-0.5"><span className="text-fg-3">{k}</span><span className="num text-right" title={title}>{v}</span></div>;
 const age = (ms: number) => { const d = Date.now() - ms; return d < 3_600_000 ? `${Math.round(d / 60_000)} min ago` : d < 172_800_000 ? `${Math.round(d / 3_600_000)} h ago` : `${Math.round(d / 86_400_000)} days ago`; };
@@ -23,10 +37,15 @@ const pct = (f: number | null) => (f == null ? "—" : `${(f * 100).toFixed(f < 
 
 export function RwaInstrumentIntel({ intel, loading }: { intel: RwaIntelAsset | undefined; loading: boolean }) {
   const investigate = useAlerts((s) => s.investigate);
+  const now = useNow(30_000);
   useEffect(() => { if (intel) investigate(intel.assetId); }, [intel, investigate]);
   if (loading) return <p className="text-[11px] text-fg-3">Loading on-chain controls, collateral and reference prices…</p>;
   if (!intel) return null;
-  const r = intel.reference, oc = intel.onChain;
+  const oc = intel.onChain;
+  // Even if a refresh fails, hide the last premium after the closing bell.
+  const r = intel.reference.status === "AVAILABLE" && !usEquitySessionOpen(now)
+    ? { ...intel.reference, status: "BLOCKED", sessionOpen: false, reason: "MARKET_CLOSED: Outside the scheduled US equity session" }
+    : intel.reference;
   return (
     <div className="space-y-2" data-testid={`rwa-intel-${intel.assetId}`}>
       <div className="rounded-md bg-bg p-2.5">
