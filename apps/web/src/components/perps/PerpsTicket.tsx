@@ -269,20 +269,28 @@ export function PerpsPositions() {
   const { publicKey } = useWallet();
   const w = publicKey?.toBase58();
   const pending = useApp((s) => s.perpRequests);
-  const q = useQuery({ queryKey: ["perp-positions", w], enabled: !!w, queryFn: () => api<{ positions: OpenPosition[]; fetchedAt: number }>(`/api/v1/perps/positions?wallet=${w}`), refetchInterval: 15_000 });
+  const q = useQuery({ queryKey: ["perp-positions", w], enabled: !!w, queryFn: () => api<{ positions: OpenPosition[]; unreadableCount: number; fetchedAt: number }>(`/api/v1/perps/positions?wallet=${w}`), refetchInterval: 15_000 });
   if (!w) return <p className="text-[12px] text-fg-3">Connect a wallet to see and close your Jupiter Perps positions.</p>;
   const ps = q.data?.data.positions ?? [];
+  const unreadable = q.data?.data.unreadableCount;
   return (
     <div className="space-y-2 text-[12px]" data-testid="perps-positions">
       {pending.filter((r) => r.wallet === w).map((r) => <RequestStatus key={r.txid} sub={r} />)}
-      {q.isLoading ? <p className="text-fg-3">Loading positions…</p> : q.error ? <p className="text-neg">{(q.error as ApiError).message}</p> : ps.length === 0 ? <p className="text-fg-3">No open Jupiter Perps positions for {shortAddr(w)}.</p> : ps.map((p) => (
+      {q.isLoading ? <p className="text-fg-3">Loading positions…</p> : q.error || unreadable !== 0 ? (
+        <div role="alert" className="space-y-1 rounded-md border border-warn/40 bg-warn-soft p-2.5 text-warn" data-testid="perps-positions-warning">
+          <p>{q.error || !unreadable ? "Could not verify your open positions." : `Incomplete position list. AXIOR could not verify ${unreadable} ${unreadable === 1 ? "record" : "records"}.`} You may still have live exposure.</p>
+          <a href="https://jup.ag/perps" target="_blank" rel="noreferrer" className="underline">Check and manage positions on Jupiter ↗</a>
+          <button type="button" onClick={() => void q.refetch()} disabled={q.isFetching} className="ml-3 underline disabled:opacity-50">Retry</button>
+        </div>
+      ) : ps.length === 0 && <p className="text-fg-3">No open Jupiter Perps positions for {shortAddr(w)}.</p>}
+      {!q.error && ps.map((p) => (
         <div key={p.positionPubkey} className="rounded-md border border-line p-2.5">
           <div className="mb-1 flex flex-wrap items-center gap-2 font-medium">{MARKET_BY_MINT[p.marketMint] ?? "?"}-PERP <Badge tone={p.side === "long" ? "pos" : "neg"}>{p.side}</Badge> {p.leverage}× <span className="text-fg-3">{shortAddr(p.positionPubkey)}</span></div>
           <div className="grid gap-x-4 md:grid-cols-3">
             <Row k="Size" v={fmtUsd(Number(p.size))} /><Row k="Collateral" v={fmtUsd(Number(p.collateral))} /><Row k="Entry / mark" v={`${fmtUsd(Number(p.entryPrice))} / ${fmtUsd(Number(p.markPrice))}`} />
             <Row k="Liquidation" v={fmtUsd(Number(p.liquidationPrice))} /><Row k="PnL after fees" v={<span className={Number(p.pnlAfterFeesUsd) < 0 ? "text-neg" : "text-pos"}>{fmtUsd(Number(p.pnlAfterFeesUsd))}</span>} />
           </div>
-          <ClosePosition p={p} />
+          <ClosePosition key={`${p.size}:${p.collateral}:${p.side}`} p={p} />
         </div>
       ))}
     </div>

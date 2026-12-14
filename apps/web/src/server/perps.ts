@@ -1,7 +1,11 @@
 import "server-only";
+import { USDC_MINT } from "@axior/asset-registry";
 import { Dec } from "@axior/financial-engine";
 import {
   JLP_ASSETS,
+  JLP_POOL,
+  JUPITER_PERPS_PROGRAM,
+  PerpsApiError,
   JUPITER_PERPS_KEEPER_SIGNER,
   USDC_CUSTODY,
   buildClose,
@@ -22,12 +26,12 @@ import {
   type IncreaseRequest,
   type PoolInfo,
 } from "@axior/perps";
-import { VersionedTransaction } from "@solana/web3.js";
+import { PublicKey, VersionedTransaction } from "@solana/web3.js";
 import { PERPS_ALLOWLIST, getMultipleAccounts, inspectTransaction, messageHashOf, simulateTransaction, rpc } from "@axior/solana";
 import { ctx } from "./context";
 import type { PerpRequest, PerpStatus } from "../lib/perp-request";
 import { liveConfig } from "./live/policy";
-import { decidePerpLive } from "./live/perps-policy";
+import { decidePerpLive, PERPS_MAX_LEVERAGE } from "./live/perps-policy";
 import { issueTicket } from "./live/ticket";
 
 export type PerpAsset = "SOL" | "ETH" | "BTC";
@@ -133,6 +137,18 @@ export function estimatePerpOpen(m: PerpMarket, side: "long" | "short", sizeUsd:
 
 export interface PerpPrepareRequest extends IncreaseRequest {}
 
+/** Jupiter's position address binds the wallet, market, collateral custody and side.
+ * AXIOR increases use market collateral for longs and USDC collateral for shorts. */
+function increasePositionAddress(req: PerpPrepareRequest) {
+  const custody = JLP_ASSETS.find((m) => m.asset === req.asset)!.custody;
+  const collateral = req.side === "long" ? custody : USDC_CUSTODY;
+  const keys = [req.walletAddress, JLP_POOL, custody, collateral].map((key) => new PublicKey(key).toBuffer());
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("position"), ...keys, Buffer.from([req.side === "long" ? 1 : 2])],
+    new PublicKey(JUPITER_PERPS_PROGRAM),
+  )[0].toBase58();
+}
+
 const TICKET_TTL_MS = 60_000;
 
 /** Which required signers already carry a (non-zero) signature in Jupiter's built transaction. */
@@ -184,6 +200,12 @@ async function inspectSimulateEvaluate(tx: string | null, wallet: string, gate: 
 export async function preparePerpIncrease(req: PerpPrepareRequest) {
   const built = await buildIncrease(req);
   const q = built.quote;
+  if (q.side !== req.side || built.positionPubkey !== increasePositionAddress(req)) {
+    throw new PerpsApiError(422, "POSITION_MISMATCH", "Jupiter's position does not match this wallet, market and side. Refresh the quote.");
+  }
+  if (!(Number(q.leverage) > 0) || !(Number(q.leverage) <= PERPS_MAX_LEVERAGE) || !/^[1-9]\d*$/.test(q.sizeUsdDelta)) {
+    throw new PerpsApiError(422, "INVALID_EXPOSURE", "The resulting leverage or exposure is outside AXIOR's beta limits.");
+  }
   const u = (x: string) => Dec.fromAtomic(BigInt(x), 6).toString(6);
   const collateralUsd = req.inputToken === "USDC" ? Number(req.inputTokenAmount) / 1e6 : null;
   const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "increase-position", slippageBps: Number(req.maxSlippageBps), collateralUsd, leverage: Number(req.leverage), inputToken: req.inputToken }, (h, jupiterSigners, presigned) => ({
@@ -217,12 +239,21 @@ export async function preparePerpIncrease(req: PerpPrepareRequest) {
 /** Prepare closing an ENTIRE open position (proceeds in USDC). Same inspection, simulation and ticket gates. */
 export async function preparePerpClose(req: { walletAddress: string; positionPubkey: string; maxSlippageBps: string }) {
   const open = await fetchOpenPositions(req.walletAddress);
-  const pos = open.find((p) => p.positionPubkey === req.positionPubkey);
+  const pos = open.positions.find((p) => p.positionPubkey === req.positionPubkey);
+  if (!pos && open.unreadableCount) {
+    throw new PerpsApiError(422, "INCOMPLETE_POSITIONS", "Some Jupiter positions could not be read. Check your positions on Jupiter before continuing.");
+  }
   if (!pos) throw Object.assign(new Error("Position not found among this wallet's open Jupiter Perps positions"), { status: 404 });
   const built = await buildClose({ positionPubkey: req.positionPubkey, receiveToken: "USDC", maxSlippageBps: req.maxSlippageBps });
   const q = built.quote;
   const u = (x: string) => Dec.fromAtomic(BigInt(x), 6).toString(6);
-  const asset = JLP_ASSETS.find((a) => a.mint === pos.marketMint)?.asset ?? "?";
+  const asset = JLP_ASSETS.find((a) => a.mint === pos.marketMint)?.asset;
+  if (!asset || built.positionPubkey !== pos.positionPubkey || q.side !== pos.side) {
+    throw new PerpsApiError(422, "POSITION_MISMATCH", "Jupiter's close quote does not match the selected position. Refresh your positions.");
+  }
+  if (q.transferTokenMint !== USDC_MINT || !/^\d+$/.test(q.transferAmountToken)) {
+    throw new PerpsApiError(422, "PAYOUT_MISMATCH", "Unable to verify the USDC payout. Review the position on Jupiter.");
+  }
   const ev = await inspectSimulateEvaluate(built.serializedTxBase64, req.walletAddress, { action: "decrease-position", slippageBps: Number(req.maxSlippageBps), collateralUsd: null, leverage: null }, (h, jupiterSigners, presigned) => ({
     v: 1, kind: "perps", wallet: req.walletAddress, messageHash: h, notionalUsd: u(q.transferAmountUsd), exp: Date.now() + TICKET_TTL_MS,
     perps: { action: "decrease-position", positionPubkey: req.positionPubkey, asset, side: q.side, collateralUsd: pos.collateral, sizeUsd: u(q.sizeUsdDelta), leverage: pos.leverage, jupiterSigners, presigned },
@@ -233,7 +264,7 @@ export async function preparePerpClose(req: { walletAddress: string; positionPub
     action: "decrease-position" as const,
     positionPubkey: built.positionPubkey,
     unsignedTx: built.serializedTxBase64,
-    quote: { side: q.side, sizeUsd: u(q.sizeUsdDelta), closeFeeUsd: u(q.closeFeeUsd), borrowFeeUsd: u(q.outstandingBorrowFeeUsd), priceImpactFeeUsd: u(q.priceImpactFeeUsd), totalFeeUsd: u(q.totalFeeUsd), pnlAfterFeesUsd: u(q.pnlAfterFeesUsd.replace(/^-/, "")), pnlNegative: q.pnlAfterFeesUsd.startsWith("-"), pnlAfterFeesPercent: q.pnlAfterFeesPercent, receiveUsdc: u(q.transferAmountUsd) },
+    quote: { side: q.side, sizeUsd: u(q.sizeUsdDelta), closeFeeUsd: u(q.closeFeeUsd), borrowFeeUsd: u(q.outstandingBorrowFeeUsd), priceImpactFeeUsd: u(q.priceImpactFeeUsd), totalFeeUsd: u(q.totalFeeUsd), pnlAfterFeesUsd: u(q.pnlAfterFeesUsd.replace(/^-/, "")), pnlNegative: q.pnlAfterFeesUsd.startsWith("-"), pnlAfterFeesPercent: q.pnlAfterFeesPercent, receiveUsdc: u(q.transferAmountToken) },
     txMetadata: built.txMetadata ?? null,
     ...ev,
   };
