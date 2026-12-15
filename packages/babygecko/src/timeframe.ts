@@ -30,7 +30,7 @@ export function findTimeframes(t: string): TimeframeHit[] {
  * 1–2 days → 30m, 3–30 days → 4h, 31+ days → 4d. Other intervals are reported unavailable, never substituted.
  */
 export const CHART_INTERVALS: Record<string, { days: 1 | 7 | 30 | 90 | 365; label: string; hourly?: true }> = {
-  "1h": { days: 7, label: "1h candles (7D range, CoinGecko hourly OHLC; needs a CoinGecko plan with hourly OHLC)", hourly: true },
+  "1h": { days: 7, label: "1h candles (Solana pool or global hourly OHLC where available)", hourly: true },
   "30m": { days: 1, label: "30m candles (1D range)" },
   "4h": { days: 7, label: "4h candles (7D range)" },
   "4d": { days: 90, label: "4d candles (3M range)" },

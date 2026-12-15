@@ -666,8 +666,9 @@ export function PriceChart({
               )}
             </div>
           )}
-          {last && (
+          {(last || data?.unavailable || q.error) && (
             <div className="pro-legend">
+              {!last && <span className="text-fg-3">Selected studies · waiting for data</span>}
               {menu !== "indicators" &&
                 studies
                   .filter(

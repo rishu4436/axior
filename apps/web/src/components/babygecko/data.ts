@@ -5,6 +5,8 @@ import { CHART_INTERVALS, fibRetracement, type FibResult } from "@axior/babygeck
 import type { BgAlert, BgAlertStatus, BgEvent, BgProfile, BgSection, BgTab, NewsLike } from "@axior/intelligence/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
+import { tradable } from "@/lib/assets";
+import type { Feed } from "../trade/ChartCanvas";
 import type { Finding } from "@/components/intel/types";
 import type { RwaIntelAsset } from "@/components/RwaIntel";
 import type { BgUiTab } from "@/store/babygecko";
@@ -86,6 +88,18 @@ export async function fibFor(qc: QueryClient, assetId: string, timeframe: string
   const m = CHART_INTERVALS[timeframe];
   if (!a?.coingeckoId) return { error: "no CoinGecko chart for this asset" };
   if (!m) return { error: `${timeframe} candles are not available on the chart` };
+  if (m.hourly && tradable(assetId)) {
+    const coinId = a.coingeckoId;
+    const pool = await qc.fetchQuery({
+      queryKey: ["ohlcv", coinId, "1h"],
+      queryFn: ({ signal }) => api<Feed>(`/api/v1/charts/${coinId}?bar=1h`, { signal }),
+      staleTime: 30_000, retry: false,
+    }).catch(() => null);
+    if (pool?.data.candles.length) return {
+      fib: fibRetracement(pool.data.candles), fetchedAt: pool.meta.fetchedAt, granularity: pool.data.granularity,
+      endpoint: pool.data.pool ? "/networks/solana/pools/{address}/ohlcv" : "/onchain/networks/solana/tokens/{address}/ohlcv",
+    };
+  }
   const r = await qc.fetchQuery(chartQuery(a.coingeckoId, m.days, !!m.hourly));
   if (!r.data.candles.length) return { error: r.data.unavailable ?? `no ${timeframe} candles` };
   return { endpoint: m.hourly ? "/coins/{id}/ohlc/range" : "/coins/{id}/ohlc", fib: fibRetracement(r.data.candles), fetchedAt: r.meta.fetchedAt, granularity: r.data.granularity };
