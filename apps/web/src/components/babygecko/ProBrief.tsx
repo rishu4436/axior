@@ -2,7 +2,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type { PriceMap } from "@/lib/types";
 import { ArrowUpRight, CalendarDays, Newspaper, RefreshCw, ScanLine } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { TrackRecord } from "./TrackRecord";
+import { syncRecord } from "./record-store";
 import type { BgEvent } from "@axior/intelligence/babygecko";
 import { api } from "@/lib/api";
 import { fmtPct, fmtUsd } from "@/lib/format";
@@ -10,7 +12,9 @@ import { useNow, TRADABLE_PRICES_KEY } from "@/lib/hooks";
 import { calendar, watchFor, type MarketContext } from "@/lib/market-context";
 import { interpret, type MarketRead } from "./market-read";
 import { Price, priceParts } from "./format";
-import { when, type currentChart } from "./data";
+import { catalystQuery, contextQuery, when, type currentChart } from "./data";
+import { issuers, verifiedDates } from "@/lib/catalysts";
+import { MoveEvidence } from "./MoveEvidence";
 import { assessPlan } from "./trade-plan";
 
 const date = (day: string) =>
@@ -27,6 +31,10 @@ const price = (n: number) => priceParts(n, 6).plain;
 
 export function Calendar({ coin, extra = [], now }: { coin: string | null; extra?: BgEvent[]; now: number }) {
   const { project, macro, reports, fed } = calendar(coin, now);
+  const query = useQuery(catalystQuery(coin));
+  const feed = query.data?.data;
+  const dates = verifiedDates(coin, now, feed);
+  const issuer = issuers.get(coin ?? "");
   const scheduled = extra.filter(
     (e) => e.verified && Date.parse(e.at) > now && e.source.url?.startsWith("https://solscan.io/token/"),
   );
@@ -36,6 +44,37 @@ export function Calendar({ coin, extra = [], now }: { coin: string | null; extra
         <CalendarDays size={14} className="text-brand-fg" />
         Upcoming events
       </h3>
+      {dates.map((e) => (
+        <div key={e.date + e.title} data-testid="verified-date">
+          <p className="font-medium text-fg">{e.title}</p>
+          <p>{e.detail}</p>
+          <a href={e.url} className={sourceLink} target="_blank" rel="noreferrer">
+            {e.date.length === 7
+              ? new Date(e.date + "-01T00:00:00Z").toLocaleDateString("en-GB", {
+                  month: "long",
+                  year: "numeric",
+                  timeZone: "UTC",
+                })
+              : date(e.date)}{" "}
+            · {e.source} ↗
+          </a>
+          {e.link2 && (
+            <a href={e.link2} className={sourceLink + " ml-2"} target="_blank" rel="noreferrer">
+              Foundation update ↗
+            </a>
+          )}
+        </div>
+      ))}
+      {issuer && !dates.length && (
+        <div>
+          <p>Next {issuer.name} earnings date unconfirmed.</p>
+          {!issuer.upcoming && Date.parse(issuer.day) <= now && (
+            <a href={issuer.url} className={sourceLink} target="_blank" rel="noreferrer">
+              {date(issuer.day)} · Previous earnings release ↗
+            </a>
+          )}
+        </div>
+      )}
       {scheduled.map((e) => (
         <div key={e.id}>
           <b>{e.title}</b>
@@ -54,8 +93,35 @@ export function Calendar({ coin, extra = [], now }: { coin: string | null; extra
           </a>
         </div>
       ))}
-      {!project.length && !scheduled.length && (
+      {!issuer && !dates.length && !project.length && !scheduled.length && !query.isLoading && (
         <p className="text-fg-3">No asset dates in the reviewed calendar. Unlock and earnings coverage is incomplete.</p>
+      )}
+      {query.isLoading && <p>Checking primary sources…</p>}
+      {query.isError && <p className="text-warn">Couldn’t refresh primary sources.</p>}
+      {feed?.unavailable.map((name) => (
+        <p key={name} className="text-warn">
+          {name} unavailable.
+        </p>
+      ))}
+      {!!feed?.updates.length && (
+        <div className="space-y-2 border-t border-line pt-2" data-testid="primary-updates">
+          <p className={label}>{issuer ? "Issuer announcements" : "Project announcements & releases"}</p>
+          {feed.updates.slice(0, 3).map((item) => (
+            <div key={item.url}>
+              <a href={item.url} className="font-medium text-fg hover:text-brand-fg" target="_blank" rel="noreferrer">
+                {item.title} ↗
+              </a>
+              <p className="text-[10px] text-fg-3">
+                {item.source} · {item.dateOnly ? date(new Date(item.time).toISOString().slice(0, 10)) : when(item.time)}
+              </p>
+            </div>
+          ))}
+          {!issuer && (
+            <p>
+              Check release notes for adoption and activation dates. Publication alone does not confirm a network upgrade.
+            </p>
+          )}
+        </div>
       )}
       {!!reports.length && (
         <div className="border-t border-line pt-2">
@@ -265,15 +331,11 @@ export function ProBrief({
   const clock = useNow(15000);
   const now = Math.max(clock, Date.now());
   const setup = chart?.preview && !read?.stable ? assessPlan({ ...chart.preview, now }) : null;
-  const q = useQuery({
-    queryKey: ["market-context", coin],
-    enabled: !!coin,
-    staleTime: 120000,
-    refetchInterval: 300000,
-    retry: 1,
-    queryFn: ({ signal }) =>
-      api<MarketContext>("/api/v1/intelligence/market-context/" + encodeURIComponent(coin!), { signal }),
-  });
+  useEffect(() => {
+    if (chart?.preview && setup?.state === "ready") syncRecord(chart.preview, setup);
+  }, [chart, setup]);
+  const q = useQuery(contextQuery(coin));
+  const catalysts = useQuery(catalystQuery(coin));
   const data = q.data?.data;
   const stories = data?.news?.filter((x) => x.time <= now + 30000 && now - x.time <= 7 * 86400000);
   return (
@@ -287,6 +349,7 @@ export function ProBrief({
           onClick={() => {
             refresh();
             if (coin) void q.refetch();
+            if (catalysts.isEnabled) void catalysts.refetch();
           }}
         >
           <RefreshCw size={11} className={busy || q.isFetching ? "animate-spin" : ""} />
@@ -322,12 +385,20 @@ export function ProBrief({
           )}
         </section>
       )}
+      {chart?.preview && !read?.stable && <TrackRecord preview={chart.preview} now={now} />}
       {read && (
         <div data-testid="babygecko-brief">
           <Scenarios read={read} now={now} actions={actions} />
         </div>
       )}
       {data && coin && <MarketComparison coin={coin} context={data} now={now} />}
+      <MoveEvidence
+        chart={chart}
+        read={read}
+        now={now}
+        stories={[...(stories ?? []), ...(catalysts.data?.data.updates ?? [])]}
+        loading={q.isLoading || catalysts.isLoading}
+      />
       <section className={frame} data-section="headlines">
         <h3 className="flex items-center gap-2 font-semibold text-fg">
           <Newspaper size={14} className="text-brand-fg" />

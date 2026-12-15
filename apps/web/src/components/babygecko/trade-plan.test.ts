@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { assessPlan, type PlanInput } from "./trade-plan";
 import { projection } from "../trade/chart-model";
+import { addSetup, outcome, reconcile, replay, snapshot, totals } from "./setup-history";
 function signalBars(end: number) {
   const candles = Array.from({ length: 60 }, (_, i) => {
     const close = 95 + i * 0.09;
@@ -31,6 +32,44 @@ function data() {
   };
   return { bars, input };
 }
+describe("BabyGecko setup history", () => {
+  const { input, bars } = data();
+  const row = snapshot(input.data!, false, assessPlan(input), input.now)!;
+  const follow = (low: number, high: number) => ({
+    ...input.data!,
+    candles: [...bars, { time: end, open: 101, close: 101, low, high, volume: 8000 }],
+  });
+  it("deduplicates rechecks and scores only the next closed candle in the original market", () => {
+    const rows = [row];
+    expect(addSetup(rows, { ...row, target: 110 })).toBe(rows);
+    const hit = follow(100, 108);
+    expect(reconcile(rows, hit, true, row.end)).toBe(rows);
+    expect(reconcile(rows, hit, false, row.end - 1)).toBe(rows);
+    const scored = reconcile(rows, hit, false, row.end);
+    expect(scored[0]?.outcome).toBe("target");
+    expect(reconcile(scored, follow(95, 101), false, row.end)).toBe(scored);
+  });
+  it("includes expirations and keeps ambiguous, pending and missing bars out of the denominator", () => {
+    const rows = [follow(100, 108), follow(98, 102), follow(100, 102), follow(98, 108), input.data!]
+      .map(feed => ({ ...row, outcome: outcome(row, feed, row.end) }));
+    expect(totals([...rows, row])).toEqual({
+      pending: 1, missing: 1, ambiguous: 1, invalidated: 1, expired: 1, target: 1, scored: 3, hitRate: 1 / 3,
+    });
+    expect(reconcile(rows, follow(100, 108), false, row.end).at(-1)?.outcome).toBe("target");
+  });
+  it("holds out the scoring candle and keeps stale snapshots out of historical replay", () => {
+    const args = { ...input, fetchedAt: row.end, now: row.end, data: follow(100, 108) };
+    const hit = replay(args).rows[0];
+    expect(hit).toMatchObject({ entry: row.entry, stop: row.stop, target: row.target, outcome: "target" });
+    expect(replay({ ...args, data: follow(98, 102) }).rows[0]).toEqual({ ...hit, outcome: "invalidated" });
+    expect(replay({ ...args, stale: true }).rows).toEqual([]);
+    expect(replay({ ...args, fetchedAt: row.end - 1 }).rows).toEqual([]);
+    const flat = args.data.candles.map(b => ({ ...b, open: b.close }));
+    const filtered = replay({ ...args, data: { ...args.data, candles: flat } });
+    expect(filtered.rows).toHaveLength(0);
+    expect(filtered.failures.get("Direction")).toBe(1);
+  });
+});
 describe("BabyGecko setup rules", () => {
   it("derives each level from confirmed pivots and caps modeled loss", () => {
     const { input } = data();

@@ -18,7 +18,9 @@ import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
 import type { StoredReceipt } from "@/store/app";
 import type { LastBacktest } from "@/store/strategy";
 import { calendar } from "@/lib/market-context";
-import { ASSETS, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
+import { verifiedDates } from "@/lib/catalysts";
+import { nearMove } from "@/lib/move-evidence";
+import { ASSETS, catalystQuery, chartMove, contextQuery, currentChart, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
   version: number; page: PageKind; marketId: string | null; chartTf: string;
@@ -77,10 +79,24 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
           : d.sections.flatMap((sec) => d.statements.filter((s) => s.section === sec).slice(0, 2)).slice(0, 5);
       p.lines.push(...pick.map(line));
       if (i.kind === "EXPLAIN_MOVE") {
-        const n = await tab(qc, id, "news");
-        const items = ((n.findings.find((f) => f.kind === "context.news")?.value as { items?: { title: string; publisher: string; postedAt: string | null; url: string }[] } | null)?.items ?? []).slice(0, 3);
-        for (const it of items) p.lines.push({ text: `Headline: ${it.title}`, source: { provider: it.publisher, endpoint: "via CoinGecko /news", at: it.postedAt, url: it.url } });
-        p.caveats.push("These are observations that coincide with the move. BabyGecko does not claim any of them caused it.");
+        const chart = here ? currentChart(id) : null;
+        const move = chartMove(chart, Date.now());
+        if (chart && move) {
+          const volume = move.volumeRatio == null ? "volume unavailable" : move.volumeRatio.toFixed(2)+"× normal volume";
+          p.lines.push({text: chart.timeframe+" · "+move.change.toFixed(2)+"% vs "+move.average.toFixed(2)+"% average absolute change · "+volume+" (20 previous bars)", source:{provider:"Chart",endpoint:chart.endpoint,at:new Date(move.end).toISOString()}});
+          if (move.priceSpike || move.volumeSpike) {
+            const coin = a.coinId ?? null;
+            const q = catalystQuery(coin);
+            const [context,feed] = await Promise.all([
+              coin ? qc.fetchQuery(contextQuery(coin)).catch(()=>null) : null,
+              q.enabled ? qc.fetchQuery(q).catch(()=>null) : null,
+            ]);
+            const nearby = nearMove(move,[...(context?.data.news??[]),...(feed?.data.updates??[])]);
+            for (const item of nearby) p.lines.push({text:item.timing+" · "+item.title,source:{provider:item.source,endpoint:"Publication",at:new Date(item.time).toISOString(),url:item.url}});
+            if (!nearby.length) p.notes.push("No matching timestamped reports in the available coverage.");
+          } else p.notes.push("No unusual price or volume change in the recent closed candles.");
+        } else p.notes.push("Open a fresh chart with 22 consecutive closed candles to match reports to a move.");
+        p.caveats.push("Timing alone cannot establish the cause of a move.");
       }
       if (!pick.length) p.notes.push(`No computed ${i.kind === "ANALYZE_TREND" ? "technical" : ""} statements are available for ${a.symbol} right now; nothing is guessed.`);
       p.method = "AXIOR rule-based statements from computed findings (no language model).";
@@ -224,15 +240,28 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       break;
     }
     case "SHOW_EVENTS": {
-      if (!a || !id) { if (a) notInUniverse(a); break; }
-      const d = await tab(qc, id, "events");
-      const f = d.findings.find((x) => x.kind === "events.upcoming");
+      if (!a) break;
+      const coin = a.coinId ?? null;
+      const query = catalystQuery(coin);
+      const [d, response] = await Promise.all([
+        id ? tab(qc, id, "events").catch(()=>null) : null,
+        query.enabled ? qc.fetchQuery(query).catch(()=>null) : null,
+      ]);
+      const feed = response?.data;
+      const f = d?.findings.find((x) => x.kind === "events.upcoming");
       let evs = ((f?.value as { events?: { title: string; at: string; source: { provider: string; endpoint: string; url?: string } }[] } | null)?.events ?? []);
-      if (a.kind === "rwa") { const rq = await qc.fetchQuery(rwaQuery); evs = [...evs, ...rwaStatements(rq.data, id).events]; }
+      if (id && a.kind === "rwa") { const rq = await qc.fetchQuery(rwaQuery); evs = [...evs, ...rwaStatements(rq.data, id).events]; }
       for (const e of evs.slice(0, 5)) p.lines.push({ text: e.title, source: { provider: PROVIDER[e.source.provider] ?? e.source.provider, endpoint: e.source.endpoint, at: e.at, ...(e.source.url ? { url: e.source.url } : {}) } });
-      const dates = calendar(ASSETS.find(x=>x.id === id)?.coingeckoId ?? null,Date.now());
+      const dates = calendar(coin,Date.now());
+      const schedule = verifiedDates(coin,Date.now(),feed);
+      for (const e of schedule) p.lines.push({text:e.date+" · "+e.title+". "+e.detail,source:{provider:e.source,endpoint:"Schedule",at:null,url:e.url}});
+      for (const item of feed?.updates.slice(0,3)??[]) {
+        const stamp = new Date(item.time).toISOString();
+        p.lines.push({text:(item.dateOnly ? stamp.slice(0,10)+" · " : "")+item.title,source:{provider:item.source,endpoint:"Announcement",at:item.dateOnly ? null : stamp,url:item.url}});
+      }
+      if (query.enabled && (!feed || feed.unavailable.length)) p.notes.push("Some primary feeds are unavailable.");
       for (const e of dates.project) p.lines.push({text:e.day+" · "+e.title+". "+e.detail,source:{provider:e.source,endpoint:"Organizer calendar",at:null,url:e.url}});
-      if (!evs.length && !dates.project.length) p.notes.push("No asset dates in the reviewed calendar. Coverage is incomplete.");
+      if (!evs.length && !dates.project.length && !schedule.length) p.notes.push("No asset dates in the reviewed calendar. Coverage is incomplete.");
       for (const e of dates.reports) p.lines.push({text:e.day+" · Market-wide · "+e.label,source:{provider:"BLS",endpoint:"US release calendar",at:null,url:e.url}});
       if (dates.macro.length) p.lines.push({text:"Market-wide · Tentative US rate decisions on "+dates.macro.join(" and "),source:{provider:"Federal Reserve",endpoint:"FOMC calendar",at:null,url:dates.fed}});
       break;
