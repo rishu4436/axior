@@ -5,6 +5,7 @@ import { api } from "@/lib/api";
 import type { PriceMap } from "@/lib/types";
 import { TRADABLE } from "@/lib/assets";
 
+import { freshPaperMark } from "@/components/futures/paper";
 import { FUTURES_CONTRACTS } from "@/components/futures/contracts";
 
 // Perps use CoinGecko marks without adding unverified spot assets to the swap registry.
@@ -19,10 +20,11 @@ export function useTradablePrices() {
 }
 
 /** Marks keyed by AXIOR asset id, as decimal strings (for the demo engine). */
-export function marksFrom(prices: PriceMap | undefined): Record<string, string | undefined> {
+export function marksFrom(prices: PriceMap | undefined, now?: number): Record<string, string | undefined> {
   const m: Record<string, string | undefined> = {};
   if (!prices) return m;
   for (const a of PRICE_ASSETS) {
+    if (now!=null && (!a.coingeckoId || !freshPaperMark(prices[a.coingeckoId],now))) continue;
     const p = a.coingeckoId ? prices[a.coingeckoId]?.usd : null;
     if (p != null && Number.isFinite(p) && p > 0) m[a.id] = String(p);
   }

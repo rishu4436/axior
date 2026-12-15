@@ -57,7 +57,7 @@ export interface SolanaResearch {
   evidenceError: string | null;
   pool: ResearchPool | null;
   poolError: string | null;
-  candles: { t: number; o: number; h: number; l: number; c: number; v: number }[]; candleSource: string | null; candleNote: string;
+  candles: { t: number; o: number; h: number; l: number; c: number; v: number }[]; candleSource: string | null; candleNote: string; candleAt?: number; candleStale?: boolean;
   capabilities: Capability[];
   mismatches: string[];
 }
@@ -67,20 +67,22 @@ export async function solanaResearch(mint: string, requested?: string): Promise<
   const c = ctx();
   const reg = byMint(mint);
   const { cg, cgi } = researchFeeds(c);
-  const selected = requested ? researchPool(cg, cgi, mint, requested) : Promise.resolve(null);
+  // Token-level history is gated. Public GeckoTerminal can still return verified pool history.
+  const poolChoice = requested ?? (c.flags.coingeckoPlan === "keyless" ? "top" : undefined);
+  const selected = poolChoice ? researchPool(cg, cgi, mint, poolChoice) : Promise.resolve(null);
   const [jup, acc, info, selection, ohlcv] = await Promise.allSettled([
     jupiterSearch(mint),
     readAccounts(c.rpcUrl, [mint]),
     cgi.tokenInfo("solana", mint, { priority: "P1" }),
     selected,
-    requested
+    poolChoice
       ? selected.then((p) => p ? cg.onchainPoolOhlcv("solana", p.address, "hour", 1, 120) : null)
       : c.cgi.tokenOhlcv("solana", mint, "day", 120, { priority: "P1" }),
   ]);
   const pool = selection.status === "fulfilled" ? selection.value : null;
-  const poolError = !requested || pool ? null : selection.status === "rejected"
+  const poolError = !poolChoice || pool ? null : selection.status === "rejected"
     ? `Could not verify the selected pool (${availabilityFromError(selection.reason).availability}).`
-    : requested === "top" ? "No matching base mint in the returned pools." : "CoinGecko could not confirm this mint as the pool’s base token.";
+    : poolChoice === "top" ? "No matching base mint in the returned pools." : "CoinGecko could not confirm this mint as the pool’s base token.";
   const j = jup.status === "fulfilled" ? jup.value.rows.find((r) => r.mint === mint) ?? null : null;
   const jErr = jup.status === "fulfilled" ? jup.value.error ?? (j ? null : "Jupiter Tokens V2 returned no exact match for this mint.") : "Jupiter Tokens V2 unavailable.";
   let onchain: SolanaResearch["onchain"];
@@ -107,7 +109,7 @@ export async function solanaResearch(mint: string, requested?: string): Promise<
     registry: reg ? { id: reg.id, symbol: reg.symbol, verified: reg.verification === "VERIFIED" } : null,
     jupiter: j, jupiterError: jErr,
     onchain, coingeckoCoinId: cgId, evidence, evidenceError, pool, poolError,
-    candles, candleSource: history && candles.length ? `${pool?.provider ?? "CoinGecko"} · ${pool ? "selected pool" : "top pool"} · USD · ${history.cacheStatus === "STALE" ? "stale · " : ""}fetched ${new Date(history.fetchedAt).toISOString().slice(0, 16).replace("T", " ")} UTC` : null,
+    candles, candleAt: history?.fetchedAt, candleStale: history?.cacheStatus==="STALE"||!!pool?.stale, candleSource: history && candles.length ? `${pool?.provider ?? "CoinGecko"} · ${pool ? "selected pool" : "top pool"} · USD · ${history.cacheStatus === "STALE" ? "stale · " : ""}fetched ${new Date(history.fetchedAt).toISOString().slice(0, 16).replace("T", " ")} UTC` : null,
     candleNote: candles.length ? `${candles.length} closed ${pool ? "hourly" : "daily"} candles. Gaps may reflect intervals without swaps.` : ohlcvErr ? `Candle history unavailable (${ohlcvErr.availability}).` : "No valid closed candles returned.",
     capabilities: capabilityMatrix({ discoveredBy, marketData: !!(j?.usdPrice ?? candles.length), candles: candles.length > 0, registry: reg ? { verified: reg.verification === "VERIFIED", tradable: reg.verification === "VERIFIED", demo: reg.verification === "VERIFIED" } : null, mint: oc ? { program: oc.program, extensions: oc.extensions, mintAuthority: oc.mintAuthority, freezeAuthority: oc.freezeAuthority } : null, network: "solana", jupiterListed: !!j }),
     mismatches,

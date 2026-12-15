@@ -17,12 +17,28 @@ import { Badge, Segmented } from "@/components/ui";
 import { OrderAdvisory, PreTradeCheck } from "@/components/intel/PreTradeCheck";
 import { liveSpotDraft } from "@/components/intel/pretrade";
 import { TrueCostPanel } from "@/components/cost/TrueCostPanel";
+import { freshPaperMark } from "../futures/paper";
+import { useChartTicket, type Ticket } from "./chart-model";
 import { LiveExecution } from "./LiveExecution";
 
 /** Share the typed order size with BabyGecko (liquidity warning only). Read-only: BabyGecko never changes the ticket. */
 function usePublishTicket(assetId: string, notionalUsd: number | null) {
   useEffect(() => { useBabyGecko.getState().set({ ticket: notionalUsd != null && notionalUsd > 0 ? { assetId, notionalUsd } : null }); }, [assetId, notionalUsd]);
   useEffect(() => () => useBabyGecko.getState().set({ ticket: null }), []);
+}
+
+// Ephemeral chart display only. Neither planner edits nor drawing events flow into this hook.
+function usePreview(assetId:string, mode:Ticket["mode"], label:string, side:Ticket["side"], entry?:number, qty?:number, worst?:number, expiresAt?:number) {
+  useEffect(()=>{
+    if (!entry || !qty || !Number.isFinite(entry*qty) || entry<=0 || qty<=0) return;
+    const draft={assetId,mode,label,side,entry,qty,worst,expiresAt};
+    useChartTicket.setState({draft});
+    return ()=>{if(useChartTicket.getState().draft===draft)useChartTicket.setState({draft:null})};
+  },[assetId,mode,label,side,entry,qty,worst,expiresAt]);
+}
+
+function isFresh(price:PriceInfo, now:number) {
+  return freshPaperMark({...price,change24h:null},now);
 }
 
 function parseDec(s: string): Dec | null {
@@ -46,7 +62,7 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 const inputBase = "num min-w-0 w-full rounded-lg border border-line-strong bg-raised px-3 text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-brand focus:ring-2 focus:ring-brand/10 aria-invalid:border-neg";
 const inputCls = `${inputBase} h-11 text-[15px]`;
-const submitCls = (positive: boolean) => `h-12 w-full rounded-lg text-[15px] font-semibold tracking-tight transition hover:brightness-110 active:scale-[0.99] ${positive ? "bg-pos text-[#041911]" : "bg-neg text-[#24090e]"} [[data-theme=light]_&]:text-white`;
+const submitCls = (positive: boolean) => `h-12 w-full rounded-lg text-[15px] font-semibold tracking-tight transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 ${positive ? "bg-pos text-[#041911]" : "bg-neg text-[#24090e]"} [[data-theme=light]_&]:text-white`;
 
 function AmountField({ label, symbol, value, onChange }: { label: string; symbol: string; value: string; onChange: (v: string) => void }) {
   return (
@@ -96,6 +112,7 @@ function DemoSpot({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
   const notional = preview?.gross.toNumber() ?? null;
   const total = preview ? (side === "BUY" ? preview.gross.add(preview.fee) : preview.gross.sub(preview.fee)) : null;
   usePublishTicket(asset.id, notional);
+  usePreview(asset.id,"demo",type==="LIMIT"?"Limit":"Demo fill",side,px?.toNumber(),q?.toNumber());
   const holding = demo?.spot[asset.id];
   const avail = holding ? Dec.from(holding.quantity).sub(Dec.from(holding.reservedQty)) : Dec.ZERO;
   const cash = demo ? Dec.from(demo.cash) : Dec.ZERO;
@@ -114,7 +131,7 @@ function DemoSpot({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
     try {
       if (!q) throw new Error("Enter a positive quantity");
       if (type === "MARKET") {
-        if (!ref || !price.lastUpdatedAt) throw new Error("No reference price available; demo market orders are disabled until CoinGecko returns a price");
+        if (!ref || !price.lastUpdatedAt || !isFresh(price,Date.now())) throw new Error("Waiting for a fresh CoinGecko price under two minutes old.");
         const tick: PriceTick = { assetId: asset.id, price: ref.toString(), observedAt: price.lastUpdatedAt, source: "coingecko:simple/price" };
         updateDemo((a) => spotMarketOrder(a, { clientOrderId: cid(), side, assetId: asset.id, symbol: asset.symbol, quantity: q.toString(), tick, feeBps: DEMO_ASSUMPTIONS.spotFeeBps, slippageBps: DEMO_ASSUMPTIONS.spotSlippageBps }, Date.now()));
         setMsg({ ok: true, text: `Demo ${side.toLowerCase()} filled: ${q.toString(6)} ${asset.symbol}` });
@@ -163,7 +180,8 @@ function DemoSpot({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
         </div>
       </div>
       <OrderAdvisory assetId={asset.id} draft={{ side: side === "BUY" ? "buy" : "sell", sizeUsd: notional }} />
-      <button onClick={submit} className={submitCls(side === "BUY")}>
+      {type === "MARKET" && !ref && <p className="text-xs text-warn" role="status">Waiting for a fresh CoinGecko price. Demo orders require a reference under two minutes old.</p>}
+      <button disabled={type === "MARKET" && !ref} onClick={submit} className={submitCls(side === "BUY")}>
         {type === "MARKET" ? (side === "BUY" ? "Buy" : "Sell") : "Place limit"} {asset.symbol} · Demo
       </button>
       {msg && <p role="status" className={`text-[12px] ${msg.ok ? "text-pos" : "text-neg"}`}>{msg.text}</p>}
@@ -187,13 +205,14 @@ function DemoPerp({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
   const notional = col ? col.mul(String(lev)) : null;
   const size = notional && entry ? notional.div(entry, "FLOOR") : null;
   const fee = notional ? notional.mul(String(DEMO_ASSUMPTIONS.perpFeeBps)).div("10000", "CEIL") : null;
+  usePreview(asset.id,"demo","Perp preview",side==="LONG"?"BUY":"SELL",entry?.toNumber(),size?.toNumber());
   const liq = size && entry && col && size.isPositive() ? estimateLiquidationPrice(side, size, entry, col, Dec.from(DEMO_ASSUMPTIONS.maintenanceMarginRate)) : null;
 
   const submit = () => {
     setMsg(null);
     try {
       if (!col) throw new Error("Enter positive collateral");
-      if (!ref || !price.lastUpdatedAt) throw new Error("No reference price available");
+      if (!ref || !price.lastUpdatedAt || !isFresh(price,Date.now())) throw new Error("Waiting for a fresh CoinGecko price under two minutes old.");
       const tpD = tp ? parseDec(tp) : null;
       const slD = sl ? parseDec(sl) : null;
       if ((tp && !tpD) || (sl && !slD)) throw new Error("TP/SL must be positive numbers");
@@ -223,7 +242,8 @@ function DemoPerp({ asset, price }: { asset: AssetRecord; price: PriceInfo }) {
         <Row k="Est. liquidation" v={liq ? <span className="text-warn">{fmtUsd(liq.toNumber())}</span> : "—"} title={`Isolated margin, maintenance ${Number(DEMO_ASSUMPTIONS.maintenanceMarginRate) * 100}% of notional, before funding and fees`} />
         <Row k="Funding" v="Not simulated automatically" title="CoinGecko does not report the funding interval, so AXIOR does not auto-accrue funding in demo" />
       </div>
-      <button onClick={submit} className={submitCls(side === "LONG")}>
+      {!ref && <p className="text-xs text-warn" role="status">Waiting for a fresh CoinGecko price. Demo orders require a reference under two minutes old.</p>}
+      <button disabled={!ref} onClick={submit} className={submitCls(side === "LONG")}>
         {side === "LONG" ? "Long" : "Short"} {asset.symbol}-PERP · Demo
       </button>
       {msg && <p role="status" className={`text-[12px] ${msg.ok ? "text-pos" : "text-neg"}`}>{msg.text}</p>}
@@ -264,6 +284,8 @@ function LiveSpot({ asset, price, solPrice }: { asset: AssetRecord; price: Price
   const draft = liveSpotDraft(side === "BUY" ? "buy" : "sell", inUi, price.usd, expired ? null : outUi);
   usePublishTicket(asset.id, draft.sizeUsd);
 
+  const bound = !expired && minUi?.isPositive() && inUi.isPositive() ? (side==="BUY"?inUi.div(minUi):minUi.div(inUi)).toNumber():undefined;
+  usePreview(asset.id,"live","Jupiter",side,expired?undefined:draft.quotePriceUsd??undefined,side==="BUY"?outUi?.toNumber():inUi.toNumber(),bound,qd?.expiresAt);
   const cost = useMemo(() => {
     if (!qd || !outUi || !outUi.isPositive() || !inUi.isPositive()) return null;
     const baseQty = side === "BUY" ? outUi : inUi;

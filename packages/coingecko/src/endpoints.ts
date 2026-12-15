@@ -33,6 +33,9 @@ export interface CoinMarket {
   current_price: number | null;
   market_cap: number | null;
   market_cap_rank: number | null;
+  fully_diluted_valuation?: number | null;
+  ath?: number | null;
+  ath_change_percentage?: number | null;
   total_volume: number | null;
   high_24h: number | null;
   low_24h: number | null;

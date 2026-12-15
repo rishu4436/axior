@@ -1,4 +1,6 @@
 "use client";
+import type { AssetRecord } from "@axior/asset-registry";
+import { MarketDesk, TradeTape } from "./MarketDesk";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -15,7 +17,7 @@ import { usePaperExit } from "@/components/futures/usePaperExit";
 import { EmptyState, Badge, ErrorNote } from "@/components/ui";
 import { PaperReport } from "./ExecutionReport";
 
-const TABS = ["Positions", "Open orders", "Fills", "Ledger"] as const;
+const TABS = ["Positions", "Open orders", "Fills", "Ledger", "Trades", "Market"] as const;
 const th = "px-3 py-1.5 text-left font-medium text-fg-3";
 const td = "px-3 py-1.5";
 const t = (ms: number) => new Date(ms).toLocaleString(undefined, { month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -116,16 +118,21 @@ function Positions({ demo, marks, prices }: { demo: DemoAccount; marks: Record<s
   );
 }
 
-export function BottomDrawer({ marks, prices }: { marks: Record<string, string | undefined>; prices?: ApiOk<PriceMap> }) {
+export function BottomDrawer({ marks, prices,asset }: {asset:AssetRecord; marks: Record<string, string | undefined>; prices?: ApiOk<PriceMap> }) {
   const mode = useApp((s) => s.mode);
   const demo = useApp((s) => s.demo);
   const updateDemo = useApp((s) => s.updateDemo);
   const [tab, setTab] = useState<(typeof TABS)[number]>("Positions");
+  const detail=tab==="Market"?<MarketDesk asset={asset}/>:tab==="Trades"?<TradeTape asset={asset}/>:null;
   if (mode === "live") {
     return (
       <div className="flex h-full flex-col">
-        <div className="flex h-9 items-center gap-3 border-b border-line px-3 text-[12px]"><span className="font-medium">Wallet balances</span><span className="text-fg-3">Read-only · Solana mainnet</span></div>
-        <div className="min-h-0 flex-1 overflow-auto"><LiveWalletTable /></div>
+        <div role="tablist" aria-label="Live market" className="flex h-9 items-center gap-2 border-b border-line px-3 text-xs">
+          <button role="tab" aria-selected={!detail} onClick={()=>setTab("Positions")}>Wallet balances</button>
+          <button role="tab" aria-selected={tab==="Trades"} onClick={()=>setTab("Trades")}>Trades</button>
+          <button role="tab" aria-selected={tab==="Market"} onClick={()=>setTab("Market")}>Market</button>
+        </div>
+        <div className="min-h-0 flex-1 overflow-auto">{detail??<LiveWalletTable />}</div>
       </div>
     );
   }
@@ -140,7 +147,7 @@ export function BottomDrawer({ marks, prices }: { marks: Record<string, string |
         <span className="ml-auto text-[11px] text-fg-3">Demo account · virtual USDC</span>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        {!demo ? <EmptyState title="Demo account not created yet" /> : tab === "Positions" ? <Positions demo={demo} marks={marks} prices={prices} /> : tab === "Open orders" ? (
+        {detail ? detail : !demo ? <EmptyState title="Demo account not created yet" /> : tab === "Positions" ? <Positions demo={demo} marks={marks} prices={prices} /> : tab === "Open orders" ? (
           open.length === 0 ? <EmptyState title="No open demo orders" /> : (
             <table className="w-full text-[12px]"><thead><tr className="border-b border-line"><th className={th}>Placed</th><th className={th}>Market</th><th className={th}>Side</th><th className={`${th} text-right`}>Qty</th><th className={`${th} text-right`}>Limit</th><th className={`${th} text-right`}>Mark</th><th className={th} /></tr></thead>
               <tbody>{open.map((o) => (
