@@ -1,3 +1,5 @@
+import { DiscoveryBrief } from "@/components/babygecko/DiscoveryBrief";
+import { researchRead } from "@/server/intel/research-read";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -48,7 +50,7 @@ export default async function Page({ params, searchParams }: P) {
     let r: CoinResearch | null;
     try { r = await coinResearch(id); } catch (e) {
       // Upstream outage/rate limit: say so instead of erroring or inventing data.
-      return <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page"><Header title={id} sub="Global asset · CoinGecko" registry={null} /><p className="text-fg-3" data-testid="research-unavailable">CoinGecko data is unavailable right now ({(e as Error).message.slice(0, 120)}). Nothing is shown rather than stale or invented numbers; try again shortly.</p></div>;
+      return <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page"><Header title={id} sub="Global asset · CoinGecko" registry={null} /><DiscoveryBrief symbol={id} coin={id} identity={"CoinGecko · "+id} read={{levels:null,source:"CoinGecko",interval:"4h",problem:"Chart history unavailable."}}/><p className="text-fg-3" data-testid="research-unavailable">CoinGecko data is unavailable right now ({(e as Error).message.slice(0, 120)}). Nothing is shown rather than stale or invented numbers; try again shortly.</p></div>;
     }
     if (!r) notFound();
     return <Coin r={r} />;
@@ -81,6 +83,9 @@ function Coin({ r }: { r: CoinResearch }) {
   return (
     <div className="mx-auto max-w-5xl space-y-3 p-4" data-testid="research-page">
       <Header title={`${r.name} (${r.symbol})`} sub={`Global asset · CoinGecko ${r.id}${r.rank ? ` · rank #${r.rank}` : ""}`} registry={r.registry} />
+      <DiscoveryBrief symbol={r.symbol || r.id} identity={"CoinGecko · "+r.id} coin={r.id} read={researchRead(r)}>
+        <p className="text-fg-3">Global prices combine multiple venues. Check the actual pair and trading costs on your venue.</p>
+      </DiscoveryBrief>
       <section className="grid grid-cols-2 gap-2 rounded-lg border border-line bg-surface p-3 text-[13px] sm:grid-cols-5">
         {[["Price", usd(r.price)], ["24h", pct(r.ch24h)], ["7d", pct(r.ch7d)], ["Market cap", usd(r.mcap)], ["24h volume", usd(r.vol24h)]].map(([k, v]) => <div key={k}><p className="text-[11px] text-fg-3">{k}</p><p className="font-mono text-fg">{v}</p></div>)}
         <p className="col-span-full text-[11px] text-fg-3">CoinGecko /coins/markets · updated {ist(r.updatedAt)} · aggregate across venues (not an AXIOR execution price)</p>
@@ -110,6 +115,16 @@ function Solana({ r, source }: { r: SolanaResearch; source: string }) {
         <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">Data by CoinGecko ↗</a>
       </nav>
       <Header title={`${r.identity.name ?? "Unknown token"}${r.identity.symbol ? ` (${r.identity.symbol})` : ""}`} sub={`Solana token · identity from ${r.identity.source}`} registry={r.registry} tradable={unreviewedTradable} />
+      <DiscoveryBrief symbol={r.identity.symbol ?? "Solana token"} identity={r.mint + (r.pool ? " · "+r.pool.dex+" · "+r.pool.address : "")}
+        coin={r.mismatches.length ? null : r.coingeckoCoinId} read={researchRead(r)}>
+        <section className="space-y-1 rounded-lg border border-line p-3">
+          <h3 className="font-semibold text-fg">Liquidity &amp; mint controls</h3>
+          {r.pool ? <p>{r.pool.provider} · {r.pool.dex} · {ist(r.pool.fetchedAt)}{r.pool.stale ? " · stale" : ""}<br/>Pool reserves {usd(r.pool.reserve)} · 24h volume {usd(r.pool.volume)}<br/>{r.pool.buys ?? "—"} buys · {r.pool.sells ?? "—"} sells over 24h</p> : <p>{r.poolError ?? "No selected pool snapshot. Verify depth before estimating slippage."}</p>}
+          {"error" in r.onchain ? <p>Mint controls unavailable.</p> : <p>Solana RPC · {ist(r.onchain.readAt)}<br/>Mint authority {r.onchain.mintAuthority ? "enabled" : "revoked"} · Freeze authority {r.onchain.freezeAuthority ? "enabled" : "revoked"}</p>}
+          {r.mismatches.map(m=><p key={m} className="text-warn">{m}</p>)}
+          {!r.registry?.verified && <p className="text-warn">Unreviewed mint. Verify the address and whether trading can be restricted.</p>}
+        </section>
+      </DiscoveryBrief>
       <p className="break-all font-mono text-xs text-fg-2">Mint <a href={`https://solscan.io/token/${r.mint}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{r.mint} ↗</a></p>
       <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
         {r.pool ? <PoolEvidence pool={r.pool}>{chart}</PoolEvidence>

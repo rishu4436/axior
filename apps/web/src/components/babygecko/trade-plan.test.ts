@@ -80,6 +80,7 @@ describe("BabyGecko setup rules", () => {
       expect(assessPlan({ ...input, ...changed }).state).toBe("unavailable");
     bars[1]!.time--;
     expect(assessPlan(input).state).toBe("unavailable");
+    expect(assessPlan(input).headline).toContain("1 of 61 required candles missing");
     bars[1]!.time++;
     bars[0]!.low = NaN;
     expect(assessPlan(input).state).toBe("unavailable");

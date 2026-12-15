@@ -58,7 +58,7 @@ export function closedCandles(rows: number[][], periodMs: number, now: number) {
 }
 
 /** Pool OHLCV defaults to the base token. Require exact, case-sensitive Solana identities before loading it. */
-export async function researchPool(cg: CgEndpoints, cgi: CgIntelEndpoints, mint: string, requested: string) {
+export async function researchPool(cg: CgEndpoints, cgi: CgIntelEndpoints, mint: string, requested: string, preferActive = false) {
   const path = "/onchain/networks/solana/pools/";
   const exact = requested !== "top";
   const env = exact
@@ -66,11 +66,16 @@ export async function researchPool(cg: CgEndpoints, cgi: CgIntelEndpoints, mint:
     : await cgi.tokenPools("solana", mint, { priority: "P1" });
   const parsed = PoolListSchema.safeParse({ data: exact ? [env.data?.data] : env.data?.data });
   if (!parsed.success) throw new CoinGeckoError("Unexpected pool data", 502, "SCHEMA_MISMATCH", path);
-  const p = parsed.data.data.find((row) =>
+  const matches = parsed.data.data.filter((row) =>
     row.relationships?.base_token?.data?.id === `solana_${mint}` &&
     /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row.attributes.address) &&
     row.id === `solana_${row.attributes.address}` &&
     (!exact || row.attributes.address === requested));
+  // Rank within CoinGecko's top pools only. Require both activity and reserves
+  // so a burst of volume in a very shallow market cannot win on volume alone.
+  const weight = ({attributes: a}: typeof matches[number]) =>
+    Math.sqrt((positive(a.volume_usd?.h24) ?? 0) * (positive(a.reserve_in_usd) ?? 0));
+  const p = preferActive && !exact ? matches.sort((a,b) => weight(b)-weight(a))[0] : matches[0];
   if (!p) return null;
   const a = p.attributes;
   const dex = p.relationships?.dex?.data?.id ?? "Unknown";

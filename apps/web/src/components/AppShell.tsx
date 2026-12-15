@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           ))}
           <div className="min-h-4 flex-1" />
-          <button onClick={() => useBabyGecko.getState().set({ mode: "brief", tab: "chat" })} data-testid="rail-babygecko" title="BabyGecko · Available across all workspaces"
+          <button onClick={() => useBabyGecko.getState().set({ mode: "brief", tab: /^\/(trade\/|intelligence\/asset\/|research\/)/.test(pathname) ? "brief" : "chat" })} data-testid="rail-babygecko" title="BabyGecko · Available across all workspaces"
             aria-label="Ask BabyGecko" className={isCollapsed ? "grid w-full place-items-center py-1" : "gecko-card"}>
             <GeckoMark size={isCollapsed ? 34 : 74} />
             {!isCollapsed && <>

@@ -164,6 +164,18 @@ export function PriceChart({
   const fourHour = data && hasVolume && (data.seconds ?? 0) <= 14400 ? changeAt(data.candles, 14400) : null;
   const interval = data?.granularity ?? request ?? (refHours ? "1h" : refDays === 1 ? "30m" : refDays <= 30 ? "4h" : "4d");
   const planRef = useRef<ChartPlanAction | null>(null);
+  const key = ["axior:draw:v1", coinId, data?.pool?.address ?? data?.source ?? "global", interval].join(":");
+  const source = data?.pool
+    ? (q.data?.meta.source ?? "GeckoTerminal") + " · " + data.pool.dex + " · " + data.pool.name
+    : (snapshot?.provider ?? (hasVolume ? "CoinGecko · Solana pool" : "CoinGecko · Global"));
+  const stale = snapshot ? !!snapshot.stale : !!q.error || !!q.data?.meta.cacheStatus?.includes("STALE");
+  const review = usePlanReview({
+    identity: key + ":" + mode,
+    data,
+    fetchedAt: snapshot ? snapshot.snapshotAt : q.data?.meta.fetchedAt,
+    stale, futures,
+    source: source + " · " + (snapshot?.label ?? coinId + " · " + interval),
+  });
   useEffect(() => {
     if (snapshot || !data || !q.data) return;
     const timeframe = interval === "1d" || interval === "1w" ? interval.toUpperCase() : interval;
@@ -172,6 +184,7 @@ export function PriceChart({
       timeframe,
       data,
       planRef,
+      preview: { data, stale, futures, capital: review.capital, riskPct: review.riskPct, fetchedAt: q.data.meta.fetchedAt },
       fetchedAt: q.data.meta.fetchedAt,
       endpoint: hasVolume
         ? data.pool
@@ -185,20 +198,8 @@ export function PriceChart({
     return () => {
       if (useActiveChart.getState().current === current) useActiveChart.setState({ current: null });
     };
-  }, [data, assetId, interval, q.data, hasVolume, refHours, snapshot]);
+  }, [data, assetId, interval, q.data, hasVolume, refHours, snapshot, stale, futures, review.capital, review.riskPct]);
   const active = available && request && !fallback ? request : interval;
-  const key = ["axior:draw:v1", coinId, data?.pool?.address ?? data?.source ?? "global", interval].join(":");
-  const source = data?.pool
-    ? "GeckoTerminal · " + data.pool.dex + " · " + data.pool.name
-    : (snapshot?.provider ?? (hasVolume ? "CoinGecko · Solana pool" : "CoinGecko · Global"));
-  const review = usePlanReview({
-    identity: key + ":" + mode,
-    data,
-    fetchedAt: snapshot ? snapshot.snapshotAt : q.data?.meta.fetchedAt,
-    stale: snapshot ? !!snapshot.stale : !!q.error || !!q.data?.meta.cacheStatus?.includes("STALE"),
-    futures,
-    source: source + " · " + (snapshot?.label ?? coinId + " · " + interval),
-  });
   const plan = review.analysis ? (review.analysis.plan ?? null) : manual;
   function setPlan(value: Plan | null) {
     if (review.analysis && value) setNotice("Manual edit · BabyGecko rules no longer apply");
@@ -809,7 +810,7 @@ export function PriceChart({
         )}
         {!snapshot && q.data && (
           <SourceTag
-            source={data?.pool ? "GeckoTerminal" : "CoinGecko"}
+            source={data?.pool && q.data?.meta.source === "GeckoTerminal" ? "GeckoTerminal" : "CoinGecko"}
             fetchedAt={q.data.meta?.fetchedAt}
             cacheStatus={q.data.meta?.cacheStatus}
           />

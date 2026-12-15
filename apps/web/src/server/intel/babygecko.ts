@@ -20,7 +20,16 @@ async function safe(kind: string, subject: string, title: string, method: string
  * shares one cache key (the OHLC range TTL is 30 minutes): at most ~2 credits per asset per hour regardless of traffic.
  */
 export async function dailyOhlc(cgId: string): Promise<{ rows: [number, number, number, number, number][]; source: SourceRef; closesOnly: boolean }> {
-  const { cg, cgi } = ctx();
+  const { cg, cgi, flags } = ctx();
+  const dailyCloses = async () => {
+    const e = await cg.coinMarketChart(cgId, 365);
+    // Exclude CoinGecko's rolling final observation from daily indicators.
+    const rows = ((e.data as { prices: [number, number][] }).prices ?? [])
+      .filter(([t,p]) => t % 86400000 === 0 && t <= e.fetchedAt && Number.isFinite(p) && p > 0)
+      .map(([t, p]) => [t, p, p, p, p] as [number, number, number, number, number]);
+    return { rows, source: cgSrc(e), closesOnly: true };
+  };
+  if (flags.coingeckoPlan === "keyless") return dailyCloses();
   // Each window ≤ 179 days (CoinGecko rejects > 180 daily); two windows give ~358 bars for SMA200.
   const to = Math.floor(Date.now() / 3600_000) * 3600, mid = to - 179 * 86400, from = mid - 179 * 86400;
   try {
@@ -30,9 +39,7 @@ export async function dailyOhlc(cgId: string): Promise<{ rows: [number, number, 
     return { rows, source: cgSrc(recent), closesOnly: false };
   } catch (err) {
     if (availabilityFromError(err).availability !== "ENTITLEMENT_DENIED") throw err;
-    const e = await cg.coinMarketChart(cgId, 365);
-    const rows = ((e.data as { prices: [number, number][] }).prices ?? []).map(([t, p]) => [t, p, p, p, p] as [number, number, number, number, number]);
-    return { rows, source: cgSrc(e), closesOnly: true };
+    return dailyCloses();
   }
 }
 
@@ -77,7 +84,7 @@ function eventsFinding(s: string, events: BgEvent[], profile: BgProfile): Findin
   return unavailable("events.upcoming", s, "Upcoming verified events", "EMPTY", profile === "tokenized_equity" ? "Token-2022 scheduled multiplier changes" : "verified event sources",
     profile === "tokenized_equity"
       ? "Earnings dates are not shown: AXIOR has no verified earnings-calendar source connected. Scheduled on-chain multiplier changes (corporate actions) are read from the token mint."
-      : "No verified events for this asset. CoinGecko's API has no events or token-unlock calendar, and AXIOR does not list unverified dates.");
+      : "No timed on-chain events. See the brief for reviewed calendar dates.");
 }
 
 function alertStatus(profile: BgProfile, hasLevels: boolean): BgAlertStatus[] {
@@ -86,7 +93,7 @@ function alertStatus(profile: BgProfile, hasLevels: boolean): BgAlertStatus[] {
     { kind: "new_development", state: "LIVE", reason: "CoinGecko news and insights published in the last 24 hours." },
     { kind: "liquidity_warning", state: "LIVE", reason: "Compares the order size you type in the trade ticket with DEX pool reserves." },
     { kind: "holder_concentration", state: "WAITING_ON_DATA", reason: "Needs two AXIOR snapshots of holder concentration a day apart; persistent storage is not configured yet." },
-    { kind: "upcoming_event", state: profile === "tokenized_equity" ? "LIVE" : "WAITING_ON_DATA", reason: profile === "tokenized_equity" ? "On-chain scheduled multiplier changes (corporate actions)." : "No verified event calendar source is connected for crypto assets." },
+    { kind: "upcoming_event", state: profile === "tokenized_equity" ? "LIVE" : "WAITING_ON_DATA", reason: profile === "tokenized_equity" ? "On-chain scheduled multiplier changes (corporate actions)." : "Calendar dates are shown in the brief. Only exact on-chain times can trigger alerts." },
     { kind: "financing_opportunity", state: "WAITING_ON_DATA", reason: "Coming soon in BabyGecko: needs an open position; the refinancing estimate is available today on Funding." },
   ];
 }
@@ -117,9 +124,9 @@ export async function babyGecko(assetId: string, tab: BgTab): Promise<BabyGeckoR
   switch (tab) {
     case "brief": {
       const eq = profile === "tokenized_equity";
-      const [ov, tech, risk, der] = await Promise.all([
-        tabFindings("overview"),
+      const [tech, ov, risk, der] = await Promise.all([
         lv ? technicalSet(s, cgId, eq) : Promise.resolve([] as Finding[]),
+        tabFindings("overview"),
         tabFindings("risk"),
         profile === "stablecoin" || eq ? Promise.resolve([] as Finding[]) : derivativesSet(s, cgId, a.id),
       ]);
