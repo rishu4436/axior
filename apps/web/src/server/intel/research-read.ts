@@ -1,6 +1,7 @@
 import "server-only";
 import { indicators } from "@axior/financial-engine";
 import { keyLevels } from "@axior/intelligence";
+import { unusualMove } from "@/lib/move-evidence";
 import { byId } from "@axior/asset-registry";
 import type { CoinResearch, SolanaResearch } from "../discovery";
 import type { MarketRead } from "@/components/babygecko/market-read";
@@ -33,6 +34,11 @@ export function researchRead(r: CoinResearch | SolanaResearch): MarketRead {
     if (!(bar.l > 0 && bar.l <= Math.min(bar.o, bar.c) && bar.h >= Math.max(bar.o, bar.c))) start = i + 1;
   });
   const history = bars.slice(start);
+  result.move = unusualMove(
+    history.map((b) => ({ time: b.t / 1000, open: b.o, high: b.h, low: b.l, close: b.c, volume: global ? null : b.v })),
+    step / 1000,
+    Math.min(Date.now(), fetched),
+  );
   if (history.length < 30)
     return { ...result, problem: "Fewer than 30 consecutive closed bars. No levels computed for this feed." };
   const closes = history.map((b) => b.c);

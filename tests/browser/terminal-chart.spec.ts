@@ -46,6 +46,12 @@ async function terminal(page: Page, fallback = false, stale = false, setup = fal
       });
     }
     if (path.endsWith("/intelligence/asset/sol")) return send({ findings: [] });
+    if (path.endsWith("/intelligence/catalysts/solana")) {
+      const time = Math.floor(now / 900000) * 900000 - 120000;
+      return send({ checkedAt: now, unavailable: [], updates: [
+        { time, title: "Software release · v4.5.0", source: "anza-xyz/agave", url: "https://github.com/anza-xyz/agave/releases/tag/v4.5.0" },
+      ] });
+    }
     if (path.endsWith("/markets"))
       return send([
         {
@@ -98,6 +104,28 @@ async function terminal(page: Page, fallback = false, stale = false, setup = fal
 async function capture(page: Page, name: string) {
   if (process.env.AXIOR_CAPTURE) await page.screenshot({ path: process.env.AXIOR_CAPTURE + "/" + name + ".png" });
 }
+
+test("BabyGecko separates observed and replayed setups and matches a timed project release", async ({ page }) => {
+  const errors = await terminal(page, false, false, true);
+  await expect(page.getByTestId("plan-review")).toBeVisible();
+  await page.getByTestId("open-intelligence").click();
+  const record = page.getByTestId("track-record");
+  await expect(record).toContainText("1 observed");
+  const move = page.getByTestId("move-evidence");
+  await expect(move).toContainText("Unusual price move");
+  await expect(move).toContainText("During the candle");
+  await expect(move).toContainText("do not establish");
+  await expect(page.getByTestId("primary-updates").getByRole("link")).toHaveAttribute("href", "https://github.com/anza-xyz/agave/releases/tag/v4.5.0");
+  await record.getByRole("button", { name: /Setup track record/ }).click();
+  await expect(record).toContainText("Watching · Long");
+  await record.getByRole("button", { name: "Historical replay" }).click();
+  await expect(record).toContainText("Simulated from 0 earlier closes");
+  await page.goto("/trade/sol");
+  await expect(page.getByRole("img", {name: "Price chart"}).locator("canvas").first()).toBeVisible();
+  if (!await record.isVisible()) await page.getByTestId("open-intelligence").click();
+  await expect(record).toContainText("1 observed");
+  expect(errors).toEqual([]);
+});
 
 test("one click shows chart checks, daily context and sourced news without changing an order", async ({page})=>{
   const errors = await terminal(page);
