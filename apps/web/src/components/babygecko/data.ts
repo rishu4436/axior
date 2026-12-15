@@ -1,9 +1,12 @@
+import { create } from "zustand";
 import type { QueryClient } from "@tanstack/react-query";
 import { verifiedAssets } from "@axior/asset-registry";
 import { CHART_INTERVALS, fibRetracement, type FibResult } from "@axior/babygecko";
 import type { BgAlert, BgAlertStatus, BgEvent, BgProfile, BgSection, BgTab, NewsLike } from "@axior/intelligence/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
+import { tradable } from "@/lib/assets";
+import type { Feed } from "../trade/ChartCanvas";
 import type { Finding } from "@/components/intel/types";
 import type { RwaIntelAsset } from "@/components/RwaIntel";
 import type { BgUiTab } from "@/store/babygecko";
@@ -62,17 +65,42 @@ export function rwaStatements(d: { assets: RwaIntelAsset[]; fetchedAt: number } 
 }
 
 /** Same query key and payload as the terminal chart, so BabyGecko computes on exactly the candles the user sees. */
-export interface ChartCandles { coinId: string; days: number; granularity: string; unavailable?: string; candles: { time: number; open: number; high: number; low: number; close: number }[] }
-export const chartUrl = (coinId: string, days: number, hourly = false) => (hourly ? `/api/v1/charts/${coinId}?interval=1h` : `/api/v1/charts/${coinId}?days=${days}`);
+export interface ChartCandles { coinId: string; days?: number; granularity: string; unavailable?: string; candles: { time: number; open: number; high: number; low: number; close: number }[] }
+export const chartUrl = (coinId: string, days: number, hourly = false) => (hourly ? `/api/v1/charts/${coinId}?interval=1h&only=candles` : `/api/v1/charts/${coinId}?days=${days}&only=candles`);
 export const chartQuery = (coinId: string, days: number, hourly = false) => ({ queryKey: ["chart", coinId, days, hourly], queryFn: () => api<ChartCandles>(chartUrl(coinId, days, hourly)), staleTime: 60_000 });
 
-/** Fibonacci on the chart's own CoinGecko candles for a timeframe in CHART_INTERVALS. */
-export async function fibFor(qc: QueryClient, assetId: string, timeframe: string): Promise<{ fib: FibResult; fetchedAt: number; granularity: string } | { error: string }> {
+// This is the rendered snapshot, including the effective interval after provider fallback.
+export type ChartPlanAction=(explain:boolean)=>Pick<import("@/store/babygecko").ChatMsg,"text"|"lines"|"method"|"notes"|"caveats"|"status">;
+type ActiveChart = { planRef: {current:ChartPlanAction|null}; assetId: string; timeframe: string; data: ChartCandles; fetchedAt: number; endpoint: string };
+export const useActiveChart = create<{ current: ActiveChart | null }>(() => ({ current: null }));
+export function currentChart(assetId: string | null) {
+  const current = useActiveChart.getState().current;
+  return current?.assetId === assetId ? current : null;
+}
+
+export async function fibFor(qc: QueryClient, assetId: string, timeframe: string): Promise<{ fib: FibResult; endpoint: string; fetchedAt: number; granularity: string } | { error: string }> {
   const a = ASSETS.find((x) => x.id === assetId);
+  const active = currentChart(assetId);
+  if (active?.timeframe === timeframe) {
+    if (!active.data.candles.length) return { error: active.data.unavailable ?? "no chart candles" };
+    return { fib: fibRetracement(active.data.candles), fetchedAt: active.fetchedAt, granularity: timeframe, endpoint: active.endpoint };
+  }
   const m = CHART_INTERVALS[timeframe];
   if (!a?.coingeckoId) return { error: "no CoinGecko chart for this asset" };
   if (!m) return { error: `${timeframe} candles are not available on the chart` };
+  if (m.hourly && tradable(assetId)) {
+    const coinId = a.coingeckoId;
+    const pool = await qc.fetchQuery({
+      queryKey: ["ohlcv", coinId, "1h"],
+      queryFn: ({ signal }) => api<Feed>(`/api/v1/charts/${coinId}?bar=1h`, { signal }),
+      staleTime: 30_000, retry: false,
+    }).catch(() => null);
+    if (pool?.data.candles.length) return {
+      fib: fibRetracement(pool.data.candles), fetchedAt: pool.meta.fetchedAt, granularity: pool.data.granularity,
+      endpoint: pool.data.pool ? "/networks/solana/pools/{address}/ohlcv" : "/onchain/networks/solana/tokens/{address}/ohlcv",
+    };
+  }
   const r = await qc.fetchQuery(chartQuery(a.coingeckoId, m.days, !!m.hourly));
   if (!r.data.candles.length) return { error: r.data.unavailable ?? `no ${timeframe} candles` };
-  return { fib: fibRetracement(r.data.candles), fetchedAt: r.meta.fetchedAt, granularity: r.data.granularity };
+  return { endpoint: m.hourly ? "/coins/{id}/ohlc/range" : "/coins/{id}/ohlc", fib: fibRetracement(r.data.candles), fetchedAt: r.meta.fetchedAt, granularity: r.data.granularity };
 }

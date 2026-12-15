@@ -68,10 +68,10 @@ function Header({ title, sub, registry, tradable }: { title: string; sub: string
   );
 }
 
-function Chart({ candles, source, note, label }: { candles: { t: number; o: number; h: number; l: number; c: number }[]; source: string | null; note: string; label: string }) {
+function Chart({ candles, source, note, label, identity, interval, fetchedAt, stale, provider }: { fetchedAt?:number; stale?:boolean; provider?:string; identity: string; interval: "1d" | "4h" | "1h"; candles: { t: number; o: number; h: number; l: number; c: number }[]; source: string | null; note: string; label: string }) {
   return (
     <section className="rounded-lg border border-line bg-surface p-3">
-      {candles.length ? <ResearchChart candles={candles} label={label} /> : <p className="text-fg-3" data-testid="research-no-chart">{note}</p>}
+      {candles.length ? <ResearchChart fetchedAt={fetchedAt} provider={provider} stale={stale} candles={candles} label={label} identity={identity} interval={interval} /> : <p className="text-fg-3" data-testid="research-no-chart">{note}</p>}
       {source && <p className="mt-1 text-[11px] text-fg-3">{source} · {note}</p>}
     </section>
   );
@@ -85,7 +85,7 @@ function Coin({ r }: { r: CoinResearch }) {
         {[["Price", usd(r.price)], ["24h", pct(r.ch24h)], ["7d", pct(r.ch7d)], ["Market cap", usd(r.mcap)], ["24h volume", usd(r.vol24h)]].map(([k, v]) => <div key={k}><p className="text-[11px] text-fg-3">{k}</p><p className="font-mono text-fg">{v}</p></div>)}
         <p className="col-span-full text-[11px] text-fg-3">CoinGecko /coins/markets · updated {ist(r.updatedAt)} · aggregate across venues (not an AXIOR execution price)</p>
       </section>
-      <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.symbol} 4h candles`} />
+      <Chart identity={r.id} interval="4h" candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.symbol} 4h candles`} />
       {r.solanaMint && <p className="text-[13px] text-fg-2">Solana mint per CoinGecko: <Link className="font-mono text-brand-fg hover:underline" href={`/research/solana/${r.solanaMint}`} data-testid="research-mint-link">{r.solanaMint}</Link> (verify on-chain identity on the token page).</p>}
       <Caps caps={r.capabilities} />
       <p className="text-[11px] text-fg-3">Global research uses <a href="https://www.coingecko.com/" className="text-brand-fg hover:underline" target="_blank" rel="noopener noreferrer">CoinGecko</a>. Trading in AXIOR is limited to eligible Solana mints.</p>
@@ -102,7 +102,7 @@ function Solana({ r, source }: { r: SolanaResearch; source: string }) {
     ["Decimals (on-chain)", oc ? String(oc.decimals) : "—"], ["Mint authority", oc ? oc.mintAuthority ?? "None (disabled)" : "—"], ["Freeze authority", oc ? oc.freezeAuthority ?? "None (disabled)" : "—"],
     ["Token-2022 extensions", oc ? (oc.extensions.length ? oc.extensions.join(", ") : "None") : "—"],
   ];
-  const chart = <Chart candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.identity.symbol ?? "Token"} ${r.pool ? "hourly pool" : "daily"} candles`} />;
+  const chart = <Chart provider={r.pool?.provider??"CoinGecko"} fetchedAt={r.candleAt} stale={r.candleStale} identity={[r.mint, r.pool?.address ?? "top"].join(":")} interval={r.pool ? "1h" : "1d"} candles={r.candles} source={r.candleSource} note={r.candleNote} label={`${r.identity.symbol ?? "Token"} ${r.pool ? "hourly pool" : "daily"} candles`} />;
   return (
     <div className="mx-auto max-w-6xl space-y-3 p-3 sm:p-5" data-testid="research-page">
       <nav className="flex flex-wrap items-center justify-between gap-2 text-xs">

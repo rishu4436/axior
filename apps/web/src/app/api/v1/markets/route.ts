@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
         const reg = byCoingeckoId(r.id);
         return {
           id: r.id, symbol: r.symbol.toUpperCase(), name: r.name, image: r.image, price: r.current_price, marketCap: r.market_cap, rank: r.market_cap_rank,
+          fdv: r.fully_diluted_valuation ?? null, ath: r.ath ?? null, athChange: r.ath_change_percentage ?? null,
           volume24h: r.total_volume, high24h: r.high_24h, low24h: r.low_24h, change1h: r.price_change_percentage_1h_in_currency ?? null,
           change24h: r.price_change_percentage_24h, change7d: r.price_change_percentage_7d_in_currency ?? null, sparkline: r.sparkline_in_7d?.price ?? null,
           lastUpdated: r.last_updated, solana: reg && reg.verification === "VERIFIED" ? { assetId: reg.id, mint: reg.mint } : null,

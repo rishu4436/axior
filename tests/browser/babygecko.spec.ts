@@ -193,8 +193,13 @@ test.describe("desktop 1440", () => {
     await page.goto("/trade/sol");
     await page.getByRole("radio", { name: "1H" }).click();
     await expect(page.getByRole("radio", { name: "1H" })).toHaveAttribute("aria-checked", "true");
-    if (d.candles.length) await expect(page.getByText("1h candles")).toBeVisible({ timeout: 60_000 });
-    else await expect(page.getByTestId("chart-unavailable")).toContainText(/hourly OHLC/);
+    // A mint-backed pool can supply real hourly OHLCV even without global hourly OHLC access.
+    const rendered = page.locator(".chart-readout").getByText("1h candles", { exact: true });
+    const unavailable = page.getByTestId("chart-unavailable");
+    await expect(rendered.or(unavailable)).toBeVisible({ timeout: 60_000 });
+    if (d.candles.length) await expect(rendered).toBeVisible();
+    else if (await rendered.isVisible()) await expect(page.locator(".chart-readout")).toContainText("RVOL");
+    else await expect(unavailable).toContainText(/hourly OHLC/);
     await page.getByRole("radio", { name: "1D" }).click();
     await page.getByTestId("babygecko-mini").click();
     await page.getByTestId("babygecko-tab-chat").click();

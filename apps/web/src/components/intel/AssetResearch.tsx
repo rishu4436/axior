@@ -44,6 +44,7 @@ export function AssetResearch({ asset, tabs, category }: { asset: AssetRecord; t
         <Badge tone="brand">{CAT_LABEL[category]}</Badge>
         {asset.underlying && <Badge>{asset.underlying}</Badge>}
         <div className="ml-auto flex items-center gap-2">
+          {tradable && <Link href={`/trade/${asset.id}?review=plan`} className="inline-flex items-center gap-1 rounded-md border border-line px-3 py-1.5 text-[12px] text-brand-fg hover:bg-raised"><img alt="" width={18} height={18} src="/brand/babygecko.svg"/>Generate plan</Link>}
           {tradable && <Link href={`/trade/${asset.id}`} className="inline-flex items-center gap-1 rounded-md bg-brand px-3 py-1.5 text-[12px] font-medium text-white hover:bg-brand-hover" data-testid="research-trade-link">Trade {asset.symbol}<ArrowUpRight size={13} /></Link>}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { tradable } from "@/lib/assets";
 import type { NextRequest } from "next/server";
 import { byMint } from "@axior/asset-registry";
 import { assessPool } from "@axior/coingecko";
@@ -29,7 +30,7 @@ export async function GET(req: NextRequest) {
         poolAddress: a.poolAddress, name: a.name, dex: dexes.get(a.dex) ?? a.dex,
         baseMint: a.baseTokenAddress, baseSymbol: tokens.get(a.baseTokenAddress) ?? null, quoteSymbol: tokens.get(a.quoteTokenAddress) ?? null,
         liquidityUsd: a.liquidityUsd, volume24hUsd: a.volume24hUsd, flags: a.flags,
-        tradable: reg?.verification === "VERIFIED" ? { assetId: reg.id } : null,
+        tradable: reg && tradable(reg.id) ? { assetId: reg.id } : null,
       };
     }), "CoinGecko onchain pool search cached 10 min", ["Liquidity and volume are CoinGecko onchain figures; flags are AXIOR heuristics, not a safety rating."]);
   } catch (e) {

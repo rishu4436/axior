@@ -1,3 +1,4 @@
+import { researchFeeds } from "../pool-research";
 import "server-only";
 import { byId, ISSUERS, type AssetRecord } from "@axior/asset-registry";
 import type { CgEnvelope } from "@axior/coingecko";
@@ -33,8 +34,9 @@ export async function researchTab(assetId: string, tab: Tab): Promise<{ asset: A
   if (!tabs.includes(tab)) throw Object.assign(new Error(`Tab ${tab} is not applicable to ${a.symbol}`), { status: 400 });
   const { cg, cgi } = ctx();
   const s = a.id, cat = categoryOf(a), cgId = a.coingeckoId;
-  const pools = once(() => cgi.tokenPools("solana", a.mint, P1));
-  const info = once(() => cgi.tokenInfo("solana", a.mint, P1));
+  const network = researchFeeds({cg,cgi}).cgi;
+  const pools = once(() => network.tokenPools("solana", a.mint, P1));
+  const info = once(() => network.tokenInfo("solana", a.mint, P1));
   const holders = once(() => cgi.topHolders("solana", a.mint, 40, P1));
   const noCg = (kind: string, title: string) => [unavailable(kind, s, title, "ASSET_UNSUPPORTED", "CoinGecko coin id", "This asset has no CoinGecko coin id in the verified registry.")];
   // Native SOL lives in system accounts; the registry mint is wrapped SOL, whose token-account holders are not SOL holders.
