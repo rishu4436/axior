@@ -21,6 +21,13 @@ function providers(payload: unknown) {
 }
 
 describe("CoinGecko long-tail research", () => {
+  it("prefers a liquid, active chart venue only among verified base-mint pools", async () => {
+    const alternative = { ...pool, id: "solana_"+USDC_MINT, attributes:{...pool.attributes,address:USDC_MINT,reserve_in_usd:"10000000",volume_usd:{...pool.attributes.volume_usd,h24:"10000000"}} };
+    const wrong = { ...alternative, id:"solana_"+SOL_MINT, attributes:{...alternative.attributes,address:SOL_MINT,reserve_in_usd:"1000000000"}, relationships:{...pool.relationships,base_token:{data:{id:"solana_"+SOL_MINT,type:"token"}}}};
+    const {cg,cgi} = providers({data:[wrong,pool,alternative]});
+    expect((await researchPool(cg,cgi,mint,"top",true))?.address).toBe(USDC_MINT);
+    expect((await researchPool(cg,cgi,mint,"top"))?.address).toBe(addr);
+  });
   it("keeps configured CoinGecko plans and uses the credential-free GeckoTerminal host only when keyless", async () => {
     const keyed = providers({ data: pool });
     expect(researchFeeds(keyed)).toBe(keyed);

@@ -85,6 +85,12 @@ export function assessPlan(input: PlanInput): Analysis {
   if (now >= closeTime + seconds * 1000)
     return blocked("The latest completed candle is missing.", "Wait for the next provider refresh.");
   const sequence = [...history, signal];
+  const present = new Set(sequence.map(c => c.time));
+  const missing = sequence.filter((_, i) => !present.has(signal.time - i * seconds)).length;
+  if (missing) return blocked(
+    missing + " of 61 required candles missing.",
+    "Try a longer interval or check daily levels. Missing candles are never filled in.",
+  );
   if (
     sequence.some(
       (c, i) =>
@@ -99,7 +105,7 @@ export function assessPlan(input: PlanInput): Analysis {
     )
   )
     return blocked(
-      "Gaps, invalid prices or missing turnover in the last 61 candles.",
+      "Invalid prices, timestamps or missing turnover in the last 61 candles.",
       "Try a more liquid pool or a longer interval. Missing observations are never filled in.",
     );
   const closes = sequence.map((c) => c.close);

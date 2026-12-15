@@ -119,7 +119,7 @@ export async function solanaResearch(mint: string, requested?: string): Promise<
 export interface CoinResearch {
   id: string; name: string; symbol: string; rank: number | null; price: number | null; mcap: number | null; vol24h: number | null; ch24h: number | null; ch7d: number | null; updatedAt: string | null;
   solanaMint: string | null; registry: { id: string; symbol: string; verified: boolean } | null;
-  capabilities: Capability[]; fetchedAt: number;
+  capabilities: Capability[]; fetchedAt: number; candleAt?: number; candleStale?: boolean;
   candles: { t: number; o: number; h: number; l: number; c: number; v: number }[]; candleSource: string | null; candleNote: string;
 }
 
@@ -147,6 +147,7 @@ export async function coinResearch(id: string): Promise<CoinResearch | null> {
     solanaMint, registry: reg ? { id: reg.id, symbol: reg.symbol, verified: reg.verification === "VERIFIED" } : null,
     capabilities: capabilityMatrix({ discoveredBy: ["CoinGecko"], marketData: r?.current_price != null, candles: candles.length > 0, registry: reg ? { verified: reg.verification === "VERIFIED", tradable: reg.verification === "VERIFIED", demo: reg.verification === "VERIFIED" } : null, network: solanaMint ? "solana" : "global" }),
     fetchedAt: mk.status === "fulfilled" ? mk.value.fetchedAt : Date.now(),
+    candleAt: oh.status === "fulfilled" ? oh.value.fetchedAt : undefined, candleStale: oh.status === "fulfilled" && oh.value.cacheStatus === "STALE",
     candles, candleSource: candles.length ? "CoinGecko /coins/{id}/ohlc (30 days, 4h, global aggregate USD)" : null,
     candleNote: candles.length ? `${candles.length} closed 4h candles (CoinGecko global aggregate, not a Solana pool).` : oh.status === "rejected" ? `No candle history: ${availabilityFromError(oh.reason).reason}` : "No candle history returned; no chart is drawn.",
   };

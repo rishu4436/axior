@@ -17,6 +17,7 @@ import type { MarketRow } from "@/lib/types";
 import type { ChatButton, ChatEvidence, ChatMsg } from "@/store/babygecko";
 import type { StoredReceipt } from "@/store/app";
 import type { LastBacktest } from "@/store/strategy";
+import { calendar } from "@/lib/market-context";
 import { ASSETS, fibFor, levelsFor, PROVIDER, rwaQuery, rwaStatements, tabQuery, type BgData, type LevelsV } from "./data";
 
 export interface ChatCtx {
@@ -229,7 +230,11 @@ async function handle(i: ParsedIntent, c: ChatCtx, qc: QueryClient, r: ResolveRe
       let evs = ((f?.value as { events?: { title: string; at: string; source: { provider: string; endpoint: string; url?: string } }[] } | null)?.events ?? []);
       if (a.kind === "rwa") { const rq = await qc.fetchQuery(rwaQuery); evs = [...evs, ...rwaStatements(rq.data, id).events]; }
       for (const e of evs.slice(0, 5)) p.lines.push({ text: e.title, source: { provider: PROVIDER[e.source.provider] ?? e.source.provider, endpoint: e.source.endpoint, at: e.at, ...(e.source.url ? { url: e.source.url } : {}) } });
-      if (!evs.length) p.notes.push(`No upcoming verified events for ${a.symbol}. ${f?.caveats[0] ?? ""}`.trim());
+      const dates = calendar(ASSETS.find(x=>x.id === id)?.coingeckoId ?? null,Date.now());
+      for (const e of dates.project) p.lines.push({text:e.day+" · "+e.title+". "+e.detail,source:{provider:e.source,endpoint:"Organizer calendar",at:null,url:e.url}});
+      if (!evs.length && !dates.project.length) p.notes.push("No asset dates in the reviewed calendar. Coverage is incomplete.");
+      for (const e of dates.reports) p.lines.push({text:e.day+" · Market-wide · "+e.label,source:{provider:"BLS",endpoint:"US release calendar",at:null,url:e.url}});
+      if (dates.macro.length) p.lines.push({text:"Market-wide · Tentative US rate decisions on "+dates.macro.join(" and "),source:{provider:"Federal Reserve",endpoint:"FOMC calendar",at:null,url:dates.fed}});
       break;
     }
     case "TOKEN_HEALTH": {

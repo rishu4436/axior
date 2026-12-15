@@ -83,7 +83,7 @@ export function usePlanReview(context: Context) {
       {
         text: source + (a.closeTime ? " · closed " + stamp(a.closeTime) : ""),
         source: {
-          provider: context.data?.pool ? "GeckoTerminal" : "CoinGecko",
+          provider: source.startsWith("GeckoTerminal") ? "GeckoTerminal" : "CoinGecko",
           endpoint: context.data?.source === "global" ? "Global OHLC" : "Solana OHLCV",
           at: context.fetchedAt ? new Date(context.fetchedAt).toISOString() : null,
         },
@@ -127,7 +127,7 @@ export function PlanReview({
     <section className="bg-plan" aria-label="BabyGecko analysis" data-testid="plan-review">
       <div className="flex items-center justify-between gap-1">
         <strong className={a.state === "ready" ? "text-pos" : "text-warn"}>
-          {a.state === "unavailable" ? "Insufficient data" : a.headline}
+          {a.headline}
         </strong>
         <button onClick={review.generate} title="Recheck the latest chart data" className="text-brand-fg">
           <RefreshCw size={12} />
@@ -141,7 +141,6 @@ export function PlanReview({
       </div>
       {review.active?.previous && <p className="text-fg-3">Last check · {review.active.previous}</p>}
       <p className="text-fg-2">
-        {a.state === "unavailable" && a.headline + " "}
         {a.next}
       </p>
       {a.why.map((w) => (

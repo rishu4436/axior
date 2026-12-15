@@ -98,6 +98,38 @@ async function terminal(page: Page, fallback = false, stale = false, setup = fal
 async function capture(page: Page, name: string) {
   if (process.env.AXIOR_CAPTURE) await page.screenshot({ path: process.env.AXIOR_CAPTURE + "/" + name + ".png" });
 }
+
+test("one click shows chart checks, daily context and sourced news without changing an order", async ({page})=>{
+  const errors = await terminal(page);
+  await page.route("**/intelligence/market-context/solana", route => route.fulfill({ json:{ ok:true, data:{
+    market:[], via:"CoinGecko", newsAt:Date.now(),news:[{title:"Test protocol upgrade",url:"https://www.coindesk.com/test",source:"CoinDesk",time:Date.now()-10000}]
+  }}}));
+  await page.route("**/intelligence/babygecko/sol?*",route=>route.fulfill({json:{ok:true,data:{
+    asset:{id:"sol",symbol:"SOL",coingeckoId:"solana"},profile:"major",statements:[],sections:["overview"],alertStatus:[],alerts:[],latest:[],
+    generatedAt:new Date().toISOString(),findings:[{id:"sol-levels",title:"Daily levels",kind:"technicals.levels",availability:"AVAILABLE",sources:[],caveats:[],value:{
+      to:new Date(Date.now()-3600000).toISOString(),close:100,lookbackBars:120,
+      supports:[{low:96,high:97,distancePct:-3,touches:2}],resistances:[{low:107,high:108,distancePct:7,touches:3}],
+      breakout:{trigger:109},invalidation:{trigger:95},
+    }}],
+  }}}));
+  await page.getByLabel("Quantity (SOL)").fill("2");
+  await page.getByTestId("open-intelligence").click();
+  const report = page.getByTestId("pro-brief");
+  await expect(report.locator('[data-section="setup"]')).toContainText("15m");
+  await expect(report).toContainText("Between zones");
+  await expect(report).toContainText("Resistance");
+  await expect(report).toContainText("Support");
+  await expect(report.getByText("Test protocol upgrade")).toHaveAttribute("href","https://www.coindesk.com/test");
+  await expect(report).toContainText("Upcoming events");
+  await report.getByRole("button",{name:"Set daily alerts"}).click();
+  await expect(report.getByRole("button",{name:"Stop daily alerts"})).toBeVisible();
+  await page.getByTestId("babygecko-tab-chat").click();
+  await page.getByTestId("babygecko-collapse").click();
+  await page.getByTestId("babygecko-mini").click();
+  await expect(report).toBeVisible();
+  await expect(page.getByLabel("Quantity (SOL)")).toHaveValue("2");
+  expect(errors).toEqual([]);
+});
 test("spot chart keeps the canvas for studies, restores drawings and previews risk without placing an order", async ({ page }) => {
   const errors = await terminal(page);
   const btn = (name: string) => page.getByRole("button", { name, exact: true });
@@ -232,6 +264,6 @@ test("BabyGecko retires chart levels when the feed ages out", async ({ page }) =
   await expect(review).toContainText("Review expired");
   await expect(page.getByRole("button", { name: "Move plan entry" })).toHaveCount(0);
   await review.getByRole("button", { name: "Recheck" }).click();
-  await expect(review).toContainText("Insufficient data");
+  await expect(review).toContainText("The chart feed is stale or its timestamp is missing.");
   expect(errors).toEqual([]);
 });

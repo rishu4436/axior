@@ -2,7 +2,9 @@
 import Link from "next/link";
 import { BG_ALERT_LABEL, BG_SECTION_LABEL, type BgAlertStatus, type BgEvent, type BgSection } from "@axior/intelligence/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
-import { fmtPct } from "@/lib/format";
+import { useNow } from "@/lib/hooks";
+import { Calendar } from "./ProBrief";
+import { fmtCompact, fmtUsd, fmtPct } from "@/lib/format";
 import { useApp } from "@/store/app";
 import { AvailabilityBadge } from "@/components/intel/FindingCard";
 import { Price } from "./format";
@@ -52,11 +54,21 @@ export function SectionList({ d, sections }: { d: BgData; sections: BgSection[] 
 }
 
 export function BriefTab({ d, rwa }: { d: BgData; rwa: BgStatement[] }) {
+  const supply = d.findings.find(f=>f.kind==="fundamentals.snapshot")?.value as {circulatingSupply:number;totalSupply:number;fdvUsd:number}|null;
+  const sections = [...new Set<BgSection>([...d.sections,"security","liquidity"])].filter(sec=>
+    sec === "portfolio" || sec === "execution" ||
+    (!["rwa","smart_money","holders","news","events","insights","levels"].includes(sec) &&
+      (d.statements.some(s=>s.section===sec) || d.findings.some(f=>SECTION_KINDS[sec]?.includes(f.kind) && !f.value))));
   return (
-    <div className="space-y-3" data-testid="babygecko-brief">
-      {d.sections.map((sec) => sec === "rwa"
-        ? (rwa.length > 0 && <section key="rwa" data-section="rwa"><h3 className="mb-0.5 text-[11px] font-semibold uppercase tracking-wide text-fg-3">{BG_SECTION_LABEL.rwa}</h3><ul className="space-y-1">{rwa.map((s, i) => <Statement key={i} s={s} />)}</ul></section>)
-        : <SectionBlock key={sec} d={d} section={sec} />)}
+    <div className="space-y-3">
+      {rwa.length > 0 && <section className="rounded-lg border border-line p-3" data-section="rwa"><h3 className="font-semibold text-fg">Issuer &amp; underlying</h3><ul className="space-y-1">{rwa.map((s, i) => <Statement key={i} s={s} />)}</ul></section>}
+      <div className="divide-y divide-line rounded-lg border border-line px-3">
+        {sections.map(sec => <details key={sec} className="py-2.5" open={sec === "peg" || (sec === "security" && d.profile === "memecoin")}>
+          <summary className="cursor-pointer font-medium text-fg">{sec === "overview" ? "Valuation & supply" : BG_SECTION_LABEL[sec]}</summary>
+          {sec === "overview" && supply && <p className="mt-2">Circulating {fmtCompact(supply.circulatingSupply)} · Total {fmtCompact(supply.totalSupply)} · FDV {fmtUsd(supply.fdvUsd,{compact:true})}</p>}
+          <div className="mt-2"><SectionBlock d={d} section={sec}/></div>
+        </details>)}
+      </div>
     </div>
   );
 }
@@ -116,13 +128,11 @@ export function NewsTab({ d }: { d: BgData }) {
 export function EventsTab({ d, extra, sessionOpen }: { d: BgData; extra: BgEvent[]; sessionOpen: boolean | null }) {
   const f = d.findings.find((x) => x.kind === "events.upcoming");
   const evs = [...((f?.value as { events?: BgEvent[] } | null)?.events ?? []), ...extra];
+  const now = useNow(30000);
   const session = sessionOpen == null ? null : sessionOpen ? "open" : "closed";
   return (
     <div className="space-y-3" data-testid="babygecko-events">
-      <h3 className="text-[11px] font-semibold uppercase tracking-wide text-fg-3">Upcoming asset catalysts</h3>
-      <p className="text-[11px] text-fg-3">Verified events only, with their scheduled time and original source.</p>
-      {evs.length ? <ul className="space-y-2">{evs.map((e) => <li key={e.id}><p className="font-medium text-fg">{e.title}</p><p className="text-fg-2">{e.detail}</p><p className="text-[10px] text-fg-3">{when(e.at)} · {PROVIDER[e.source.provider] ?? e.source.provider} {e.source.url ? <a href={e.source.url} target="_blank" rel="noopener noreferrer" className="text-brand-fg hover:underline">{e.source.endpoint}</a> : e.source.endpoint}</p></li>)}</ul>
-        : <p className="text-fg-3" data-testid="babygecko-events-empty">{f ? <>No upcoming verified events. {f.caveats[0]}</> : "No verified events."}</p>}
+      <Calendar coin={d.asset.coingeckoId} extra={evs} now={now}/>
       {session != null && <p className="text-fg-2">The scheduled US equity session is <b>{session}</b>. Regular hours are 09:30–16:00 New York time, subject to exchange holidays and early closes.</p>}
     </div>
   );
