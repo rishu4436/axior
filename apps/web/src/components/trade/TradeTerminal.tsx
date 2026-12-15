@@ -46,7 +46,7 @@ function MarketStrip({ asset, row, onToggleWatch, starred }: { asset: AssetRecor
             {rwa ? <Badge tone="mint">Tokenized equity</Badge> : <Badge>Spot</Badge>}
             <span className="hidden sm:inline">Jupiter · Solana</span>
             <Link href={`/intelligence/asset/${asset.id}`} className="ml-1 text-brand-fg hover:underline" data-testid="terminal-research-link">Research</Link>
-            <button className="text-brand-fg hover:underline" onClick={()=>openBrief(asset.id,"brief")}>Brief ↗</button>
+            <button data-testid="open-intelligence" className="rounded border border-brand/30 bg-brand-soft px-1.5 py-0.5 font-semibold text-brand-fg hover:bg-brand/20" onClick={()=>openBrief(asset.id,"brief")}>BabyGecko intelligence</button>
           </div>
         </div>
       </div>

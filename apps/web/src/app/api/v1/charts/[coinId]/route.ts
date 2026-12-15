@@ -24,15 +24,23 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ coin
     try {
       const publicApi = c.flags.coingeckoPlan === "keyless";
       const { cg, cgi } = researchFeeds(c);
-      const pool = publicApi ? await researchPool(cg, cgi, asset.mint, "top") : null;
+      // Token OHLCV can silently select a thin venue even for SOL. Pin the
+      // chart, drawings and analysis to a verified, active base-token pool.
+      const pool = await researchPool(cg, cgi, asset.mint, "top", true).catch(e => {
+        if (publicApi) throw e;
+        return null;
+      });
       if (publicApi && !pool) return unavailable("No matching Solana base-token pool for this mint.");
-      const r = pool
-        ? await cg.onchainPoolOhlcv("solana", pool.address, unit, aggregate, 1000)
-        : await cgi.chartOhlcv(asset.mint, unit, aggregate);
+      const history = pool ? await cg.onchainPoolOhlcv("solana", pool.address, unit, aggregate, 1000).catch(e => {
+        if (publicApi) throw e;
+        return null;
+      }) : null;
+      const selected = history ? pool : null;
+      const r = history ?? await cgi.chartOhlcv(asset.mint, unit, aggregate);
       const candles = chartBars(r.data.data.attributes.ohlcv_list, bar, r.fetchedAt);
       if (!candles.length) return unavailable("No valid candle history for this mint and interval.");
-      return ok({ coinId, granularity: bar, candles, seconds: duration(bar), mint: asset.mint, source: "onchain", pool: pool && { address: pool.address, name: pool.name, dex: pool.dex, liquidity: pool.reserve, observed: pool.fetchedAt, stale: pool.stale } },
-        { source: pool ? "GeckoTerminal" : "CoinGecko token OHLCV", plan: r.plan, cacheStatus: r.cacheStatus, fetchedAt: r.fetchedAt,
+      return ok({ coinId, granularity: bar, candles, seconds: duration(bar), mint: asset.mint, source: "onchain", pool: selected && { address: selected.address, name: selected.name, dex: selected.dex, liquidity: selected.reserve, observed: selected.fetchedAt, stale: selected.stale } },
+        { source: selected?.provider ?? "CoinGecko token OHLCV", plan: r.plan, cacheStatus: r.cacheStatus, fetchedAt: r.fetchedAt,
           notes: ["Selected Solana pool, USD. The last candle can be in progress. Empty intervals are omitted."] },
         { sMaxAge: unit === "minute" ? 15 : 60 });
     } catch (e) {

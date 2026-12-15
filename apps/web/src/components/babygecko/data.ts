@@ -71,7 +71,7 @@ export const chartQuery = (coinId: string, days: number, hourly = false) => ({ q
 
 // This is the rendered snapshot, including the effective interval after provider fallback.
 export type ChartPlanAction=(explain:boolean)=>Pick<import("@/store/babygecko").ChatMsg,"text"|"lines"|"method"|"notes"|"caveats"|"status">;
-type ActiveChart = { planRef: {current:ChartPlanAction|null}; assetId: string; timeframe: string; data: ChartCandles; fetchedAt: number; endpoint: string };
+type ActiveChart = { preview?: Omit<import("./trade-plan").PlanInput, "now">; planRef: {current:ChartPlanAction|null}; assetId: string; timeframe: string; data: ChartCandles; fetchedAt: number; endpoint: string };
 export const useActiveChart = create<{ current: ActiveChart | null }>(() => ({ current: null }));
 export function currentChart(assetId: string | null) {
   const current = useActiveChart.getState().current;
