@@ -1,4 +1,5 @@
 export interface MarketRow {
+  fdv?: number | null; ath?: number | null; athChange?: number | null;
   id: string; symbol: string; name: string; image: string; price: number | null; marketCap: number | null; rank: number | null;
   volume24h: number | null; high24h: number | null; low24h: number | null; change1h: number | null; change24h: number | null; change7d: number | null;
   sparkline: number[] | null; lastUpdated: string | null; solana: { assetId: string; mint: string } | null;

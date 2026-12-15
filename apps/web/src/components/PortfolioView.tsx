@@ -1,4 +1,6 @@
 "use client";
+import { paperPrices } from "./futures/paper";
+import { useNow as useValuationTime } from "@/lib/hooks";
 import { useEffect } from "react";
 import Link from "next/link";
 import { Dec, tradeStats } from "@axior/financial-engine";
@@ -28,10 +30,11 @@ export function PortfolioView() {
   const ensureDemo = useApp((s) => s.ensureDemo);
   const prices = useTradablePrices();
   useEffect(() => { if (hydrated) ensureDemo(); }, [hydrated, ensureDemo]);
-  const marks = marksFrom(prices.data?.data);
+  const marks = marksFrom(paperPrices(prices.data), useValuationTime(5000));
   if (!hydrated || !demo) return <div className="p-6 text-fg-3">Loading portfolio…</div>;
   const v = valueAccount(demo, marks);
   const init = Dec.from(demo.initialBalance);
+  const complete = !v.spotUnpriced.length;
   const ret = v.equity.sub(init).div(init).mul("100");
   const stats = tradeStats(demo.fills.filter((f) => f.realizedPnl).map((f) => Dec.from(f.realizedPnl!)));
   const holdings = Object.values(demo.spot).filter((h) => !Dec.from(h.quantity).isZero());
@@ -54,8 +57,8 @@ export function PortfolioView() {
       <section aria-label="Demo account">
         <div className="mb-2 flex items-center gap-2"><h2 className="text-[13px] font-semibold">Demo account</h2><Badge tone="mint">Virtual USDC</Badge></div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Kpi k="Equity" v={fmtUsd(v.equity.toNumber())} sub={`Started with ${fmtUsd(init.toNumber())}`} />
-          <Kpi k="Total return" v={fmtPct(ret.toNumber())} tone={changeClass(ret.toNumber())} sub="Marked to CoinGecko prices" />
+          <Kpi k="Equity" v={complete ? fmtUsd(v.equity.toNumber()) : "Incomplete"} sub={`Started with ${fmtUsd(init.toNumber())}`} />
+          <Kpi k="Total return" v={complete ? fmtPct(ret.toNumber()) : "—"} tone={complete ? changeClass(ret.toNumber()) : "text-fg-3"} sub={complete?"Marked to CoinGecko prices":"Waiting for fresh prices"} />
           <Kpi k="Realized PnL" v={fmtUsd(stats.netPnl.toNumber())} tone={changeClass(stats.netPnl.toNumber())} sub={`${stats.trades} closing trade${stats.trades === 1 ? "" : "s"}`} />
           <Kpi k="Win rate" v={stats.winRate ? fmtPct(stats.winRate.mul("100").toNumber(), 1, false) : "—"} sub={stats.profitFactor ? `Profit factor ${stats.profitFactor.toString(2)}` : "Needs closing trades"} />
           <Kpi k="Fees paid" v={fmtUsd(v.feesPaid.toNumber())} />
@@ -65,8 +68,8 @@ export function PortfolioView() {
           <Kpi k="Simulated loans (net)" v={fmtUsd(v.loanCollateral.sub(v.loanDebt).toNumber())} sub={`Collateral ${fmtUsd(v.loanCollateral.toNumber())} · debt ${fmtUsd(v.loanDebt.toNumber())}`} />
           <Kpi k="Perp borrow fees accrued" v={fmtUsd(demo.perps.reduce((s, p) => s + Number(p.borrowFeesAccrued ?? "0"), 0), { dp: 4 })} sub="Jupiter Perps live hourly rate" />
         </div>
-        {v.spotUnpriced.length > 0 && <p className="mt-2 text-[12px] text-warn">Unpriced holdings excluded from equity: {v.spotUnpriced.join(", ")}</p>}
-        <Panel title="Allocation" className="mt-3">
+        {v.spotUnpriced.length > 0 && <p className="mt-2 text-[12px] text-warn">Totals paused · unpriced holdings: {v.spotUnpriced.join(", ")}</p>}
+        {complete && <Panel title="Allocation" className="mt-3">
           <div className="p-3">
             <div className="flex h-3 overflow-hidden rounded-full bg-raised" role="img" aria-label="Allocation bar">
               {alloc.map((a, i) => <div key={a.label} style={{ width: `${(a.usd / total) * 100}%`, background: colors[i % colors.length] }} title={`${a.label} ${fmtUsd(a.usd)}`} />)}
@@ -75,10 +78,10 @@ export function PortfolioView() {
               {alloc.map((a, i) => <li key={a.label} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: colors[i % colors.length] }} />{a.label}<span className="num ml-auto text-fg-3">{((a.usd / total) * 100).toFixed(1)}%</span></li>)}
             </ul>
           </div>
-        </Panel>
+        </Panel>}
         <Panel title="Holding cost projections" className="mt-3">
           <div className="p-3">
-            <p className="mb-2 text-[11px] text-fg-3">{costHolding ? `Your demo SOL position (${fmtUsd(Number(costNotional))}) priced as spot, a Jupiter Lend vault and Jupiter Perps over 1–90 days.` : "No SOL holding yet: shown for a $1,000 SOL exposure."} Estimates from live data, separate from the demo ledger.</p>
+            <p className="mb-2 text-[11px] text-fg-3">{costHolding ? `Your demo SOL position (${fmtUsd(Number(costNotional))}) priced as spot, a Jupiter Lend vault and Jupiter Perps over 1–90 days.` : holdings.some(h=>h.symbol==="SOL") ? "SOL position unpriced. Example uses $1,000." : "No SOL holding yet. Example uses $1,000."} Estimates from live data, separate from the demo ledger.</p>
             <TrueCostPanel asset="SOL" defaultNotional={costNotional} />
           </div>
         </Panel>

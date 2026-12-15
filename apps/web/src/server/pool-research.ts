@@ -9,7 +9,9 @@ export function researchFeeds(configured: Feeds): Feeds {
   if (configured.cg.client.config.plan !== "keyless") return configured;
   if (publicFeeds) return publicFeeds;
   const baseUrl = "https://api.geckoterminal.com/api/v2";
-  const client = new CoinGeckoClient({ baseUrl, plan: "keyless", ratePerMinute: 5 }, {
+  // Public v2 advertises ~10 calls/minute with a one-minute upstream cache.
+  // Share the budget across chart, tape and research. Leave room for fluctuations.
+  const client = new CoinGeckoClient({ baseUrl, plan: "keyless", ratePerMinute: 9 }, {
     maxRetries: 0, timeoutMs: 6500, maxEntries: 100,
     fetch: (url, init) => {
       if (!url.startsWith(baseUrl + "/onchain/networks/solana/")) throw new Error("Unsupported GeckoTerminal resource");

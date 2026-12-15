@@ -161,7 +161,13 @@ export interface SpotMarketOrder {
   slippageBps: number;
 }
 
+function requireCurrentMark(tick:PriceTick,now:number) {
+  const age=now-tick.observedAt;
+  if(!Number.isSafeInteger(tick.observedAt)||!Number.isFinite(age)||age< -10000||age>=120000)throw new DemoValidationError("Missing or stale demo price");
+}
+
 export function spotMarketOrder(acct: DemoAccount, o: SpotMarketOrder, now: number): DemoAccount {
+  requireCurrentMark(o.tick,now);
   const qty = D(o.quantity);
   if (!qty.isPositive()) throw new DemoValidationError("Quantity must be positive");
   if (o.tick.assetId !== o.assetId) throw new DemoValidationError("Price tick is for a different asset");
@@ -278,6 +284,7 @@ export interface PerpOpenOrder {
 }
 
 export function openPerp(acct: DemoAccount, o: PerpOpenOrder, now: number): DemoAccount {
+  requireCurrentMark(o.tick,now);
   const col = D(o.collateral);
   const lev = D(o.leverage);
   if (!col.isPositive()) throw new DemoValidationError("Collateral must be positive");

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { useHydrated, useNow, useTradablePrices } from "@/lib/hooks";
 import { useApp } from "@/store/app";
 import { useAlerts } from "@/store/alerts";
 import { BetaBadge, PerpsPositions, PerpsTicket } from "@/components/perps/PerpsTicket";
+import { VenueRates } from "../trade/MarketDesk";
 import { PriceChart } from "@/components/trade/PriceChart";
 import { Badge } from "@/components/ui";
 import { FUTURES_CONTRACTS, futuresContract, type PerpSnapshot } from "./contracts";
@@ -112,6 +113,7 @@ export function FuturesWorkspace() {
             {!tick && !quotes.isLoading && <p>CoinGecko reference missing or stale. Demo fills need a price less than two minutes old.</p>}
           </div>
         )}
+        <CrossVenue symbol={contract.symbol}/>
       </section>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_334px] xl:grid-cols-[minmax(0,1fr)_356px]">
@@ -122,7 +124,7 @@ export function FuturesWorkspace() {
           </div>
           <div className="relative min-h-0 flex-1">
             <div className="absolute inset-0">
-              <PriceChart key={contract.id} assetId={contract.id} coinId={contract.coingeckoId} fills={fills} perps={paper && account ? account.perps : none} />
+              <PriceChart futures key={contract.id} assetId={contract.id} coinId={contract.coingeckoId} fills={fills} perps={paper && account ? account.perps : none} />
             </div>
           </div>
         </section>
@@ -147,4 +149,12 @@ export function FuturesWorkspace() {
           </section>)}
     </div>
   );
+}
+
+function CrossVenue({symbol}:{symbol:string}){
+  const [open,setOpen]=useState(false);
+  return <details onToggle={e=>setOpen(e.currentTarget.open)} className="border-t border-line px-4 py-2 text-xs text-fg-2">
+    <summary className="cursor-pointer">Open interest, funding and basis · CoinGecko</summary>
+    {open && <VenueRates symbol={symbol}/>}
+  </details>
 }

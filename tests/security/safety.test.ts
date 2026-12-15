@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { execSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join } from "node:path/posix";
 import { loadServerEnv, resolveLive } from "../../packages/config/src/env";
 import { canTransition } from "../../packages/solana/src/lifecycle";
 import { forkSendTransaction, NotAForkError } from "../../packages/solana/src/fork";

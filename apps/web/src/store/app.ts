@@ -58,7 +58,8 @@ export interface Workspace {
   days: 1 | 7 | 30 | 90 | 365;
   /** Hourly candles (7D range) from CoinGecko hourly OHLC instead of CoinGecko auto-granularity. */
   hourly?: boolean;
-  indicators: { sma20: boolean; ema50: boolean; bb: boolean; rsi: boolean; macd?: boolean };
+  bar?: import("../lib/chart-bars").Bar | "auto" | "reference";
+  indicators: { sma20: boolean; ema50: boolean; bb: boolean; rsi: boolean; macd?: boolean; vwap?: boolean; ema9?: boolean; ema20?: boolean; ema200?: boolean; profile?: boolean; atr?: boolean; levels?: boolean; volume?: boolean };
 }
 
 export const DEFAULT_WORKSPACE: Workspace = {
@@ -67,6 +68,7 @@ export const DEFAULT_WORKSPACE: Workspace = {
   intelOpen: false,
   chartType: "candles",
   days: 1,
+  bar: "auto",
   indicators: { sma20: true, ema50: false, bb: false, rsi: false },
 };
 

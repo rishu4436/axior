@@ -2,6 +2,36 @@
 
 CoinGecko is AXIOR's market-intelligence backbone. All calls are **server-side** (`packages/coingecko`, used by Next.js route handlers under `/api/v1`). The browser never talks to CoinGecko: the CSP `connect-src 'self'` enforces it, and a browser test scans client bundles for key/header names.
 
+## Terminal chart and trade tape
+
+Start at `/trade/sol`. The terminal requests 15-minute candles by default on supported Solana markets. Select the source in the chart footer to switch between pool candles and global history.
+
+| Request | Data and limitations |
+|---|---|
+| `/api/v1/charts/solana?bar=15m` | With a configured key, use [token OHLCV](https://docs.coingecko.com/reference/token-ohlcv-token-address) for the registered mint. Without a key, use [GeckoTerminal](https://api.geckoterminal.com/docs/index.html) and the first ranked pool whose base mint and pool address match exactly. |
+| `/api/v1/charts/solana?days=1&only=candles` | Global OHLC. Requests only the required price history. The terminal converts close timestamps to bucket starts and omits all volume studies. Global hourly access depends on the plan. |
+| `/api/v1/markets/activity?asset=sol` | Recent token swaps, or one explicitly identified pool in keyless mode. Side comes from the selected mint's position in the swap. The sample excludes anomalous trades. Wallet counts omit missing addresses. |
+| `/api/v1/markets/activity?asset=sol&view=compare` | Paired hourly returns over seven days and a 24-hour return difference in percentage points. Requires at least 24 matched returns for correlation. |
+
+The pool feed uses native 1m, 5m, 15m, 1h, 4h and daily buckets. Axior combines contiguous source buckets for 3m, 30m and Monday-based UTC weeks. Missing intervals remain gaps. The current candle can change until it closes. The countdown shows the bucket boundary, independent of provider refresh timing. Public charts, trades and token research share a separate nine-request-per-minute process budget and cache. No private CoinGecko credentials are forwarded to the public host.
+
+Volume is USD turnover per pool candle. VWAP estimates base units using typical price, and the visible volume profile groups turnover at candle closes. Relative volume compares the selected candle against the previous 20. The most recent candle can have partial volume. Research pages reuse the closed snapshot supplied by the server.
+
+Manual drawings persist locally by market, source and interval. Price alerts check successive chart refreshes while the chart is open and can miss intrabar crossings. Plan takes an independent snapshot from the ticket or chart. Its hypothetical results include configurable fees and exit slippage and exclude financing and network fees. Chart actions do not change orders. Demo market orders and perp entries require a separate fresh `simple/price` observation less than two minutes old.
+
+### BabyGecko plan reviews
+
+Open `/trade/sol?review=plan`, use **Generate plan** on the chart, or ask BabyGecko **Generate a plan** in chart chat. **Manual** opens an independent what-if calculator. A manual edit detaches the prior analysis. Plan generation never submits orders or reads wallet balances.
+
+The review evaluates the active source and interval. It requires 61 consecutive, completed candles with positive USD volume, the latest completed interval, and a chart fetch at most five minutes old. The provider fetch time bounds the closed history. A locally advancing clock cannot turn a cached partial bar into evidence. Global OHLC alone cannot validate volume. Daily levels are optional context and do not set the intraday prices.
+
+- Identify unbroken pivots on the prior 60 bars, with two lower highs or higher lows on each side.
+- Require a directional retest within 0.4 ATR of the pivot and a close back on the expected side. Spot checks bullish support bounces. Futures also check bearish resistance rejections using the underlying spot chart.
+- Require the close and RSI 14 on the same side of EMA 20 and 50 respectively, and volume at least equal to the preceding 20-bar average.
+- Use the confirmation close as a hypothetical fill, the outer retest extreme plus a 0.5 ATR buffer for invalidation, and an exit 0.1 ATR before the nearest opposing pivot. The minimum modeled reward is 1.5 times risk after 10 bps fees per side and 10 bps exit slippage.
+- Default sizing uses 1% of a hypothetical $1,000, capped by unleveraged capital including entry fees. These assumptions and the thresholds above are design choices with no claimed historical performance. The budget and capital are editable in the review.
+- Recheck a retired review after a new completed interval, a stale feed, a touched exit, or a move over 0.5 ATR away from the entry. A forming candle can disqualify a setup but cannot confirm one. No monitoring occurs after the chart closes.
+
 ## Plans and authentication (verified against docs.coingecko.com, 2026-12-04)
 
 | Plan | Base URL | Auth header | AXIOR local budget |
