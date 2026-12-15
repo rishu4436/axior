@@ -2,6 +2,7 @@ import type { LevelsValue } from "@axior/intelligence";
 import type { BgData } from "./data";
 
 export interface MarketRead {
+  move?: import("../../lib/move-evidence").Move | null;
   levels: LevelsValue | null;
   interval: "1D" | "4h" | "1h";
   source: string;

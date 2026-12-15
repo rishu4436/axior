@@ -5,6 +5,8 @@ import { Check, Minus, RefreshCw } from "lucide-react";
 import { GeckoMark } from "./GeckoMark";
 import { tabQuery } from "./data";
 import { assessPlan, stamp, type PlanInput, type Analysis } from "./trade-plan";
+import { syncRecord } from "./record-store";
+import { TrackRecord } from "./TrackRecord";
 import type { ChatMsg } from "@/store/babygecko";
 import type { Plan } from "../trade/chart-model";
 
@@ -14,6 +16,8 @@ const costs = "10 bps per side and 10 bps exit slippage. Excludes financing and 
 type Context = Omit<PlanInput, "now" | "capital" | "riskPct"> & { identity: string; source: string };
 type Decision = { identity: string; analysis: Analysis; previous?: string };
 export function usePlanReview(context: Context) {
+  const { data, stale, fetchedAt, futures } = context;
+  useEffect(() => { syncRecord({ data, stale, fetchedAt, futures }); }, [data, stale, fetchedAt, futures]);
   const [decision, setDecision] = useState<Decision | null>(null);
   const [capital, setCapital] = useState(1000);
   const [riskPct, setRiskPct] = useState(1);
@@ -57,6 +61,7 @@ export function usePlanReview(context: Context) {
       : current;
   const generate = () => {
     const next = evaluate();
+    syncRecord(context,next);
     const old = active?.analysis;
     const change = next.checks.flatMap((c) => {
       const prior = old?.checks.find((x) => x.label === c.label);
@@ -96,6 +101,7 @@ export function usePlanReview(context: Context) {
     caveats: [costs, "Historical snapshot. Recheck on the chart before relying on these observations."],
   });
   return {
+    preview: { data, stale, fetchedAt, futures, capital, riskPct },
     analysis,
     active,
     generate,
@@ -176,6 +182,7 @@ export function PlanReview({
         </div>
       )}
       {assetId && <Daily assetId={assetId} />}
+      {(!assetId || futures) && <TrackRecord preview={review.preview} now={Date.now()} />}
       <div className="grid grid-cols-2 gap-2">
         <label>
           Paper capital · USD

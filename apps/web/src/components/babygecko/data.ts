@@ -5,6 +5,9 @@ import { CHART_INTERVALS, fibRetracement, type FibResult } from "@axior/babygeck
 import type { BgAlert, BgAlertStatus, BgEvent, BgProfile, BgSection, BgTab, NewsLike } from "@axior/intelligence/babygecko";
 import type { BgStatement } from "@axior/intelligence/babygecko-narrate";
 import { api } from "@/lib/api";
+import { issuers, projects, type CatalystFeed } from "@/lib/catalysts";
+import type { MarketContext } from "@/lib/market-context";
+import { unusualMove } from "@/lib/move-evidence";
 import { tradable } from "@/lib/assets";
 import type { Feed } from "../trade/ChartCanvas";
 import type { Finding } from "@/components/intel/types";
@@ -17,6 +20,22 @@ export interface BgData {
   alerts: BgAlert[]; alertStatus: BgAlertStatus[]; latest: NewsLike[]; generatedAt: string;
 }
 export const ASSETS = verifiedAssets();
+export const catalystQuery = (coin: string | null) => ({
+  queryKey: ["catalysts", coin],
+  enabled: !!coin && (projects.has(coin) || !!issuers.get(coin)?.feed),
+  queryFn: ({signal}: {signal: AbortSignal}) => api<CatalystFeed>("/api/v1/intelligence/catalysts/" + encodeURIComponent(coin!), {signal}),
+  staleTime: 900000, refetchInterval: 900000, retry: false,
+});
+export const contextQuery = (coin: string | null) => ({
+  queryKey: ["market-context", coin], enabled: !!coin,
+  staleTime: 120000, refetchInterval: 300000, retry: 1,
+  queryFn: ({signal}: {signal: AbortSignal}) => api<MarketContext>("/api/v1/intelligence/market-context/" + encodeURIComponent(coin!), {signal}),
+});
+export function chartMove(chart: ReturnType<typeof currentChart>, now: number) {
+  const p = chart?.preview, feed = p?.data;
+  if (!p || p.stale || feed?.pool?.stale || feed?.stale || !p.fetchedAt || now-p.fetchedAt>300000 || p.fetchedAt>now+10000 || !feed?.seconds) return null;
+  return unusualMove(feed.candles, feed.seconds, Math.min(p.fetchedAt, now));
+}
 /** UI tab → read-only API tab. Risk and On-chain share the on-chain bundle; Chat uses the brief for context. */
 export const API_TAB: Record<BgUiTab, BgTab> = { brief: "brief", chat: "brief", levels: "levels", news: "news", onchain: "onchain", risk: "onchain", events: "events" };
 export const fetchTab = (id: string, tab: BgTab) => api<BgData>(`/api/v1/intelligence/babygecko/${id}?tab=${tab}`);
