@@ -14,7 +14,7 @@
 2. Keep the wallet disconnected. Switch to **Live** and enter **25 USDC** to preview a Jupiter route. Compare the implied price to CoinGecko, then look at the minimum output. Quotes can change before execution.
 3. Return to **Demo** and buy **0.1 NVDAx** using virtual funds. Check **Fills**, **Ledger** and **Portfolio → Journal** for the reference, execution cost and simulated account entries.
 
-### How CoinGecko informs a trade
+## How the CoinGecko API is used
 
 | Step | Evidence and decision |
 | --- | --- |
@@ -24,6 +24,18 @@
 | Review | Inspect the reference captured for a fill. Demo adds modelled fees and slippage. Live swaps use confirmed balance changes when available. Missing evidence stays unavailable. |
 
 [CoinGecko endpoints](docs/COINGECKO_INTEGRATION.md) · [Pool research](apps/web/src/server/pool-research.ts) · [Calculation](packages/intelligence/src/analytics/portfolio.ts) · [Spot benchmarks](apps/web/src/lib/spot-quality.ts)
+
+## How Solana is used
+
+You can explore [Solana DEX pools](https://axior-app.vercel.app/markets?tab=longtail) and practice with virtual USDC without connecting a wallet. Demo orders never send a transaction to Solana.
+
+| Step | What AXIOR does |
+| --- | --- |
+| Identify the token | [Pool research](apps/web/src/server/pool-research.ts) checks the Solana mint address and selected pool so tokens that share a ticker stay distinct. |
+| Evaluate a setup | [BabyGecko](apps/web/src/components/babygecko/trade-plan.ts) uses closed Solana pool candles and per-candle volume from CoinGecko to check support, resistance, momentum and risk. Global price candles alone cannot qualify a setup. |
+| Preview a swap | For supported pairs, AXIOR requests a Jupiter route for the order size and compares the quoted output with an independent CoinGecko reference. A quote requires no wallet signature. |
+| Authorize a live transaction | AXIOR [checks the transaction](apps/web/src/server/live/policy.ts) and simulates it before asking the connected wallet to sign. Only the user can authorize a mainnet trade. |
+| Verify a fill | When confirmed wallet balance changes are available, AXIOR compares the amount received with the Jupiter quote and minimum output. See the [archived mainnet receipts](docs/evidence/mainnet/SUMMARY.md). |
 
 ### Perpetual futures
 
